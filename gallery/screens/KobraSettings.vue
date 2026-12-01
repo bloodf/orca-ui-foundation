@@ -14,11 +14,14 @@ import PrinterBar from '../v5/PrinterBar.vue';
 // MOCK — Kobra Control settings: section tabs, one section at a time, one save bar (OuiSettingsPages, OuiSaveBar).
 // state: '' (two fields changed) | 'clean' (nothing to save: Save and Discard are off) | 'stack' (a small plugin's
 // settings: every section on one page, no list) | 'banner' (a banner over the page that leaves after a moment: the
-// save bar follows the page back down).
+// save bar follows the page back down) | 'home' (#booking, a group inside the Spoolman page, is in the address: the page opens at it
+// through `home`).
 const props = defineProps<{ state: string }>();
 // A toast while the save bar is up: the stack sits above the bar (OuiSettings lifts it), never under it.
 const toast = useToast();
 onMounted(() => toast.show({ tone: 'success', title: t('Certificate found.', 'Certificado encontrado.'), body: 'Anycubic Slicer Next', timeout: 0 }));
+if (props.state === 'home') location.hash = 'booking'; // before OuiSettingsPages mounts, as a link to the group would
+const home = props.state === 'home' ? { booking: 'spoolman' } : undefined;
 const sections = [
   { id: 'connection', label: t('Connection', 'Conexão'), icon: I.link },
   { id: 'certificate', label: t('Certificate', 'Certificado'), icon: I.shieldCheck },
@@ -41,7 +44,7 @@ const spoolman = ref('http://192.168.1.10:7912'); const auto = ref(true); const 
 <template>
   <PrinterBar plugin="kobra" tab="settings" state="ok" :state-label="t('Connected', 'Conectada')" />
   <div v-if="state === 'banner'" style="padding: 12px 16px 0"><OuiBanner :show="waiting" tone="info" :title="t('Saving: waiting for the plugin…', 'Salvando: aguardando o plugin…')" data-test="waiting" /></div>
-  <OuiSettingsPages :sections="sections" :nav-label="t('Settings sections', 'Seções dos ajustes')" :back-label="t('Back', 'Voltar')" :error-label="t('has an error', 'tem um erro')" :layout="state === 'stack' ? 'stack' : undefined">
+  <OuiSettingsPages :sections="sections" :nav-label="t('Settings sections', 'Seções dos ajustes')" :back-label="t('Back', 'Voltar')" :error-label="t('has an error', 'tem um erro')" :layout="state === 'stack' ? 'stack' : undefined" :home="home">
     <div class="oui-stack">
       <OuiFormSection id="connection" :icon="I.link" tone="cobalt" :title="t('Connection', 'Conexão')"
         :description="t('Kobra Control talks to the printer on your network. It never uses the cloud.', 'O Kobra Control fala com a impressora pela sua rede. Nunca usa a nuvem.')">
@@ -78,6 +81,7 @@ const spoolman = ref('http://192.168.1.10:7912'); const auto = ref(true); const 
       <OuiFormSection id="spoolman" :icon="I.spoolman" tone="magenta" title="Spoolman"
         :description="t('Links slots to spools and books the filament each print used.', 'Vincula slots a bobinas e registra o filamento usado em cada impressão.')">
         <template #status><OuiStatus state="ok">{{ t('Same as Spooler', 'O mesmo do Spooler') }}</OuiStatus></template>
+        <div v-if="state === 'home'" id="booking"><h3 class="oui-panel-title">{{ t('Booking', 'Registro') }}</h3></div>
         <OuiFormRow :label="t('Use Spooler\'s address', 'Usar o endereço do Spooler')" for="ks-auto"><ToggleSwitch v-model="auto" input-id="ks-auto" /></OuiFormRow>
         <OuiFormRow :label="t('Spoolman address', 'Endereço do Spoolman')" for="ks-spoolman"><InputText id="ks-spoolman" v-model="spoolman" class="oui-mono" :disabled="auto" /></OuiFormRow>
         <OuiFormRow :label="t('Book filament use', 'Registrar consumo de filamento')" for="ks-report" :hint="t('When a print finishes', 'Quando a impressão termina')"><ToggleSwitch v-model="report" input-id="ks-report" /></OuiFormRow>

@@ -31,6 +31,10 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
 
+Version 5.14.2 updates lucide-static to 1.84.0 and adds one prop. It is additive: nothing has to change.
+
+- `OuiSettingsPages` `home`: `Record<string, string>` mapping the id of a group inside a page (an older page id) to the id of the page that holds it. `select(id)`, a link or `#<id>` naming the group opens that page, also when narrow, and puts focus on the group's heading. Ids not listed name themselves. A plugin that kept its own `SettingsPages.vue` only for this mapping can now import `OuiSettingsPages` and pass `:home`.
+
 Version 5.14.1 adds what the plugins asked for while adopting 5.14.0. It is additive: nothing has to change.
 
 - `OuiSavedCopy`: `asked` (OrcaSlicer was already asked to open the copy: Open is a secondary button; label it "Open again"), `statusState` (the status line as a state with its mark and colour, wrapping) and a `#status` slot, `bare` (no card of its own, for inside a panel), `openId` (the Open button's id). `labels.heading` is optional: without it the title names the section.
