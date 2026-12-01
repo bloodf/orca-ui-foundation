@@ -31,6 +31,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
 
+Version 5.14.5 updates lucide-static to 1.85.0, which redraws the `link` and `unlink` icons. Nothing has to change.
+
 Version 5.14.4 fixes the `#name` slot of `OuiSlot`, which never rendered: it passed the slot prop `name`, which Vue takes as the slot's own name. The prop is now `text` (the name shown), beside `empty`.
 
 Version 5.14.3 exposes `current` (the selected page id, a ref) on `OuiSettingsPages` beside `select`, so `pages.value?.current` works. Additive.
