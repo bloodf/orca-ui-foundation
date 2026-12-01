@@ -31,6 +31,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
 
+Version 5.14.3 exposes `current` (the selected page id, a ref) on `OuiSettingsPages` beside `select`, so `pages.value?.current` works. Additive.
+
 Version 5.14.2 updates lucide-static to 1.84.0 and adds one prop. It is additive: nothing has to change.
 
 - `OuiSettingsPages` `home`: `Record<string, string>` mapping the id of a group inside a page (an older page id) to the id of the page that holds it. `select(id)`, a link or `#<id>` naming the group opens that page, also when narrow, and puts focus on the group's heading. Ids not listed name themselves. A plugin that kept its own `SettingsPages.vue` only for this mapping can now import `OuiSettingsPages` and pass `:home`.

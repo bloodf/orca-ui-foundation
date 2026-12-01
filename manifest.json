@@ -1,12 +1,12 @@
 {
-  "version": "5.14.2",
+  "version": "5.14.3",
   "dependencies": {
     "@primeuix/themes": "^3.1.1",
     "primevue": "^5.0.5",
     "vue": "^3.5.46"
   },
   "files": {
-    "src/index.ts": "65e11f9b134b201bb2854568ea9055bf5c711203106ab7db6504217dce6fd9c2",
+    "src/index.ts": "dce8db598cb78e72eb97c3f2b33bc5dedc3676eeca8a0323321ba21a0bca959f",
     "src/license.ts": "f2c83aeec15ac664d478bf5258bc1864ccf2dfe6d2bd4ab826596b118b630f89",
     "src/theme.ts": "a8dc165577f04362b5e7d8601549fd146e5087e90cc2feb1f113f97318eb2d79",
     "src/palette.json": "3cd24ad437b8937db36b0201674e3c54f7b30d0dd751ba587b69918fb20b522c",
@@ -41,7 +41,7 @@
     "src/components/OuiSavedCopy.vue": "5a2d47edff359585471a450d9022144ec56c19ab07083a645d57b4c495321ee9",
     "src/components/OuiSetpoint.vue": "56c6324394b506e55c1ea5b081826d4bc77917051598ddeee91eeb78718170b4",
     "src/components/OuiSettings.vue": "d612c73cae9bea1a16a7bf0b37c88f50841dca8e11a0e0f446b92be445d3427a",
-    "src/components/OuiSettingsPages.vue": "9198810a2b87731a44bfb0f0898be06a283cd11a5007b01d58422a7d9f07bc68",
+    "src/components/OuiSettingsPages.vue": "0cb92f19532fe9175932fe372f5ffe9e78d0a641b3d81e071aa51aaa14082113",
     "src/components/OuiSlot.vue": "7ae4266f8c1e9c274fb8a9daccb3e63a36d9420d7291cf3e5d727030732883c6",
     "src/components/OuiSpark.vue": "c3b7d58c275b205eb00013938eb8cc42e0bfb2a3e8a436c1867df791fcce1ce1",
     "src/components/OuiSpool.vue": "5f853e97157820c5fbcf6ea0d41af6990bc2e7d8f62fc54a7bf83556aa672813",
@@ -80,11 +80,11 @@
     "src/assets/spool/n7-fio.webp": "ded28c578f6db79dabcaad74d66d9fd87d29357365e6029c6df70b782817d1a9",
     "src/assets/spool/n8-corpo.webp": "b0653853a32d321e34611171d81e1cc9f437efb542f06c2da7361d8dc7f88eaf",
     "python/filmatch.py": "66e4dc77dd4a8c64bdcf459bd93b2ccf8e4bd1086fea8c2ba3db638325981a8f",
-    "package.json": "ca2661ca94bbc7145b9790050d9f1e9b54e77c6bb4a9db85c0343d2b1598adf7",
-    "package-lock.json": "98843a6e1827a1114a6b7f82368b93ac85c11799ee234d4e20755350e0f3b072",
+    "package.json": "0cbdda8ed24eca9c7bffde0a3cb36845801a6a3e1ddca8dffc9bc615ca1da7ac",
+    "package-lock.json": "a0cbead6d4f89d923a33c02e788006cfc1fa4cbf7f3e54c8f0a1a7bf04c34724",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
-    "README.md": "4f7118437705d8bcfbc5a6b85445ea604df4d19cc0107b643b21bfbecfdfaee9",
+    "README.md": "6782857f28daf8fcaa8e609f20a0bb983d40dd839d7295ce9552a2080af06472",
     "DESIGN.md": "d16ce9387f4c966f8d2dd822c957367840abeaa76e17eb2c68cb5513cb28abae",
     "MIGRATION-5.0.md": "6f5b0dfb74d09574ec1400531d24e4ff5d8b5b818b53e515630fdca8df8f9fff",
     "licenses/PrimeVue.txt": "0aa69c559104023e51ce6244bb9f4f605b6dad819af8fb1b317d8d853db98761",
