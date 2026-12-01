@@ -1,0 +1,36 @@
+// The page-build plugin that collapses PrimeVue's CSS strings (scripts/trim-prime-css.mjs): node --test scripts/*.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { trimCssLiteral, trimCssStrings, trimPrimeCss } from './trim-prime-css.mjs';
+
+const lit = s => JSON.stringify(s);
+const value = l => JSON.parse(l);
+
+test('indented CSS collapses; descendant spaces, calc() and media queries keep theirs', () => {
+  const css = '\n    .p-button {\n        display: inline-flex;\n        width: calc(100% - 1rem);\n    }\n    .p-a .p-b > .p-c,\n    .p-d { color: red; }\n    @media (min-width: 640px) and (max-width: 960px) {\n        .p-e { gap: 1px 2px; }\n    }\n';
+  assert.equal(value(trimCssLiteral(lit(css))),
+    '.p-button{display: inline-flex;width: calc(100% - 1rem);}.p-a .p-b>.p-c,.p-d{color: red;}@media (min-width: 640px) and (max-width: 960px){.p-e{gap: 1px 2px;}}');
+});
+
+test('comments go; escaped quotes and other escapes stay', () => {
+  const out = trimCssLiteral('"\\n/* For PrimeVue */\\n.p-x::after {\\n    content: \\"a\\";\\n    font-family: \'x\';\\n}\\n"');
+  assert.equal(out, '".p-x::after{content: \\"a\\";font-family: \'x\';}"');
+});
+
+test('strings that are not CSS are left alone', () => {
+  for (const s of ['"line one\\nline two"', '"{\\n}"', '"a: b"']) assert.equal(trimCssLiteral(s), s);
+  assert.equal(trimCssStrings('var a = "x\\ny";'), null);
+});
+
+test('a module: every multi-line CSS string changes, the code around it does not', () => {
+  const code = 'var style="\\n    .p-a {\\n        color: red;\\n    }\\n";\nvar msg = "plain";\nexport { style };';
+  assert.equal(trimCssStrings(code), 'var style=".p-a{color: red;}";\nvar msg = "plain";\nexport { style };');
+});
+
+test('the Vite plugin only touches @primeuix and primevue modules', () => {
+  const { transform } = trimPrimeCss();
+  const code = 'var s="\\n.p-a {\\n color: red;\\n}\\n";';
+  assert.equal(transform(code, '/app/src/main.js'), null);
+  assert.equal(transform(code, '/app/node_modules/@primeuix/styles/dist/button/index.mjs').code, 'var s=".p-a{color: red;}";');
+  assert.equal(transform(code, '/app/node_modules/.pnpm/primevue@5.0.6/node_modules/primevue/button/style/index.mjs?v=1').code, 'var s=".p-a{color: red;}";');
+});
