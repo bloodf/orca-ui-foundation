@@ -51,7 +51,7 @@ export const SCENES = [
   ...both('kobra-layout', '', [WIDE, [1400, 1000]]), ['kobra-layout', '', 'dark', 'en', 1400, 1000, 'full'], ['kobra-layout', '', 'dark', 'pt-BR', ...NARROW, 'full'],
   ...both('kobra-layout', 'edit', [[1400, 1000]]), ...both('kobra-layout', 'settings', [[1400, 1000]]), ['kobra-layout', 'header', 'dark', 'en', 1400, 1000], ['kobra-layout', 'lost', 'dark', 'en', 1400, 1000],
   // 5.14: settings with nothing to save, as one stacked page, and under a banner that leaves; the picker past its named swatches.
-  ...both('kobra-settings', 'clean', [TAB]), ...both('kobra-settings', 'stack', [WIDE, TAB]), ['kobra-settings', 'stack', 'dark', 'en', 380, 700], ['kobra-settings', 'banner', 'dark', 'en', ...TAB],
+  ...both('kobra-settings', 'clean', [TAB]), ...both('kobra-settings', 'stack', [WIDE, TAB]), ['kobra-settings', 'stack', 'dark', 'en', 380, 700], ['kobra-settings', 'banner', 'dark', 'en', ...TAB], ['kobra-settings', 'home', 'dark', 'en', ...TAB], ['kobra-settings', 'home', 'dark', 'en', 380, 700],
   ['spool-pick', 'many', 'dark', 'en', ...TAB],
   // 5.14: the whole kit sheet, for the parts under the fold (preset match, saved copy, rows, the plain table, empty slots).
   ...['dark', 'light'].map(theme => ['kit', '', theme, 'en', 1400, 1000, 'full']),
@@ -528,6 +528,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       }
       if (screen === 'kobra-settings') {
         const foot = await evaluate(FOOT); if (foot) bad.push(foot);
+        if (state === 'home') {
+          // 5.14.2: #booking names a group inside the Spoolman page: that page is the one shown, with focus on the group's heading.
+          const home = await evaluate(`(() => { const tab = document.querySelector('.oui-settings-link[aria-selected="true"]'); const a = document.activeElement;
+            return (tab && tab.dataset.section) + ' / ' + (a && a.closest('#booking') ? 'booking heading focused' : 'focus on ' + (a && (a.id || a.className))); })()`);
+          if (home !== 'spoolman / booking heading focused') bad.push('home: ' + home);
+        }
         if (option === 'resize') {
           // The window made shorter after the page opened, as OrcaSlicer does: the same page re-lays out to the new height.
           await call('Emulation.setDeviceMetricsOverride', { width, height: 600, deviceScaleFactor: 1, mobile: false });

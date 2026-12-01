@@ -16,7 +16,12 @@ import { chevronRight } from '../icons';
  * (so no Back and no turns); `select(id)` scrolls to the section and puts focus on its heading.
  */
 const props = defineProps<{ sections: OuiSettingsSection[]; navLabel: string; /** The narrow page's Back button. Not needed for `stack`. */ backLabel?: string;
-  /** Added to a flagged page's name in the list, for screen readers ("has an error"). */ errorLabel?: string; layout?: 'tabs' | 'stack' }>();
+  /** Added to a flagged page's name in the list, for screen readers ("has an error"). */ errorLabel?: string; layout?: 'tabs' | 'stack';
+  /** Maps the id of a group inside a page (an older page id) to the id of the page that holds it: `select(id)`, a link or
+   *  `#<id>` naming the group opens that page and puts focus on the group's heading. Ids not listed name themselves. */
+  home?: Record<string, string> }>();
+const pageOf = (id: string): string => props.home?.[id] ?? id;
+const known = (id: string): boolean => props.sections.some(s => s.id === pageOf(id));
 const inner = ref<{ select: (id: string) => void }>();
 const wrap = ref<HTMLElement>();
 const current = ref('');
@@ -41,8 +46,8 @@ function read(): void {
   }
 }
 
-function focusHeading(): void {
-  const h = wrap.value?.querySelector<HTMLElement>(`#${CSS.escape(current.value)} .oui-panel-title`);
+function focusHeading(group = current.value): void {
+  const h = wrap.value?.querySelector<HTMLElement>(`#${CSS.escape(group)} .oui-panel-title`);
   if (!h) return;
   h.tabIndex = -1;
   h.focus();
@@ -51,17 +56,17 @@ const afterRender = (fn: () => void): void => void nextTick(() => requestAnimati
 
 /** Open a page from code (a deep link): shown at once, also when narrow, with focus on its heading. */
 function select(id: string): void {
-  inner.value?.select(id);
+  inner.value?.select(pageOf(id));
   if (stacked.value) current.value = id;
   open.value = true;
-  afterRender(focusHeading);
+  afterRender(() => focusHeading(id));
 }
 defineExpose({ select });
 
 function onClick(event: MouseEvent): void {
   if (!(event.target as HTMLElement).closest('.oui-settings-link')) return;
   open.value = true;
-  afterRender(focusHeading);
+  afterRender(() => focusHeading());
 }
 function back(): void {
   open.value = false;
@@ -73,12 +78,14 @@ function back(): void {
 function hashId(): string { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } }
 function onHash(): void {
   const id = hashId();
-  if (props.sections.some(s => s.id === id)) select(id);
+  if (known(id)) select(id);
 }
 let watcher: MutationObserver | undefined;
 onMounted(() => {
   read();
-  if (props.sections.some(s => s.id === hashId())) open.value = true;
+  const hash = hashId();
+  if (hash !== pageOf(hash) && known(hash)) select(hash); // OuiSettings knows only the page ids
+  else if (known(hash)) open.value = true;
   window.addEventListener('hashchange', onHash);
   // ponytail: rescans on every DOM change under Settings; cheap at a few hundred nodes, debounce if a page grows large
   watcher = new MutationObserver(read);
