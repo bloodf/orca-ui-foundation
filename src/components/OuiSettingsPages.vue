@@ -61,7 +61,7 @@ function select(id: string): void {
   open.value = true;
   afterRender(() => focusHeading(id));
 }
-defineExpose({ select });
+defineExpose({ select, current });
 
 function onClick(event: MouseEvent): void {
   if (!(event.target as HTMLElement).closest('.oui-settings-link')) return;
