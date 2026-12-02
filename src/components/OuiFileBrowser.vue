@@ -745,11 +745,16 @@ html[data-oui-drag='refused'], html[data-oui-drag='refused'] * { cursor: not-all
   .oui-files-detail { grid-column: 1 / -1; grid-template-columns: 160px minmax(0, 1fr); border-inline-start: 0; border-top: 1px solid var(--oui-border); }
   .oui-files-detail > .oui-files-preview { grid-row: span 3; }
   .oui-files-detail > .oui-empty { grid-column: 1 / -1; padding-block: var(--oui-s3); }
+  /* The pane has a share of the height and scrolls: its actions (Print, Save…) span it and stay on screen at its foot, so a
+     short window or 200 % zoom never cuts them off. */
+  .oui-files-detailactions { grid-column: 1 / -1; position: sticky; bottom: calc(-1 * var(--oui-s3)); z-index: 1; margin-inline: calc(-1 * var(--oui-s3));
+    padding: var(--oui-s2) var(--oui-s3); background: var(--oui-surface); box-shadow: 0 -1px 0 var(--oui-border); }
 }
 @container oui-files (max-width: 620px) {
   .oui-files-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: fit-content(26%) minmax(0, 1fr) fit-content(30%); }
   .oui-files-grid[data-flat] { grid-template-rows: minmax(0, 1fr) fit-content(40%); }
   .oui-files-rail { border-inline-end: 0; border-bottom: 1px solid var(--oui-border); }
   .oui-files-table .oui-files-col-modified { display: none; }
+  .oui-files-detail { grid-template-columns: 96px minmax(0, 1fr); }
 }
 </style>
