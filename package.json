@@ -1,6 +1,6 @@
 {
   "name": "@orca-plugins/ui-foundation",
-  "version": "5.15.2",
+  "version": "5.15.3",
   "private": true,
   "type": "module",
   "description": "Shared Vue 3 and PrimeVue 5 visual foundation for Orca plugins",
@@ -28,9 +28,11 @@
     "vue": "^3.5.46"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.14",
     "@primeuix/themes": "3.1.1",
     "@typescript/typescript6": "6.0.2",
     "@vitejs/plugin-vue": "6.1.0",
+    "lightningcss": "1.33.0",
     "lucide-static": "1.85.0",
     "primevue": "5.0.6",
     "typescript": "7.0.2",

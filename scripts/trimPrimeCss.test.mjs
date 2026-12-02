@@ -13,8 +13,8 @@ test('indented CSS collapses; descendant spaces, calc() and media queries keep t
 });
 
 test('comments go but licence notes; escaped quotes and other escapes stay', () => {
-  const out = trimCssLiteral('"/*! Lib v1 */\\n/* For PrimeVue */\\n.p-x::after {\\n    content: \\"a\\";\\n    font-family: \'x\';\\n}\\n"');
-  assert.equal(out, '"/*! Lib v1 */ .p-x::after{content: \\"a\\";font-family: \'x\';}"');
+  const out = trimCssLiteral('"/*! Lib v1,  MIT */\\n/* For PrimeVue */\\n.p-x::after {\\n    content: \\"a\\";\\n    font-family: \'x\';\\n}\\n"');
+  assert.equal(out, '"/*! Lib v1,  MIT */ .p-x::after{content: \\"a\\";font-family: \'x\';}"');
 });
 
 test('a space at either end stays unless a brace or semicolon ends it, for a literal concatenated to another', () => {
