@@ -76,7 +76,7 @@ const labels: OuiFileBrowserLabels = {
       </template>
     </OuiPageHeader>
     <!-- The Kobra list opens newest first; the U1 one by name. -->
-    <OuiFileBrowser v-bind="files.props" :files="shown" :ranked="!!search.trim()" :labels="labels" :sort="flat ? { key: 'modified', down: true } : undefined" :view-key="'gallery-' + plugin"
+    <OuiFileBrowser fill v-bind="files.props" :files="shown" :ranked="!!search.trim()" :labels="labels" :sort="flat ? { key: 'modified', down: true } : undefined" :view-key="'gallery-' + plugin"
       :columns="[{ key: 'time', label: t('Print time', 'Tempo') }, { key: 'filament', label: t('Filament', 'Filamento'), width: 92 }]" :view-toggle="!flat"
       :file-menu="ids => [{ label: t('Download', 'Baixar'), icon: I.download, run: () => toast.show({ tone: 'info', title: t(`Downloading ${ids.length}`, `Baixando ${ids.length}`) }) }]" v-on="files.on">
       <!-- With no folders the slot is as wide as the bar: a spacer pushes its items apart. -->
@@ -99,7 +99,5 @@ const labels: OuiFileBrowserLabels = {
   <OuiToastHost :close-label="t('Close', 'Fechar')" />
 </template>
 <style>
-.pf { --oui-files-height: calc(100vh - 124px); }
-@supports (height: 100dvh) { .pf { --oui-files-height: calc(100dvh - 124px); } }
 .pf-space { display: grid; gap: 6px; max-width: 232px; }
 </style>

@@ -5,7 +5,7 @@ import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import ToggleSwitch from 'primevue/toggleswitch';
-import { OuiBanner, OuiFormRow, OuiFormSection, OuiIcon, OuiKeyValue, OuiPrinterList, OuiSaveBar, OuiSettingsPages, OuiStatus, OuiToastHost, useToast } from '../../src/components';
+import { OuiBanner, OuiFormRow, OuiFormSection, OuiIcon, OuiKeyValue, OuiPrinterList, OuiSaveBar, OuiSettingsPages, OuiStatus, OuiToastHost, useToast, type OuiPrinter, type OuiPrinterEdit } from '../../src/components';
 import { UI_VERSION } from '../../src';
 import * as I from '../../src/icons';
 import { t } from '../i18n';
@@ -21,6 +21,10 @@ const props = defineProps<{ state: string }>();
 const toast = useToast();
 onMounted(() => toast.show({ tone: 'success', title: t('Certificate found.', 'Certificado encontrado.'), body: 'Anycubic Slicer Next', timeout: 0 }));
 if (props.state === 'home') location.hash = 'booking'; // before OuiSettingsPages mounts, as a link to the group would
+// 5.17.1: printers-edit (the in-use printer's Edit form, its address changed), printers-error (the address of another
+// printer: the inline message), printers-remove (the question for the printer in use). The page opens at Printers.
+const printerState = props.state.startsWith('printers') ? props.state : '';
+if (printerState) location.hash = 'printers';
 const home = props.state === 'home' ? { booking: 'spoolman' } : undefined;
 const sections = [
   { id: 'connection', label: t('Connection', 'Conexão'), icon: I.link },
@@ -40,8 +44,23 @@ const waiting = ref(props.state === 'banner');
 onMounted(() => { if (waiting.value) setTimeout(() => { waiting.value = false; }, 700); });
 const leveling = ref(true); const vibration = ref(true); const camera = ref(true); const ffmpeg = ref('');
 // Settings > Printers (OuiPrinterList): two saved, the first in use; #found holds the page's own "Find printers" row.
-const printers = ref([{ id: 'a', name: 'Bench Kobra', address: '192.0.2.10' }, { id: 'b', name: 'Garage Kobra', address: '192.0.2.11' }]);
+// Each printer has a page field of its own (how it connects), in the Add and Edit forms through the slots' `values`.
+const printers = ref<OuiPrinter[]>([{ id: 'a', name: 'Bench Kobra', address: '192.0.2.10', extra: { mode: 'lan' } }, { id: 'b', name: 'Garage Kobra', address: '192.0.2.11', extra: { mode: 'cloud' } }]);
 const inUse = ref('a');
+const modes = [{ value: 'lan', label: t('Local network', 'Rede local') }, { value: 'cloud', label: t('Anycubic cloud', 'Nuvem da Anycubic') }];
+const validHost = (e: { address: string }) => /^[\w.-]+(:\d+)?$/.test(e.address) ? undefined : t('Type an IP address or a host name.', 'Digite um endereço IP ou um nome na rede.');
+function saveEdit(e: OuiPrinterEdit) { const { id, name, address, ...extra } = e; printers.value = printers.value.map(p => p.id === id ? { id, name, address, extra: { ...p.extra, ...extra } } : p); }
+onMounted(async () => {
+  if (!printerState) return;
+  await new Promise(r => setTimeout(r, 60));
+  const row = document.querySelector<HTMLElement>('[data-printer="a"]');
+  if (printerState === 'printers-remove') { row?.querySelector<HTMLElement>('[data-test="printer-remove"]')?.click(); return; }
+  row?.querySelector<HTMLElement>('[data-test="printer-edit"]')?.click();
+  await new Promise(r => setTimeout(r, 60));
+  const field = document.querySelector<HTMLInputElement>('[data-test="printer-edit-address"]');
+  if (field) { field.value = printerState === 'printers-error' ? '192.0.2.11' : '192.0.2.20'; field.dispatchEvent(new Event('input')); }
+  if (printerState === 'printers-error') { await new Promise(r => setTimeout(r, 30)); document.querySelector<HTMLElement>('[data-test="printer-edit-save"]')?.click(); }
+});
 const spoolman = ref('http://192.168.1.10:7912'); const auto = ref(true); const report = ref(true);
 </script>
 
@@ -61,7 +80,11 @@ const spoolman = ref('http://192.168.1.10:7912'); const auto = ref(true); const 
 
       <OuiFormSection id="printers" :icon="I.printer" tone="cobalt" :title="t('Printers', 'Impressoras')" :description="t('Choose which saved printer Kobra Control drives.', 'Escolha qual impressora salva o Kobra Control controla.')">
         <OuiPrinterList :printers="printers" :active="inUse" @use="inUse = $event" @remove="id => printers = printers.filter(p => p.id !== id)"
-          @rename="(id, name) => printers = printers.map(p => p.id === id ? { ...p, name } : p)" @add="e => printers = [...printers, { id: String(Date.now()), ...e }]">
+          :validate="validHost" @edit="saveEdit"
+          @add="({ name, address, ...extra }) => printers = [...printers, { id: String(Date.now()), name, address, extra }]">
+          <template #after="{ values }">
+            <OuiFormRow :label="t('Connection', 'Conexão')"><Select v-model="values.mode" :options="modes" option-label="label" option-value="value" :placeholder="modes[0].label" /></OuiFormRow>
+          </template>
           <template #found>
             <OuiFormRow :label="t('Found printers', 'Impressoras encontradas')" stacked>
               <ul class="oui-printers" role="list"><li class="oui-printer"><span class="oui-printer-id"><span class="oui-strong oui-truncate">Kobra X</span><span class="oui-meta oui-mono oui-truncate">192.0.2.12</span></span>

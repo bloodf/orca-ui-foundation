@@ -50,7 +50,8 @@ export const OUI_TEXT: Record<OuiLocale, OuiText> = {
   en: {
     common: { details: 'Details', close: 'Close', back: 'Back', notifications: 'Notifications', more: 'More', less: 'Less' },
     printers: { printer: 'Printer', inUse: 'In use', use: 'Use', rename: 'Rename', remove: 'Remove', removeTitle: 'Remove {name}?', cancel: 'Cancel',
-      none: 'No saved printers', name: 'Name', namePlaceholder: 'Printer', address: 'Printer address', addressPlaceholder: ADDRESS, add: 'Add printer' },
+      none: 'No saved printers', name: 'Name', namePlaceholder: 'Printer', address: 'Printer address', addressPlaceholder: ADDRESS, add: 'Add printer',
+      edit: 'Edit', save: 'Save', nameEmpty: 'Type a name.', addressEmpty: 'Type the printer’s address.', nameTaken: 'Another printer has this name.', addressTaken: 'Another printer has this address.' },
     files: { newFolder: 'New folder', name: 'Name', move: 'Move', listView: 'List', gridView: 'Grid', removeFolderText: 'Everything in it is deleted too. This can’t be undone.',
       removeFolderTitle: n => `Delete ${n}?`,
       folderError: { empty: 'Type a name.', invalid: "A name can't contain / or be . or ..", spaces: "A name can't start or end with a space.",
@@ -68,7 +69,8 @@ export const OUI_TEXT: Record<OuiLocale, OuiText> = {
   'pt-BR': {
     common: { details: 'Detalhes', close: 'Fechar', back: 'Voltar', notifications: 'Notificações', more: 'Mais', less: 'Menos' },
     printers: { printer: 'Impressora', inUse: 'Em uso', use: 'Usar', rename: 'Renomear', remove: 'Remover', removeTitle: 'Remover {name}?', cancel: 'Cancelar',
-      none: 'Nenhuma impressora salva', name: 'Nome', namePlaceholder: 'Impressora', address: 'Endereço da impressora', addressPlaceholder: ADDRESS, add: 'Adicionar impressora' },
+      none: 'Nenhuma impressora salva', name: 'Nome', namePlaceholder: 'Impressora', address: 'Endereço da impressora', addressPlaceholder: ADDRESS, add: 'Adicionar impressora',
+      edit: 'Editar', save: 'Salvar', nameEmpty: 'Digite um nome.', addressEmpty: 'Digite o endereço da impressora.', nameTaken: 'Outra impressora já tem este nome.', addressTaken: 'Outra impressora já tem este endereço.' },
     files: { newFolder: 'Nova pasta', name: 'Nome', move: 'Mover', listView: 'Lista', gridView: 'Grade', removeFolderText: 'Tudo o que está dentro também é excluído. Isso não pode ser desfeito.',
       removeFolderTitle: n => `Excluir ${n}?`,
       folderError: { empty: 'Digite um nome.', invalid: 'Um nome não pode conter / nem ser . ou ..', spaces: 'Um nome não pode começar nem terminar com espaço.',
@@ -86,7 +88,8 @@ export const OUI_TEXT: Record<OuiLocale, OuiText> = {
   es: {
     common: { details: 'Detalles', close: 'Cerrar', back: 'Atrás', notifications: 'Notificaciones', more: 'Más', less: 'Menos' },
     printers: { printer: 'Impresora', inUse: 'En uso', use: 'Usar', rename: 'Cambiar nombre', remove: 'Quitar', removeTitle: '¿Quitar {name}?', cancel: 'Cancelar',
-      none: 'No hay impresoras guardadas', name: 'Nombre', namePlaceholder: 'Impresora', address: 'Dirección de la impresora', addressPlaceholder: ADDRESS, add: 'Añadir impresora' },
+      none: 'No hay impresoras guardadas', name: 'Nombre', namePlaceholder: 'Impresora', address: 'Dirección de la impresora', addressPlaceholder: ADDRESS, add: 'Añadir impresora',
+      edit: 'Editar', save: 'Guardar', nameEmpty: 'Escribe un nombre.', addressEmpty: 'Escribe la dirección de la impresora.', nameTaken: 'Otra impresora ya tiene este nombre.', addressTaken: 'Otra impresora ya tiene esta dirección.' },
     files: { newFolder: 'Nueva carpeta', name: 'Nombre', move: 'Mover', listView: 'Lista', gridView: 'Cuadrícula', removeFolderText: 'También se elimina todo lo que contiene. No se puede deshacer.',
       removeFolderTitle: n => `¿Eliminar ${n}?`,
       folderError: { empty: 'Escribe un nombre.', invalid: 'Un nombre no puede contener / ni ser . o ..', spaces: 'Un nombre no puede empezar ni terminar con un espacio.',
@@ -104,7 +107,8 @@ export const OUI_TEXT: Record<OuiLocale, OuiText> = {
   de: {
     common: { details: 'Details', close: 'Schließen', back: 'Zurück', notifications: 'Benachrichtigungen', more: 'Mehr', less: 'Weniger' },
     printers: { printer: 'Drucker', inUse: 'In Verwendung', use: 'Verwenden', rename: 'Umbenennen', remove: 'Entfernen', removeTitle: '{name} entfernen?', cancel: 'Abbrechen',
-      none: 'Keine gespeicherten Drucker', name: 'Name', namePlaceholder: 'Drucker', address: 'Druckeradresse', addressPlaceholder: ADDRESS, add: 'Drucker hinzufügen' },
+      none: 'Keine gespeicherten Drucker', name: 'Name', namePlaceholder: 'Drucker', address: 'Druckeradresse', addressPlaceholder: ADDRESS, add: 'Drucker hinzufügen',
+      edit: 'Bearbeiten', save: 'Speichern', nameEmpty: 'Gib einen Namen ein.', addressEmpty: 'Gib die Adresse des Druckers ein.', nameTaken: 'Ein anderer Drucker hat diesen Namen.', addressTaken: 'Ein anderer Drucker hat diese Adresse.' },
     files: { newFolder: 'Neuer Ordner', name: 'Name', move: 'Verschieben', listView: 'Liste', gridView: 'Raster', removeFolderText: 'Alles darin wird ebenfalls gelöscht. Das kann nicht rückgängig gemacht werden.',
       removeFolderTitle: n => `${n} löschen?`,
       folderError: { empty: 'Gib einen Namen ein.', invalid: 'Ein Name darf kein / enthalten und nicht . oder .. sein.', spaces: 'Ein Name darf nicht mit einem Leerzeichen beginnen oder enden.',
@@ -122,7 +126,8 @@ export const OUI_TEXT: Record<OuiLocale, OuiText> = {
   'zh-CN': {
     common: { details: '详情', close: '关闭', back: '返回', notifications: '通知', more: '展开', less: '收起' },
     printers: { printer: '打印机', inUse: '使用中', use: '使用', rename: '重命名', remove: '移除', removeTitle: '移除 {name}？', cancel: '取消',
-      none: '没有已保存的打印机', name: '名称', namePlaceholder: '打印机', address: '打印机地址', addressPlaceholder: ADDRESS, add: '添加打印机' },
+      none: '没有已保存的打印机', name: '名称', namePlaceholder: '打印机', address: '打印机地址', addressPlaceholder: ADDRESS, add: '添加打印机',
+      edit: '编辑', save: '保存', nameEmpty: '请输入名称。', addressEmpty: '请输入打印机地址。', nameTaken: '已有打印机使用此名称。', addressTaken: '已有打印机使用此地址。' },
     files: { newFolder: '新建文件夹', name: '名称', move: '移动', listView: '列表', gridView: '网格', removeFolderText: '其中的所有内容也会被删除。此操作无法撤销。',
       removeFolderTitle: n => `删除 ${n}？`,
       folderError: { empty: '请输入名称。', invalid: '名称不能包含 /，也不能是 . 或 ..', spaces: '名称不能以空格开头或结尾。',
@@ -140,7 +145,8 @@ export const OUI_TEXT: Record<OuiLocale, OuiText> = {
   pl: {
     common: { details: 'Szczegóły', close: 'Zamknij', back: 'Wstecz', notifications: 'Powiadomienia', more: 'Więcej', less: 'Mniej' },
     printers: { printer: 'Drukarka', inUse: 'W użyciu', use: 'Użyj', rename: 'Zmień nazwę', remove: 'Usuń', removeTitle: 'Usunąć {name}?', cancel: 'Anuluj',
-      none: 'Brak zapisanych drukarek', name: 'Nazwa', namePlaceholder: 'Drukarka', address: 'Adres drukarki', addressPlaceholder: ADDRESS, add: 'Dodaj drukarkę' },
+      none: 'Brak zapisanych drukarek', name: 'Nazwa', namePlaceholder: 'Drukarka', address: 'Adres drukarki', addressPlaceholder: ADDRESS, add: 'Dodaj drukarkę',
+      edit: 'Edytuj', save: 'Zapisz', nameEmpty: 'Wpisz nazwę.', addressEmpty: 'Wpisz adres drukarki.', nameTaken: 'Inna drukarka ma już tę nazwę.', addressTaken: 'Inna drukarka ma już ten adres.' },
     files: { newFolder: 'Nowy folder', name: 'Nazwa', move: 'Przenieś', listView: 'Lista', gridView: 'Siatka', removeFolderText: 'Cała zawartość też zostanie usunięta. Tego nie można cofnąć.',
       removeFolderTitle: n => `Usunąć ${n}?`,
       folderError: { empty: 'Wpisz nazwę.', invalid: 'Nazwa nie może zawierać / ani być . lub ..', spaces: 'Nazwa nie może zaczynać się ani kończyć spacją.',
@@ -158,7 +164,8 @@ export const OUI_TEXT: Record<OuiLocale, OuiText> = {
   cs: {
     common: { details: 'Podrobnosti', close: 'Zavřít', back: 'Zpět', notifications: 'Oznámení', more: 'Více', less: 'Méně' },
     printers: { printer: 'Tiskárna', inUse: 'Používá se', use: 'Použít', rename: 'Přejmenovat', remove: 'Odebrat', removeTitle: 'Odebrat {name}?', cancel: 'Zrušit',
-      none: 'Žádné uložené tiskárny', name: 'Název', namePlaceholder: 'Tiskárna', address: 'Adresa tiskárny', addressPlaceholder: ADDRESS, add: 'Přidat tiskárnu' },
+      none: 'Žádné uložené tiskárny', name: 'Název', namePlaceholder: 'Tiskárna', address: 'Adresa tiskárny', addressPlaceholder: ADDRESS, add: 'Přidat tiskárnu',
+      edit: 'Upravit', save: 'Uložit', nameEmpty: 'Zadejte název.', addressEmpty: 'Zadejte adresu tiskárny.', nameTaken: 'Jiná tiskárna už má tento název.', addressTaken: 'Jiná tiskárna už má tuto adresu.' },
     files: { newFolder: 'Nová složka', name: 'Název', move: 'Přesunout', listView: 'Seznam', gridView: 'Mřížka', removeFolderText: 'Smaže se i vše, co obsahuje. Tuto akci nelze vrátit.',
       removeFolderTitle: n => `Smazat ${n}?`,
       folderError: { empty: 'Zadejte název.', invalid: 'Název nesmí obsahovat / ani být . nebo ..', spaces: 'Název nesmí začínat ani končit mezerou.',

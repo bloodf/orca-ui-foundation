@@ -227,7 +227,7 @@ What the component offers follows from the adapter, with nothing to configure:
 - With no folders, `#toolbar` is the whole bar, from its left: put `<span class="oui-spacer" />` between the items that should sit at each end. Do not style `.oui-files-tools`.
 - After a delete or a move, focus stays in the list. Do not move focus yourself.
 - `readonly` while the printer cannot take file changes (printing): the bulk actions are disabled and point at the page's banner with `describedby`.
-- Set its height: `--oui-files-height` on a parent (the reference uses the window less the bars above). Without it the component is as tall as its content, at least 360 px.
+- Set its height: pass `fill` (5.17.1; it takes the window's height under the page above it, less what the page has under it, so the page does not scroll and the panes do), or set `--oui-files-height` on a parent. Without either the component is as tall as its content, at least 360 px. Do not use `calc(100vh - N)` with a guessed N: when N is short the page scrolls as well as the panes (a scroll in a scroll).
 - Test hooks: `[data-folder="<id>"]` on tree items, `[data-file="<id>"]` on rows, `aria-selected` on both, `.oui-files-move` (absent when moving is not offered), `.oui-files-folderactions` (the `#folder` slot), `[data-files-retry]`, `[data-dlg="confirm"]` and `[data-dlg="cancel"]` in the confirmation.
 
 The component can still be driven by hand (`folders`, `files`, `folder`, `selected`, `loading`, `error`, `busy`, `movable` and the `move`, `delete`, `retry` events), which is what `useFileBackend` does. Use the adapter in the plugins, so both behave the same.

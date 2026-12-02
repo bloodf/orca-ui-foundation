@@ -66,7 +66,7 @@ const named = computed(() => groups.value.length <= NAMED_MAX);
 const gramsText = (g: number | null | undefined) => (typeof g !== 'number' ? props.labels.unknown
   : props.grams ? props.grams(g) : `${Math.round(g).toLocaleString(document.documentElement.lang || undefined)} g`);
 const fraction = (s: T) => (typeof s.remaining === 'number' && typeof s.initial === 'number' && s.initial > 0 ? s.remaining / s.initial : null);
-const meta = (s: T) => [s.vendor, s.material, `#${s.id}`, s.location].filter(Boolean).join(' · ');
+const meta = (s: T) => [s.vendor, s.material, s.location].filter(Boolean).join(' · ');
 
 // ---------------------------------------------------------------- the swatches: one tab stop, arrows move
 const grid = ref<HTMLElement | null>(null);
@@ -129,6 +129,7 @@ function afterHide() {
 <template>
   <div class="oui-spick" role="group" :aria-label="labels.label" @keydown="rootKey">
     <InputText v-if="labels.search" ref="input" v-model="query" type="search" size="small" class="oui-spick-q" :placeholder="labels.search" :aria-label="labels.search"
+      autocomplete="off" autocorrect="off" autocapitalize="off" :spellcheck="false"
       data-spick="search" @keydown="searchKey" />
     <div v-if="materials.length > 1" class="oui-spick-mats" role="group" :aria-label="labels.allMaterials">
       <button type="button" class="oui-chip oui-spick-mat" :aria-pressed="!materials.includes(material)" @click="material = ''">{{ labels.allMaterials }}</button>
@@ -154,7 +155,7 @@ function afterHide() {
       <div ref="list" class="oui-spick-list" @keydown="rowKey">
         <button v-for="s in open.spools" :key="s.id" type="button" class="oui-spick-row" :data-spool="s.id" :aria-current="s.id === selected || undefined"
           :autofocus="s.id === firstRow || undefined" @click="take(s)">
-          <span class="oui-spick-t"><span class="oui-truncate">{{ s.name || `#${s.id}` }}</span><small class="oui-meta oui-truncate">{{ meta(s) }}</small></span>
+          <span class="oui-spick-t"><span class="oui-truncate">{{ s.name || labels.unknown }}</span><small class="oui-meta oui-truncate">{{ meta(s) }}</small></span>
           <span class="oui-spick-w"><span class="oui-num">{{ gramsText(s.remaining) }}</span>
             <OuiLevel :fraction="fraction(s)" :tone="s.low ? 'low' : 'normal'" :label="gramsText(s.remaining)" /></span>
         </button>
