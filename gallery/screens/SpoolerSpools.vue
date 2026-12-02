@@ -47,7 +47,7 @@ const total = (SPOOLS.reduce((sum, s) => sum + (s.remaining ?? 0), 0) / 1000).to
             <OuiSpool :color="s.colour" :fraction="fraction(s)" :size="64" />
             <span class="ss-card-id">
               <span class="oui-strong ss-card-name">{{ s.name }}</span>
-              <span class="oui-meta oui-truncate">{{ s.vendor }} · {{ s.material }} · #{{ s.id }}</span>
+              <span class="oui-meta oui-truncate">{{ s.vendor }} · {{ s.material }}</span>
               <span class="ss-card-left oui-num"><strong>{{ s.remaining == null ? t('unknown', 'desconhecido') : grams(s.remaining) }}</strong><OuiLevel :fraction="fraction(s)" :tone="level(s)" /></span>
               <span class="oui-row ss-card-tags">
                 <OuiStatus v-if="level(s) === 'critical'" state="error">{{ t('Almost empty', 'Quase vazia') }}</OuiStatus><OuiStatus v-else-if="level(s) === 'low'" state="warn">{{ t('Low', 'Baixa') }}</OuiStatus>

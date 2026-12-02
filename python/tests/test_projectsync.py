@@ -181,12 +181,32 @@ class TextTest(unittest.TestCase):
                          ["pt-BR", "de", "zh-CN", "en", "en"])
 
     def test_text(self):
-        line = ps.text([[1, "Brand PLA"]], [["add_slots", 2], ["colour_by_hand", None], ["colour_by_hand", None]])
-        self.assertEqual(line, "Project filaments set: 1: Brand PLA. Add 2 filament slot(s) with + above the filament "
-                               "list, then sync again. This OrcaSlicer doesn't let plugins set filament colours; set "
-                               "them by hand.")
+        line = ps.text([[1, "Spooler/Brand PLA @Snapmaker U1"]], [["add_slots", 2], ["colour_by_hand", None], ["colour_by_hand", None]])
+        self.assertEqual(line, "Project filaments set from the printer. Add 2 filament slot(s) with + above the filament "
+                               "list, then sync again. Set the colours by hand: this OrcaSlicer doesn't let plugins "
+                               "change them.")
+        self.assertNotIn("Brand PLA", line)
         self.assertEqual(ps.text([], [], "pt_BR"), "Os filamentos do projeto já correspondem à impressora.")
 
+    def test_summary_severity(self):
+        self.assertEqual(ps.summary([[1, "A"]], []), {"severity": "ok", "text": "Project filaments set from the printer."})
+        self.assertEqual(ps.summary([], [])["severity"], "ok")
+        self.assertEqual(ps.summary([[1, "A"]], [["colour_by_hand", None]])["severity"], "warn")
+        self.assertEqual(ps.summary([[1, "A"]], [["add_slots", 1]])["severity"], "warn")
+        failed = ps.summary([[1, "A"]], [["slot_failed", 2], ["colour_by_hand", None], ["slot_failed", 3], ["slot_failed", 2]])
+        self.assertEqual(failed["severity"], "error")
+        self.assertEqual(failed["text"], "Project filaments set from the printer. Set the colours by hand: this OrcaSlicer "
+                                         "doesn't let plugins change them. Not changed: filament 2, 3.")
+        for lang in ps.TEXT:
+            self.assertTrue(ps.summary([[1, "A"]], [["slot_failed", 4]], lang)["text"])
+
+    def test_preset_label(self):
+        self.assertEqual(ps.preset_label("Spooler/3D Procer PLA Bege claro @Snapmaker U1"), "3D Procer PLA Bege claro")
+        self.assertEqual(ps.preset_label("_local/spooler/PLA Matte - Black @X1"), "PLA Matte - Black")
+        self.assertEqual(ps.preset_label("Spooler/PLA @U1", keep_printer=True), "PLA @U1")
+        self.assertEqual(ps.preset_label("Generic PLA @System"), "Generic PLA")
+        self.assertEqual(ps.preset_label("@System"), "@System")
+        self.assertEqual(ps.preset_label(None), "")
 
 if __name__ == "__main__":
     unittest.main()

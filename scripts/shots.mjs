@@ -64,8 +64,20 @@ export const SCENES = [
   ...both('kobra-settings', '', [[420, 900]]), ...both('kobra-settings', 'stack', [[1900, 1000]]),
   // 5.16.1: a phone-width app bar keeps the state word whole (actions on their own line); the file pane's actions stay on screen at 320 px.
   ...both('u1-dash', '', [[420, 900], [380, 800]]), ['u1-dash', '', 'light', 'pt-BR', 380, 800], ['u1-files', '', 'dark', 'en', 640, 1800, 2], ['u1-files', '', 'light', 'pt-BR', 640, 1800, 2],
+  // 5.17.1: a printer's Edit form (address changed), the same with another printer's address (the message under it), the
+  // question to remove the printer in use; the spool picker's search chip beside the material tabs, never over them.
+  ...both('kobra-settings', 'printers-edit', [TAB, [420, 900]]), ['kobra-settings', 'printers-error', 'dark', 'en', ...TAB], ['kobra-settings', 'printers-error', 'light', 'pt-BR', 420, 900],
+  ['kobra-settings', 'printers-remove', 'dark', 'en', ...TAB],
+  ...both('spool-pick', 'search', [TAB, [420, 800]]),
 ];
 // A trailing 'system' renders without the optional brand face, for comparison.
+// 5.17.1: every screen and state at 420x800, 1280x720, 1900x1000 and a 380x700 dock, for the one-scroll-owner check (NEST).
+// Sizes a screen already has are not repeated. (Not the layout editor at 420: its checks measure the desktop grid;
+// not the header sheet at 1900: its one-line check is for a 1280 window, and at 1900 its grid has more, narrower columns.)
+const have = new Set(SCENES.map(s => s.slice(0, 6).join('|')));
+SCENES.push(...[...new Set(SCENES.map(s => s[0] + '|' + s[1]))].flatMap(k => [[420, 800], [1280, 720], [1900, 1000], [380, 700]]
+  .filter(([w]) => !(k === 'kobra-layout|edit' && w < 900) && !(k === 'kit|heads' && w > 1600)).map(([w, h]) => [...k.split('|'), 'dark', 'en', w, h]))
+  .filter(s => !have.has(s.join('|'))));
 export const sceneName = ([screen, state, theme, lang, w, h, zoom]) => `MOCK-${screen}${state ? '-' + state : ''}-${theme}-${lang}-${w}x${h}${zoom === 'system' ? '-systemfont' : typeof zoom === 'string' ? '-' + zoom : zoom ? '-zoom' + zoom * 100 : ''}.png`;
 
 // The colour of one screenshot pixel: a 1x1 PNG (8-bit RGB or RGBA, one filter byte, then the pixel).
@@ -87,6 +99,21 @@ const FOOT = `(() => { const f = document.querySelector('.oui-settings-foot'); i
     : !(hit && f.contains(hit)) ? 'save bar covered' : document.documentElement.scrollHeight > innerHeight + 1 ? 'page scrolls as well as the section'
     : shown !== want ? shown + ' sections shown, not ' + want
     : [...document.querySelectorAll('.oui-toast')].some(t => t.getBoundingClientRect().bottom > r.top + 0.5) ? 'a toast under the save bar' : ''; })()`;
+
+// 5.17.1: one scroll owner per view. A box that scrolls inside another scrolling box, or inside a page that scrolls itself,
+// is a scroll in a scroll. Popovers and dialogs (position: fixed) and boxes marked data-scroll-ok (a list meant to scroll
+// on its own, bounded, inside a page that does not) are left out.
+export const NEST = `(() => {
+  const scrolls = e => { const s = getComputedStyle(e); return /auto|scroll/.test(s.overflowY) && e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 1; };
+  const name = e => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
+  const fixed = e => { for (let a = e; a; a = a.parentElement) if (getComputedStyle(a).position === 'fixed') return true; return false; };
+  const all = [...document.querySelectorAll('body *')].filter(scrolls);
+  const page = document.documentElement.scrollHeight > innerHeight + 1;
+  return all.filter(e => !e.closest('[data-scroll-ok]') && !fixed(e)).flatMap(e => {
+    const up = all.filter(a => a !== e && a.contains(e));
+    return up.length ? [name(e) + ' in ' + up.map(name).join(' > ')] : page ? [name(e) + ' in the scrolling page'] : [];
+  });
+})()`;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await mkdir(out, { recursive: true });
@@ -132,7 +159,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           .slice(0, 4).map(e => e.tagName.toLowerCase() + '.' + String(e.className).slice(0, 50));
         const clipped = [...document.querySelectorAll('.p-button-label, .oui-appbar-tab, .oui-status-label, .oui-label')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis')
           .slice(0, 4).map(e => e.textContent.trim().slice(0, 30));
-        return { font: getComputedStyle(document.body).fontFamily.split(',')[0], fontLoaded: document.fonts.check("13px Manrope"), overflowX: document.documentElement.scrollWidth > innerWidth + 1, over, clipped, pageHeight: document.documentElement.scrollHeight, license: !!document.getElementById('p-license-host') };
+        return { font: getComputedStyle(document.body).fontFamily.split(',')[0], fontLoaded: document.fonts.check("13px Manrope"), overflowX: document.documentElement.scrollWidth > innerWidth + 1, over, clipped, nested: ${NEST}, pageHeight: document.documentElement.scrollHeight, license: !!document.getElementById('p-license-host') };
       })()` });
       if (result.exceptionDetails) { problems.push(`${name}: ${result.exceptionDetails.exception?.description ?? result.exceptionDetails.text}`); continue; }
       const m = result.result.value;
@@ -142,8 +169,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (clip) { await writeFile(process.env.CLIP_OUT, Buffer.from(shot.data, 'base64')); continue; }
       await writeFile(join(out, name), Buffer.from(shot.data, 'base64'));
       metrics.push({ name, ...m, events });
-      const bad = [m.overflowX && 'horizontal overflow ' + m.over.join(', '), m.clipped.length && 'clipped text ' + m.clipped.join(' | '), m.license && 'license banner', ...events].filter(Boolean);
+      const bad = [m.overflowX && 'horizontal overflow ' + m.over.join(', '), m.clipped.length && 'clipped text ' + m.clipped.join(' | '), m.nested.length && 'scroll in a scroll: ' + m.nested.slice(0, 3).join(' | '), m.license && 'license banner', ...events].filter(Boolean);
       const evaluate = async expression => (await call('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression })).result.value;
+      // 5.17.1: the spool search asks the system for no correction (macOS drew its "Tan ×" bubble over the material
+      // tabs), and the tabs sit under the field.
+      if (screen === 'spool-pick' && state !== 'dialog') {
+        const q = await evaluate(`(() => { const q = document.querySelector('[data-spick="search"]'), m = document.querySelector('.oui-spick-mats');
+          return [q.getAttribute('autocorrect') === 'off' && q.spellcheck === false && q.getAttribute('autocapitalize') === 'off' ? '' : 'search field corrects text',
+            m && m.getBoundingClientRect().top < q.getBoundingClientRect().bottom ? 'material tabs under the search field' : ''].filter(Boolean).join('; '); })()`);
+        if (q) bad.push(q);
+      }
+      // 5.17.1: a printer's Edit form says what is wrong under the field; Remove asks first.
+      if (state === 'printers-error' && !(await evaluate(`document.querySelector('[data-test="printer-edit-form"] .oui-formrow-error')?.textContent.trim()`))) bad.push('no message under the edited address');
+      if (state === 'printers-edit' && !(await evaluate(`!!document.querySelector('[data-test="printer-edit-form"] [data-test="printer-edit-address"]')`))) bad.push('the Edit form did not open');
+      if (state === 'printers-remove' && !(await evaluate(`!!document.querySelector('.p-dialog')`))) bad.push('Remove did not ask');
       if (option === 'fill') {
         const page = rgb(await evaluate(`getComputedStyle(document.body).backgroundColor`));
         for (const x of [2, Math.round(width / 2), width - 3]) {
@@ -560,7 +599,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           if (!left) bad.push('Tab does not leave the busy picker (keyboard trap)');
         }
       }
-      if (screen === 'kobra-settings') {
+      if (screen === 'kobra-settings' && state !== 'printers-remove') {   // a question over the page covers the bar, as it should
         const foot = await evaluate(FOOT); if (foot) bad.push(foot);
         if (state === 'home') {
           // 5.14.2: #booking names a group inside the Spoolman page: that page is the one shown, with focus on the group's heading.

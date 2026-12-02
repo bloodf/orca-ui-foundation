@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onUpdated, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Select from 'primevue/select';
 import OuiConfirm from './OuiConfirm.vue';
@@ -94,7 +94,10 @@ const props = withDefaults(defineProps<{ /** The storage's folders, flat. None: 
   /** The order the list opens in (default: by name). A printer's list usually reads newest first: `{ key: 'modified', down: true }`. The user can still sort by any column. */
   sort?: { key: 'name' | 'size' | 'modified'; down?: boolean };
   /** Extra columns between the name and the size; each file's text for them is in its `cells`. */ columns?: OuiFileColumn[];
-  /** The list/grid switch (default true). False: always the list, no switch. */ viewToggle?: boolean }>(),
+  /** The list/grid switch (default true). False: always the list, no switch. */ viewToggle?: boolean;
+  /** The browser takes the window's height under the page above it, less what the page has below it: the page does not
+   *  scroll, the panes do. In one column (620 px or less) or when that leaves under 360 px, it has no height and grows
+   *  with its content instead, and the page scrolls. Overrides --oui-files-height. */ fill?: boolean }>(),
   { folders: () => [], folder: '', movable: true, creatable: false, renamable: false, foldersMovable: false, foldersRemovable: false, viewToggle: true });
 const emit = defineEmits<{ 'update:folder': [id: string]; 'update:selected': [ids: string[]]; move: [payload: { ids: string[]; to: string }]; delete: [ids: string[]]; open: [id: string]; retry: []; 'create-folder': [payload: { parent: string; name: string }];
   rename: [payload: { id: string; name: string; folder: boolean }]; 'move-folder': [payload: { id: string; to: string }]; 'delete-folder': [id: string]; 'update:view': [view: 'list' | 'grid']; /** Read the storage again (the context menus' Refresh). */ refresh: [] }>();
@@ -323,6 +326,37 @@ function onDragKey(event: KeyboardEvent) { if (event.key !== 'Escape' || !press 
   window.addEventListener('pointerup', eatClick, { capture: true, once: true }); }
 onBeforeUnmount(() => { if (press) endDrag(); });
 
+// ---- fill: the window's height under the page, less what the page has below the browser -----------------------------
+const box = ref<HTMLElement>();
+const fitHeight = ref<number>();
+/** What the page has under the browser: the boxes after it on each level up, and the padding that closes each level. */
+function below(el: HTMLElement): number {
+  let sum = parseFloat(getComputedStyle(el).marginBottom) || 0;
+  for (let n: HTMLElement = el; n.parentElement && n !== document.body; n = n.parentElement) {
+    const bottom = n.getBoundingClientRect().bottom;
+    for (let s = n.nextElementSibling; s; s = s.nextElementSibling) {
+      const cs = getComputedStyle(s); const r = s.getBoundingClientRect();
+      if (cs.position === 'fixed' || cs.position === 'absolute' || r.top < bottom - 1) continue;   // beside it, not under it
+      sum += r.height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+    }
+    const ps = getComputedStyle(n.parentElement);
+    sum += (parseFloat(ps.paddingBottom) || 0) + (parseFloat(ps.borderBottomWidth) || 0);
+  }
+  return sum;
+}
+function fit() {
+  const el = box.value; if (!props.fill || !el) { fitHeight.value = undefined; return; }
+  const h = Math.floor(innerHeight - (el.getBoundingClientRect().top + scrollY) - below(el));
+  // One column (a phone) or a window too short for the panes: no height, the browser grows with its content and the
+  // page is the one scroller (a short fixed height squeezed the table, and its floor scrolled the page as well).
+  const next = el.clientWidth > 620 && h >= 360 ? h : undefined;
+  if (next !== fitHeight.value) fitHeight.value = next;
+}
+let watcher: ResizeObserver | undefined;
+onMounted(() => { addEventListener('resize', fit); watcher = new ResizeObserver(fit); watcher.observe(document.body); fit(); });
+onBeforeUnmount(() => { removeEventListener('resize', fit); watcher?.disconnect(); });
+watch(() => props.fill, fit);
+
 // Naming in place, as Finder does: a new folder (in the tree under its parent, or at the top of the list for the open
 // folder) or a renamed file or folder gets a name field, prefilled and selected. Enter or a click elsewhere in the page
 // commits; Escape cancels; a name that is refused, here or by the storage, says why under the field and keeps it open.
@@ -492,7 +526,7 @@ function holdFocus() { if (menu.value?.contains(document.activeElement) || docum
 onUpdated(() => { if (hadFocus) holdFocus(); hadFocus = false; });
 </script>
 <template>
-  <div class="oui-files"><div class="oui-files-grid" :data-flat="!hasTree || undefined" :data-dragging="active || undefined">
+  <div ref="box" class="oui-files" :data-grow="fill && !fitHeight || undefined" :style="fill ? { '--oui-files-height': fitHeight ? fitHeight + 'px' : 'auto' } : undefined"><div class="oui-files-grid" :data-flat="!hasTree || undefined" :data-dragging="active || undefined">
     <nav v-if="hasTree" class="oui-files-rail" :aria-label="labels.folders">
       <p class="oui-label oui-files-railhead">{{ labels.folders }}</p>
       <div ref="tree" class="oui-files-tree" role="tree" :aria-label="labels.folders" @keydown="onTreeKey" @contextmenu="onTreeMenu">
@@ -635,8 +669,9 @@ onUpdated(() => { if (hadFocus) holdFocus(); hadFocus = false; });
   </OuiConfirm></div>
 </template>
 <style>
-/* One surface, three panes divided by hairlines. Give it a height (--oui-files-height) and each pane scrolls inside. */
-.oui-files { container: oui-files / inline-size; min-width: 0; height: var(--oui-files-height, auto); min-height: 360px; }
+/* One surface, three panes divided by hairlines. Give it a height (--oui-files-height, or `fill`) and each pane scrolls inside.
+   The 360 px floor never makes it taller than the height it was given: that scrolled the page as well as the panes. */
+.oui-files { container: oui-files / inline-size; min-width: 0; height: var(--oui-files-height, auto); min-height: min(360px, var(--oui-files-height, 360px)); }
 .oui-files-grid { position: relative; display: grid; grid-template-columns: 232px minmax(0, 1fr) 300px; height: 100%; min-height: inherit; overflow: hidden; background: var(--oui-surface);
   border-radius: var(--oui-radius-lg); box-shadow: inset 0 0 0 1px var(--oui-border), var(--oui-shadow-panel); }
 /* No folders: the table takes the rail's place. */
@@ -757,4 +792,8 @@ html[data-oui-drag='refused'], html[data-oui-drag='refused'] * { cursor: not-all
   .oui-files-table .oui-files-col-modified { display: none; }
   .oui-files-detail { grid-template-columns: 96px minmax(0, 1fr); }
 }
+/* `fill` with no height to take (one column, or a short window): every pane grows with its content and the page is the
+   one scroller. A share of an unset height capped the tree, which scrolled inside the scrolling page. */
+.oui-files[data-grow] .oui-files-grid { grid-template-rows: none; }
+.oui-files[data-grow] .oui-files-tree { overflow-y: visible; }
 </style>
