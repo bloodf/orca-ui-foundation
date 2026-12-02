@@ -41,10 +41,14 @@ test('a module: every multi-line CSS string changes, the code around it does not
   assert.equal(trimCssStrings(code), 'var style=" .p-a{color: red;}";\nvar msg = "plain";\nexport { style };');
 });
 
-test('the Vite plugin only touches @primeuix and primevue modules', () => {
+test('the Vite plugin only touches PrimeVue style modules', () => {
   const { transform } = trimPrimeCss();
   const code = 'var s="\\n.p-a {\\n color: red;\\n}\\n";';
   assert.equal(transform(code, '/app/src/main.js'), null);
+  // Minified code is not a string the pattern can find safely: @primeuix/utils once lost a regex's \\r\\n\\t this way.
+  assert.equal(transform(code, '/app/node_modules/@primeuix/utils/dist/object/index.mjs'), null);
+  assert.equal(transform(code, '/app/node_modules/primevue/dialog/index.mjs'), null);
+  assert.equal(transform(code, '/app/node_modules/@primeuix/themes/dist/aura/button/index.mjs').code, 'var s=" .p-a{color: red;}";');
   assert.equal(transform(code, '/app/node_modules/@primeuix/styles/dist/button/index.mjs').code, 'var s=" .p-a{color: red;}";');
   assert.equal(transform(code, '/app/node_modules/.pnpm/primevue@5.0.6/node_modules/primevue/button/style/index.mjs?v=1').code, 'var s=" .p-a{color: red;}";');
 });

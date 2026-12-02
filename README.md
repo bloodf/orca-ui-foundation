@@ -31,6 +31,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
 
+Version 5.15.2 limits `trimPrimeCss()` to PrimeVue's style modules (`@primeuix/styles`, `@primeuix/themes`, `primevue/<component>/style`). It matched string-like text in minified code too: in `@primeuix/utils` it rewrote a regex's `\r\n\t` as spaces, which made a dashboard widget overflow in one plugin on Linux and Windows. Checked on U1 Control's and Kobra Control's pages: the build with the plugin differs from the build without it only in ASCII whitespace. Plugins on 5.15.0 or 5.15.1 rebuild.
+
 Version 5.15.1 fixes `trimPrimeCss()`: it turned the no-break space of an icon-only button's `content` into a plain space, so icon-only buttons lost their line height, and it reached into quoted CSS strings. Now only ASCII whitespace outside quotes is collapsed, `/*!` licence notes stay, and a space at a literal's end stays unless a brace or semicolon ends it. Checked: every PrimeVue and @primeuix style string gives the same CSS before and after (parsed with lightningcss). Plugins on 5.15.0 rebuild; nothing else changes.
 
 Version 5.15.0 adds the saved-printers parts that U1 Control and Kobra Control each carried. It is additive; a plugin adopts them by replacing its own printer select and Settings > Printers list.
