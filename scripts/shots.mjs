@@ -57,6 +57,11 @@ export const SCENES = [
   ...['dark', 'light'].map(theme => ['kit', '', theme, 'en', 1400, 1000, 'full']),
   // 5.14: the app bar never cuts a tab: between the widths where everything fits and where nothing does.
   ...[1100, 1000, 900, 761, 400].map(w => ['u1-dash', '', 'dark', 'en', w, 720]), ['calc-quote', '', 'light', 'en', 900, 720], ['calc-quote', '', 'dark', 'pt-BR', 1000, 720],
+  // 5.16: the parts no other screen shows (printers with 1, 2 same-named and 6 long-named, the picker, compact banners,
+  // disclosures, setpoints, secondary buttons) in the foundation's own texts, in every family language; settings narrow and stacked wide.
+  ...both('parts', 'p2', [[1280, 900], [420, 900]]), ...both('parts', 'p6-long', [[1280, 900], [420, 900]]), ['parts', 'p1', 'dark', 'en', 420, 900],
+  ...['pt-BR', 'de', 'es', 'pl', 'zh-CN', 'cs'].map(lang => ['parts', 'p6', 'light', lang, 420, 900]),
+  ...both('kobra-settings', '', [[420, 900]]), ...both('kobra-settings', 'stack', [[1900, 1000]]),
 ];
 // A trailing 'system' renders without the optional brand face, for comparison.
 export const sceneName = ([screen, state, theme, lang, w, h, zoom]) => `MOCK-${screen}${state ? '-' + state : ''}-${theme}-${lang}-${w}x${h}${zoom === 'system' ? '-systemfont' : typeof zoom === 'string' ? '-' + zoom : zoom ? '-zoom' + zoom * 100 : ''}.png`;
@@ -525,6 +530,24 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           for (const label of head.querySelectorAll('.oui-status-label')) if (label.scrollWidth > label.clientWidth + 1 || label.clientWidth < 8) bad.push('state chip cut to ' + Math.round(label.closest('.oui-status').getBoundingClientRect().width) + ' px');
           return bad.length ? 'header ' + (n + 1) + ': ' + bad.join(', ') : ''; }).filter(Boolean).join('; ')`);
         if (got) bad.push(got);
+      }
+      if (screen === 'parts') {
+        // 5.16: same-width pickers, an even action column, banner actions clear of the title, and no keyboard trap in a busy picker.
+        const got = await evaluate(`(() => { const out = []; const w = s => [...document.querySelectorAll(s)].map(e => Math.round(e.getBoundingClientRect().width));
+          const sel = w('.oui-printer-select'); if (new Set(sel).size > 1) out.push('picker widths ' + sel);
+          const use = w('.oui-printer > [data-test="printer-use"], .oui-printer > [data-test="printer-active"]'); if (new Set(use).size > 1) out.push('uneven Use column ' + use);
+          const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+          for (const b of document.querySelectorAll('.oui-banner')) { const t = b.querySelector('.oui-banner-text > strong'), a = b.querySelector('.oui-banner-actions');
+            if (t && a && hit(t.getBoundingClientRect(), a.getBoundingClientRect())) out.push('banner actions over the title: ' + t.textContent.slice(0, 30)); }
+          return out.join('; '); })()`);
+        if (got) bad.push(got);
+        if (state !== 'p1') {
+          await evaluate(`document.querySelector('[data-test="select-loading"]').querySelector('[tabindex="0"]').focus()`);
+          for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+          await delay(80);
+          const left = await evaluate(`!document.activeElement.closest('[data-test="select-loading"]')`);
+          if (!left) bad.push('Tab does not leave the busy picker (keyboard trap)');
+        }
       }
       if (screen === 'kobra-settings') {
         const foot = await evaluate(FOOT); if (foot) bad.push(foot);

@@ -114,6 +114,10 @@ function onKey(event: KeyboardEvent) {
 :where(.oui-appbar-row[data-stacked]) > :is(.oui-appbar-id, .oui-appbar-status, .oui-appbar-actions) { min-height: 40px; }
 :where(.oui-appbar-row[data-stacked]) > .oui-appbar-status { flex: 999 1 0; }
 :where(.oui-appbar-row[data-stacked] > .oui-appbar-status) > .oui-status { flex: 0 1 auto; }
+/* A state with no room left at all (a phone-width window with a printer picker and a stop button) is hidden rather than
+   cut to a sliver that reads as a stray mark. visibility, not display: nothing moves, so the measuring above holds. */
+:where(.oui-appbar-row[data-stacked]) > .oui-appbar-status { container: oui-appbar-status / inline-size; }
+@container oui-appbar-status (max-width: 27.98px) { .oui-appbar-status > * { visibility: hidden; } }
 :where(.oui-appbar-row[data-stacked]) > .oui-appbar-tabs { order: 5; flex: 1 0 100%; flex-wrap: wrap; min-width: 0; margin-inline: -10px; box-shadow: inset 0 1px 0 var(--oui-border); }
 :where(.oui-appbar-row[data-stacked]) .oui-appbar-tab { min-height: 36px; }
 </style>

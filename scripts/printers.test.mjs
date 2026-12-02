@@ -51,3 +51,16 @@ test('OuiPrinterList compiles with the hooks the plugins\' page tests use', () =
   assert.match(code, /renderSlot\(_ctx\.\$slots, "fields"/, 'the #fields slot keeps its literal name');
   assert.match(code, /renderSlot\(_ctx\.\$slots, "found"/, 'the #found slot keeps its literal name');
 });
+
+test('same-name printers: the detail (or address) tells them apart', async () => {
+  const { choiceDetail, nameTaken } = await import('../src/components/printers.ts');
+  const list = [{ id: 1, name: 'Kobra X', address: '192.0.2.10' }, { id: 2, name: 'kobra x ', detail: 'Garage' }, { id: 3, name: 'U1' }];
+  assert.equal(choiceDetail(list[0]), '192.0.2.10'); assert.equal(choiceDetail(list[1]), 'Garage'); assert.equal(choiceDetail(list[2]), '');
+  assert.equal(nameTaken(list, list[0]), true); assert.equal(nameTaken(list, list[2]), false);
+});
+
+test('OuiPrinterSelect never passes `loading` to PrimeVue Select (it swallows Tab: a keyboard trap)', () => {
+  const src = readFileSync(new URL('../src/components/OuiPrinterSelect.vue', import.meta.url), 'utf8');
+  assert.doesNotMatch(src.split('<template>')[1], /:loading=/);
+  assert.match(src, /aria-busy/);
+});

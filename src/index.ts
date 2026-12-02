@@ -2,11 +2,14 @@ import type { App } from 'vue';
 import PrimeVue, { type PrimeVueConfiguration } from 'primevue/config';
 import { OrcaPreset, palette } from './theme';
 import { PRIMEUI_LICENSE } from './license';
+import { followPageLocale, type OuiLocale } from './components/locale';
 import './base.css';
 
-export type OrcaLocale = 'en' | 'pt-BR';
+/** The page's language. PrimeVue's own texts come in English and pt-BR here (a plugin carries the others); the foundation's
+ *  default texts come in every language of the family (OuiLocale). */
+export type OrcaLocale = 'en' | 'pt-BR' | OuiLocale;
 export type OrcaTheme = 'light' | 'dark';
-export const UI_VERSION = '5.15.3';
+export const UI_VERSION = '5.16.0';
 export { PRIMEUI_LICENSE_EXPIRES } from './license';
 // Shared components are a separate entry (./components) so a page only pays for the ones it imports.
 export { OrcaPreset, palette };
@@ -47,6 +50,7 @@ const tabListRefsAlias = {
 };
 
 export function installOrcaUI(app: App, locale: OrcaLocale, pluginAccent?: OrcaAccent): void {
+  followPageLocale(locale);   // the components' default texts: this language, then <html lang> as the page switches
   if (pluginAccent) setOrcaAccent(pluginAccent);
   app.use(PrimeVue, primeVueOptions(locale));
   app.mixin(tabListRefsAlias);

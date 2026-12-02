@@ -15,11 +15,20 @@
   /* elevation: surfaces step by tone; only overlays cast a shadow */
   --oui-shadow-panel: 0 1px 2px rgb(0 0 0 / .05);
   --oui-shadow-overlay: 0 10px 28px rgb(0 0 0 / .16);
+  --oui-mask: rgb(16 24 40 / .36);
+  /* PrimeVue's surface ramp (theme.ts): OrcaSlicer's greys, light here and dark under .orca-dark */
+  --oui-ramp-0: #ffffff; --oui-ramp-50: #f8f8f8; --oui-ramp-100: #f4f4f4; --oui-ramp-200: #eeeeee; --oui-ramp-300: #dbdbdb; --oui-ramp-400: #acacac;
+  --oui-ramp-500: #7c8282; --oui-ramp-600: #5c5f61; --oui-ramp-700: #363636; --oui-ramp-800: #2c2c2e; --oui-ramp-900: #262e30; --oui-ramp-950: #1a1a1c;
+  /* the secondary button's edge: visible in light (a grey fill alone looks disabled there), its own fill in dark */
+  --oui-button-edge: color-mix(in srgb, var(--oui-control-border) 45%, var(--oui-control));
   --oui-fast: 120ms; --oui-base: 180ms; --oui-ease: cubic-bezier(.2, 0, 0, 1);
 }
 /* Theme-dependent values use .orca-dark, never light-dark(): the build targets rewrite light-dark() in authored CSS into a
    form that only follows a color-scheme declared in CSS, and applyOrcaTheme() sets it from script. */
-.orca-dark { --oui-shadow-panel: 0 0 0 transparent; --oui-shadow-overlay: 0 10px 28px rgb(0 0 0 / .45); }
+.orca-dark { --oui-shadow-panel: 0 0 0 transparent; --oui-shadow-overlay: 0 10px 28px rgb(0 0 0 / .45); --oui-mask: rgb(0 0 0 / .6);
+  --oui-ramp-0: #ffffff; --oui-ramp-50: #efeff0; --oui-ramp-100: #e5e5e6; --oui-ramp-200: #b2b3b5; --oui-ramp-300: #909090; --oui-ramp-400: #818183;
+  --oui-ramp-500: #65656a; --oui-ramp-600: #4a4a51; --oui-ramp-700: #3e3e45; --oui-ramp-800: #36363b; --oui-ramp-900: #2d2d31; --oui-ramp-950: #242428;
+  --oui-button-edge: var(--oui-control); }
 @font-face { font-family: 'Manrope'; src: url('./fonts/Manrope.woff2') format('woff2'); font-weight: 400 700; font-style: normal; font-display: swap; }
 html { font-family: var(--oui-font); font-size: 13px; }
 /* The page fills the whole tab at every height, and follows it when the window is resized: the page colour is on html

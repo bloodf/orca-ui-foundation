@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { watch } from 'vue';
 import OuiIcon from './OuiIcon.vue';
+import { ouiText } from './locale';
 import { check, error, info, warning, x as close } from '../icons';
 import { dismissToast, pauseToast, resumeToast, toastList, type OuiToastTone } from './toast';
 import type { OuiTone } from './tones';
@@ -45,7 +46,7 @@ watch(() => toastList.list.map(t => t.id), (ids) => {
 }, { flush: 'sync' });
 </script>
 <template>
-  <section class="oui-toasts" :data-position="props.position ?? 'bottom-right'" :aria-label="props.label ?? 'Notifications'">
+  <section class="oui-toasts" :data-position="props.position ?? 'bottom-right'" :aria-label="props.label ?? ouiText().common.notifications">
     <TransitionGroup name="oui-toast">
       <div v-for="t in toastList.list" :key="t.id" class="oui-toast" :data-toast-id="t.id" :data-tone="TONE[t.tone]" :data-toast-tone="t.tone"
         :role="t.tone === 'error' ? 'alert' : 'status'" :aria-live="t.tone === 'error' ? 'assertive' : 'polite'" aria-atomic="true"
@@ -53,7 +54,7 @@ watch(() => toastList.list.map(t => t.id), (ids) => {
         <OuiIcon :icon="ICON[t.tone]" :size="14" tile :tone="TONE[t.tone]" />
         <p class="oui-toast-text"><strong>{{ t.title }}</strong><span v-if="t.body" class="oui-toast-body">{{ ' ' + t.body }}</span></p>
         <button v-if="t.action" type="button" class="oui-toast-action" @click="run(t.id, t.action.run)">{{ t.action.label }}</button>
-        <button type="button" class="oui-toast-close" :aria-label="props.closeLabel ?? 'Close'" :title="props.closeLabel ?? 'Close'" @click="dismissToast(t.id)">
+        <button type="button" class="oui-toast-close" :aria-label="props.closeLabel ?? ouiText().common.close" :title="props.closeLabel ?? ouiText().common.close" @click="dismissToast(t.id)">
           <OuiIcon :icon="close" :size="14" />
         </button>
       </div>

@@ -230,10 +230,11 @@ onBeforeUnmount(() => {
 .orca-ui .oui-settings-body:focus { outline: none; }
 .oui-settings-body > .oui-stack { display: contents; }
 .oui-settings-foot { grid-area: foot; position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2) var(--oui-s3);
-  margin-inline: calc(-1 * var(--oui-s4)); padding: var(--oui-s2) var(--oui-s4); background: var(--oui-surface); border-top: 1px solid var(--oui-border); box-shadow: 0 -6px 16px rgb(0 0 0 / .12); }
+  margin-inline: calc(-1 * var(--oui-s4)); padding: var(--oui-s2) var(--oui-s4); background: var(--oui-surface); border-top: 1px solid var(--oui-border); }
 /* Stack: no list; every section on the one page. From 1000 px two columns, each `.oui-stack` wrapper a column. */
 .oui-settings-grid[data-layout='stack'] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'body' 'foot'; }
-.oui-settings-grid[data-layout='stack'] > .oui-settings-body { max-width: 1280px; }
+/* Centred on a wide window: no dead strip on one side. */
+.oui-settings-grid[data-layout='stack'] > .oui-settings-body { width: 100%; max-width: 1280px; justify-self: center; }
 @container oui-settings (min-width: 1000px) {
   .oui-settings-grid[data-layout='stack'] > .oui-settings-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .oui-settings-grid[data-layout='stack'] > .oui-settings-body > .oui-stack { display: grid; }

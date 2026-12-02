@@ -1,4 +1,4 @@
-# Orca UI foundation 5.6.2 — Vue and PrimeVue
+# Orca UI foundation 5.16.0 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.6.2" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.16.0" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,22 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.16.0 fixes what the 2026-12-02 review of the six plugins found in the foundation. Every API is kept; additions are optional.
+
+- Default texts in the page's language. The labels a page leaves out (banner and toast Close, Details, Settings Back, the printer list and picker, the dashboard's layout bar, the file browser's folder texts) now come in every language of the family: `en`, `pt-BR`, `es`, `de`, `zh-CN`, `pl`, `cs` (`OUI_TEXT`, tested key by key in `scripts/locale.test.mjs`). `installOrcaUI(app, locale)` sets the language and from then on follows `<html lang>`; a page that installs with `'en'` but sets `<html lang>` gets its language with no change. `setOuiLocale(tag)` sets it from code; tags read loosely (`pt_BR`, `zh_CN`, `de-AT`). `OrcaLocale` takes the seven codes (PrimeVue's own texts are still English and pt-BR here). `OUI_PRINTER_LABELS` and `OUI_DASHBOARD_LABELS` stay, in English. Plugins: drop labels that only repeated the default, or keep passing your own (they win).
+- `OuiPrinterSelect`: no keyboard trap while `loading` (PrimeVue's `loading` swallowed Tab; it now shows its own spinner and `aria-busy`). One width whatever is picked (`clamp(132px, 30vw, 200px)`, long names end in an ellipsis), so the app bar no longer moves when the printer changes. `OuiPrinterChoice` takes optional `detail` (or `address`): a muted second line in the list, and after the name in the closed select when two printers share a name.
+- `OuiPrinterList`: only the name gives way; "In use" and Use keep their size and line up in one column (any language). The full name is the name's tooltip.
+- `OuiBanner`: at 640 px and under the actions take their own row under the text and never sit over the title. New `compact` (one line: title, text cut off, More / Less once it does not fit; `expanded` starts it open, `moreLabel`, `lessLabel`; `data-test="banner-more"`). Kobra Control's `KcAlert` can become `<OuiBanner compact dismissible :expanded="tone === 'error'">`.
+- `OuiDisclosure` (new): a native details/summary section with chevron, `title` (or `#title`), `meta` (or `#meta`), `icon`, `boxed` (card look), `v-model:open`. For the hand-rolled disclosures in Spooler (usage, stats, spool groups) and Organizer (More options). `OuiDetails` stays the one for technical text.
+- `OuiSettingsPages` narrow (under 700 px): the list of pages reads as a menu (rows with a chevron, no "selected" mark on a page that is not open), instead of a highlighted item over an empty screen.
+- `OuiSettings`: `layout="stack"` is centred on a wide window; the save bar's raw shadow is gone (the hairline stays).
+- `OuiSetpoint`: the reading column takes "Target 220.0 °C · at target" on one line (160 px or more; narrow, the larger share), and rows line up. Kobra's own heater row can copy the columns.
+- Secondary button in light theme: an edge (`--oui-button-edge`), so an enabled grey button no longer looks disabled.
+- `OuiAppBar` stacked: a state with no room left is hidden instead of cut to a sliver.
+- `theme.ts` uses no `light-dark()`: the surface ramp, overlay shadow and dialog mask are `--oui-ramp-*`, `--oui-shadow-overlay` and `--oui-mask` from `base.css`, right also before `applyOrcaTheme()`.
+- Gallery `?screen=parts` (`p1`, `p2` same-named, `p6`, `p6-long`; `?lang=de|es|pl|zh-CN|cs` shows the default texts) with checks in `scripts/shots.mjs`: equal picker widths, an even Use column, banner actions clear of the title, Tab leaves a busy picker.
+- @vitejs/plugin-vue 6.1.1, lucide-static 1.86.0.
 
 Version 5.15.3 keeps `/*!` licence notes inside PrimeVue's CSS exactly as written (`trimPrimeCss()` used to drop a space after a comma in Quill's note) and adds `scripts/trimPrimeCssReal.test.mjs`. That test runs every installed `primevue` and `@primeuix` module through the plugin: modules that are not style modules must come back untouched, and in a style module only string literals may change (compared token by token with `@babel/parser`), each giving the same CSS as before under lightningcss. It fails on both earlier bugs. U1 Control's and Kobra Control's pages build byte-identical to 5.15.2; nothing has to change.
 

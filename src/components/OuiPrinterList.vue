@@ -8,7 +8,8 @@ import OuiFormRow from './OuiFormRow.vue';
 import OuiIcon from './OuiIcon.vue';
 import OuiStatus from './OuiStatus.vue';
 import { check, plus, rename as renameIcon, trash } from '../icons';
-import { OUI_PRINTER_LABELS, cleanName, type OuiPrinter, type OuiPrinterLabels } from './printers';
+import { ouiText } from './locale';
+import { cleanName, type OuiPrinter, type OuiPrinterLabels } from './printers';
 
 /*
  * The body of a Settings > Printers page, inside an OuiFormSection: the saved printers (name, address, "In use" on the one
@@ -22,7 +23,7 @@ const props = defineProps<{ printers: OuiPrinter[]; /** The id of the printer in
   /** No more printers can be saved: the Add form is off. */ full?: boolean }>();
 const emit = defineEmits<{ use: [id: string]; rename: [id: string, name: string]; remove: [id: string];
   add: [entry: { name: string; address: string }] }>();
-const L = computed<OuiPrinterLabels>(() => ({ ...OUI_PRINTER_LABELS, ...props.labels }));
+const L = computed<OuiPrinterLabels>(() => ({ ...ouiText().printers, ...props.labels }));
 const uid = useId();
 
 const name = ref(''), address = ref('');
@@ -48,7 +49,7 @@ function remove() { if (removing.value) emit('remove', removing.value.id); remov
           @keydown.enter.prevent="rename(p)" @keydown.esc.stop="renaming = ''" @blur="rename(p)" />
       </template>
       <template v-else>
-        <span class="oui-printer-id"><span class="oui-strong oui-truncate">{{ p.name }}</span><span class="oui-meta oui-mono oui-truncate">{{ p.address }}</span></span>
+        <span class="oui-printer-id"><span class="oui-strong oui-truncate" :title="p.name">{{ p.name }}</span><span class="oui-meta oui-mono oui-truncate">{{ p.address }}</span></span>
         <OuiStatus v-if="p.id === active" state="ok" variant="plain" data-test="printer-active">{{ L.inUse }}</OuiStatus>
         <Button v-else size="small" severity="secondary" :label="L.use" data-test="printer-use" @click="emit('use', p.id)">
           <template #icon><OuiIcon :icon="check" :size="14" /></template></Button>
@@ -83,4 +84,14 @@ function remove() { if (removing.value) emit('remove', removing.value.id); remov
 .oui-printer:last-child { border-bottom: 0; }
 .oui-printer > .p-inputtext { flex: 1 1 140px; min-width: 0; }
 .oui-printer-id { display: grid; flex: 1 1 auto; min-width: 0; }
+/* Only the name gives way: "In use" and the buttons keep their size, so the action column lines up row by row. */
+.oui-printer > :not(.oui-printer-id, .p-inputtext) { flex: none; }
+.oui-printer > [data-test='printer-use'], .oui-printer > [data-test='printer-active'] { min-width: 72px; justify-content: center; }
+/* Where subgrid is supported every row shares one set of columns: "In use" and Use are one width in any language. */
+@supports (grid-template-columns: subgrid) {
+  .oui-printers { grid-template-columns: minmax(0, 1fr) repeat(3, auto); column-gap: var(--oui-s2); }
+  .oui-printer { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .oui-printer > .p-inputtext { grid-column: 1 / -1; }
+  .oui-printer > [data-test='printer-use'], .oui-printer > [data-test='printer-active'] { justify-self: stretch; width: auto; }
+}
 </style>
