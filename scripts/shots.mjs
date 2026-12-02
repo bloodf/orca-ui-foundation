@@ -1,12 +1,11 @@
 // MOCK evidence: the built gallery (dist/index.html, under the plugins' strictest test CSP) in owned headless Chrome.
 // Screenshots of every reference screen, with overflow, console-error and CSP-violation checks.
 //   node scripts/shots.mjs [filter]      filter: substring of the screenshot name (e.g. kobra-dash, dark, 1900)
-import { spawn } from 'node:child_process';
 import { inflateSync } from 'node:zlib';
-import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { launch } from '../testing/chrome.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.env.OUT ? resolve(process.env.OUT) : resolve(root, 'evidence-5.0.7/after');
@@ -117,37 +116,26 @@ export const NEST = `(() => {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await mkdir(out, { recursive: true });
-  const profile = await mkdtemp(join(tmpdir(), 'orca-ui5-shots-'));
-  const browser = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
-    '--headless=new', '--use-mock-keychain', '--password-store=basic', '--disable-gpu', '--hide-scrollbars',
-    '--disable-background-networking', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
-  ], { stdio: ['ignore', 'ignore', 'ignore'] });
+  const chrome = await launch({ args: ['--hide-scrollbars'] });
   const delay = ms => new Promise(r => setTimeout(r, ms));
-  let socket; const problems = []; const metrics = [];
+  const problems = []; const metrics = [];
+  // Console errors and warnings, exceptions and error log entries of a scene: the page's events since `from`.
+  const consoleProblems = (events, from) => events.slice(from).flatMap(message => {
+    if (message.method === 'Runtime.exceptionThrown') return ['exception: ' + (message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text)];
+    if (message.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(message.params.type)) return [message.params.type + ': ' + message.params.args.map(a => a.value ?? a.description).join(' ')];
+    if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') return ['log: ' + message.params.entry.text];
+    return [];
+  });
   try {
-    let port;
-    for (let tries = 0; tries < 2400 && !port; tries++) { try { port = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { await delay(25); } }
-    if (!port) throw new Error('Headless Chrome did not start');
-    const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
-    socket = new WebSocket(target.webSocketDebuggerUrl);
-    await new Promise((res, rej) => { socket.onopen = res; socket.onerror = rej; });
-    let nextId = 0; const pending = new Map(); let events = [];
-    socket.onmessage = ({ data }) => {
-      const message = JSON.parse(data);
-      if (message.method === 'Runtime.exceptionThrown') events.push('exception: ' + (message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text));
-      if (message.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(message.params.type)) events.push(message.params.type + ': ' + message.params.args.map(a => a.value ?? a.description).join(' '));
-      if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') events.push('log: ' + message.params.entry.text);
-      const item = pending.get(message.id);
-      if (item) { pending.delete(message.id); message.error ? item.reject(new Error(JSON.stringify(message.error))) : item.resolve(message.result); }
-    };
-    const call = (method, params = {}) => new Promise((res, rej) => { const id = ++nextId; pending.set(id, { resolve: res, reject: rej }); socket.send(JSON.stringify({ id, method, params })); });
-    await call('Page.enable'); await call('Runtime.enable'); await call('Log.enable');
+    const tab = await chrome.newPage();
+    const { call } = tab;
+    await call('Log.enable');
     const page = pathToFileURL(resolve(root, 'dist/index.html')).href;
     for (const scene of SCENES) {
       const name = sceneName(scene);
       if (!name.includes(filter)) continue;
       const [screen, state, theme, lang, width, height, option] = scene; const zoom = typeof option === 'number' ? option : 0;
-      events = [];
+      const from = tab.events.length;
       // "200 % zoom" is the same CSS viewport at half the size and twice the pixel density.
       await call('Emulation.setDeviceMetricsOverride', { width: zoom ? width / zoom : width, height: zoom ? height / zoom : height, deviceScaleFactor: zoom || 1, mobile: false });
       await call('Page.navigate', { url: `${page}?screen=${screen}&state=${state}&theme=${theme}&lang=${lang}${option === 'system' ? '&font=system' : ''}` });
@@ -163,6 +151,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       })()` });
       if (result.exceptionDetails) { problems.push(`${name}: ${result.exceptionDetails.exception?.description ?? result.exceptionDetails.text}`); continue; }
       const m = result.result.value;
+      const events = consoleProblems(tab.events, from);
       const clip = process.env.CLIP?.split(',').map(Number);   // CLIP=x,y,w,h[,scale]: a magnified detail, for inspection
       if (option === 'full' && m.pageHeight > height) { await call('Emulation.setDeviceMetricsOverride', { width, height: m.pageHeight, deviceScaleFactor: 1, mobile: false }); await delay(200); }
       const shot = await call('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { x: clip[0], y: clip[1], width: clip[2], height: clip[3], scale: clip[4] ?? 2 } } : {}) });
@@ -621,9 +610,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     if (!filter) await writeFile(join(out, 'metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
   } finally {
-    socket?.close(); browser.kill('SIGTERM');
-    await new Promise(r => (browser.exitCode !== null ? r() : browser.once('exit', r)));
-    await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await chrome.close();
   }
   if (problems.length) { console.log('PROBLEMS\n' + problems.join('\n')); process.exit(1); }
   console.log('OK');

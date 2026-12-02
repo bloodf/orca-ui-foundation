@@ -1,44 +1,15 @@
-import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, resolve, join } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import { launch } from '../testing/chrome.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const evidence = resolve(root, 'evidence-4.0.0/verify');
 await mkdir(evidence, { recursive: true });
-const profile = await mkdtemp(join(tmpdir(), 'orca-ui4-verify-'));
-const browser = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
-  '--headless=new', '--use-mock-keychain', '--password-store=basic', '--disable-gpu',
-  '--disable-background-networking', '--no-first-run', '--remote-debugging-port=0',
-  `--user-data-dir=${profile}`, 'about:blank',
-], { stdio: ['ignore', 'ignore', 'pipe'] });
-let log = '';
-browser.stderr.on('data', chunk => { log += chunk; });
-const delay = ms => new Promise(resolveDelay => setTimeout(resolveDelay, ms));
-let socket;
+const chrome = await launch();
 try {
-  let port;
-  for (let tries = 0; tries < 150; tries++) {
-    try { port = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; break; }
-    catch { await delay(20); }
-  }
-  assert(port, 'Owned headless browser did not start');
-  const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
-  socket = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((res, rej) => { socket.onopen = res; socket.onerror = rej; });
-  let nextId = 0;
-  const pending = new Map();
-  socket.onmessage = ({ data }) => {
-    const message = JSON.parse(data);
-    const item = pending.get(message.id);
-    if (item) { pending.delete(message.id); message.error ? item.reject(message.error) : item.resolve(message.result); }
-  };
-  const call = (method, params = {}) => new Promise((resolveCall, reject) => {
-    const id = ++nextId; pending.set(id, { resolve: resolveCall, reject }); socket.send(JSON.stringify({ id, method, params }));
-  });
-  await call('Page.enable');
+  const { call } = await chrome.newPage();
   const results = [];
   for (const [theme, width, reduced = false] of [['light', 1280], ['dark', 1280], ['dark', 720], ['light', 1280, true], ['dark', 1280, true]]) {
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }] });
@@ -138,9 +109,5 @@ try {
   }
   await writeFile(resolve(evidence, 'results.json'), JSON.stringify(results, null, 2) + '\n');
 } finally {
-  socket?.close();
-  browser.kill('SIGTERM');
-  await new Promise(resolveExit => browser.exitCode !== null ? resolveExit() : browser.once('exit', resolveExit));
-  await writeFile(resolve(evidence, 'chrome.log'), log);
-  await rm(profile, { recursive: true, force: true });
+  await chrome.close();
 }
