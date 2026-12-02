@@ -14,7 +14,7 @@ import { cleanName, type OuiPrinter, type OuiPrinterLabels } from './printers';
 /*
  * The body of a Settings > Printers page, inside an OuiFormSection: the saved printers (name, address, "In use" on the one
  * in use; Use, Rename in place (Enter or leaving the field saves, Escape cancels), Remove after a question), then the Add
- * form (name, the page's own #fields such as an API key, address and Add), then #found: a "Find printers" row of the
+ * form (name, the page's own #fields, address and Add, then the page's own #after such as an optional API key), then #found: a "Find printers" row of the
  * page's own, whose suggestions can use the list's classes (`oui-printers`, `oui-printer`, `oui-printer-id`). It saves
  * nothing: the page saves what the events ask for and passes the new list back. The typed name and address are cleared
  * once the list has grown (the add was saved).
@@ -70,6 +70,7 @@ function remove() { if (removing.value) emit('remove', removing.value.id); remov
       <Button type="submit" size="small" :label="L.add" :disabled="full || !address.trim()" data-test="printer-add-btn">
         <template #icon><OuiIcon :icon="plus" :size="14" /></template></Button>
     </OuiFormRow>
+    <slot name="after" />
   </form>
 
   <slot name="found" />

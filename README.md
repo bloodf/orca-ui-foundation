@@ -1,4 +1,4 @@
-# Orca UI foundation 5.16.0 — Vue and PrimeVue
+# Orca UI foundation 5.16.1 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.16.0" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.16.1" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,12 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.16.1 adds three more fixes from the U1 Control review. Nothing has to change; one slot is new.
+
+- `OuiAppBar` at phone width: the state chip keeps its whole word ("Printing", "Imprimindo"). When identity, the whole chip and the actions do not fit one line, the actions (a printer picker, Emergency stop) take a line of their own under them (`data-crowded`). This replaces 5.16.0's hiding of a state with no room.
+- `OuiFileBrowser`: when the detail sits under the list (980 px and under) its actions span the pane, wrap, and stay at the foot of the pane while it scrolls, so Print / Save / Rename are never cut off at 320 px or 200 % zoom.
+- `OuiPrinterList` `#after`: rows of the page's own after Printer address and Add, inside the Add form (U1 Control's optional API key). `#fields` stays before the address.
 
 Version 5.16.0 fixes what the 2026-12-02 review of the six plugins found in the foundation. Every API is kept; additions are optional.
 

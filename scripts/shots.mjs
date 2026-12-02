@@ -62,6 +62,8 @@ export const SCENES = [
   ...both('parts', 'p2', [[1280, 900], [420, 900]]), ...both('parts', 'p6-long', [[1280, 900], [420, 900]]), ['parts', 'p1', 'dark', 'en', 420, 900],
   ...['pt-BR', 'de', 'es', 'pl', 'zh-CN', 'cs'].map(lang => ['parts', 'p6', 'light', lang, 420, 900]),
   ...both('kobra-settings', '', [[420, 900]]), ...both('kobra-settings', 'stack', [[1900, 1000]]),
+  // 5.16.1: a phone-width app bar keeps the state word whole (actions on their own line); the file pane's actions stay on screen at 320 px.
+  ...both('u1-dash', '', [[420, 900], [380, 800]]), ['u1-dash', '', 'light', 'pt-BR', 380, 800], ['u1-files', '', 'dark', 'en', 640, 1800, 2], ['u1-files', '', 'light', 'pt-BR', 640, 1800, 2],
 ];
 // A trailing 'system' renders without the optional brand face, for comparison.
 export const sceneName = ([screen, state, theme, lang, w, h, zoom]) => `MOCK-${screen}${state ? '-' + state : ''}-${theme}-${lang}-${w}x${h}${zoom === 'system' ? '-systemfont' : typeof zoom === 'string' ? '-' + zoom : zoom ? '-zoom' + zoom * 100 : ''}.png`;
@@ -530,6 +532,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           for (const label of head.querySelectorAll('.oui-status-label')) if (label.scrollWidth > label.clientWidth + 1 || label.clientWidth < 8) bad.push('state chip cut to ' + Math.round(label.closest('.oui-status').getBoundingClientRect().width) + ' px');
           return bad.length ? 'header ' + (n + 1) + ': ' + bad.join(', ') : ''; }).filter(Boolean).join('; ')`);
         if (got) bad.push(got);
+      }
+      if (screen === 'u1-dash' || screen === 'parts') {
+        const pill = await evaluate(`[...document.querySelectorAll('.oui-appbar-status .oui-status-label')].filter(l => l.scrollWidth > l.clientWidth + 1 || !l.checkVisibility()).map(l => l.textContent).join()`);
+        if (pill) bad.push('app bar state cut: ' + pill);
+      }
+      if (screen === 'u1-files' && zoom) {
+        const cut = await evaluate(`(() => { const a = document.querySelector('.oui-files-detailactions'); if (!a) return ''; const p = a.closest('.oui-files-detail').getBoundingClientRect(), r = a.getBoundingClientRect();
+          return r.bottom > p.bottom + 1 || r.right > p.right + 1 ? 'file actions cut off' : ''; })()`);
+        if (cut) bad.push(cut);
       }
       if (screen === 'parts') {
         // 5.16: same-width pickers, an even action column, banner actions clear of the title, and no keyboard trap in a busy picker.
