@@ -9,7 +9,7 @@ import './base.css';
  *  default texts come in every language of the family (OuiLocale). */
 export type OrcaLocale = 'en' | 'pt-BR' | OuiLocale;
 export type OrcaTheme = 'light' | 'dark';
-export const UI_VERSION = '5.16.1';
+export const UI_VERSION = '5.17.0';
 export { PRIMEUI_LICENSE_EXPIRES } from './license';
 // Shared components are a separate entry (./components) so a page only pays for the ones it imports.
 export { OrcaPreset, palette };

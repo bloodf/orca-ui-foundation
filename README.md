@@ -1,4 +1,4 @@
-# Orca UI foundation 5.16.1 — Vue and PrimeVue
+# Orca UI foundation 5.17.0 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.16.1" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.17.0" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,23 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.17.0 adds `python/projectsync.py`: U1 Control and Kobra Control sync the printer's loaded slots into the project's filament list without OrcaSlicer's printer-agent mode. It is additive; nothing in the Vue sources changes. A plugin's build copies it next to `filmatch.py` (it imports `filmatch`).
+
+```python
+import projectsync
+planned = projectsync.plan(
+    [{"type": "PLA", "colour": "#FF0000", "preset": "Brand PLA", "loaded": True},
+     {"type": "PETG", "colour": "", "preset": "", "loaded": False}],   # the printer's slots, in its order
+    [{"preset": "Generic PLA", "colour": "#FFFFFF"}],                    # the project's filaments now, slot 1 first
+    available=None, keep_positions=False)
+done, problems = projectsync.apply(planned, orca, log=log)              # on a plugin worker thread, never the UI thread
+orca.host.ui.push_notification(projectsync.text(done, problems, language))
+```
+
+- `plan(printer, project, available=None, keep_positions=False)` is pure. Empty slots are skipped, so project slot i is the i-th loaded slot (Kobra; matches its print without a slot map); `keep_positions=True` keeps slot n = tool n instead (U1). A missing matched preset, or one not in `available` (the names the slot selector offers), falls back to `Generic <type>` (`generic_preset`; `Generic PLA @System` when that is what `available` has), else the slot keeps its preset. It returns `{"steps": [{"slot", "type", "preset", "colour", "current"}], "count", "add"}`; `preset` and `colour` are `None` where nothing changes.
+- `apply(planned, orca, log=print)` feature-detects the host on every call. Preset: `orca.host.preset.filament.begin_update(slot, name).commit()` (OrcaSlicer 2.5). Colour: `orca.host.tools.call("filament_set_colour", …)`, else `orca.host.preset.filament.set_slot_color` (OrcaSlicer#17114), else `filament_colour` in the transaction (OrcaSlicer#17780 and before 2.5). Slot count: `orca.host.tools.call("filament_add")`. Extra project slots are never deleted. On OrcaSlicer 2.5.3 (no `orca.host.tools`) presets are set and the user gets one note to set colours by hand and, when the project is short, one to add N slots with +. A slot that fails doesn't stop the others. `orca.host.tools` needs `orca.request_permissions(tools=True)`, which raises `TypeError` on 2.5.x: wrap it as `network_http` is.
+- It returns `(done, problems)`: `done` = `[[slot, preset name]]` of the slots changed, `problems` = `[code, value]` pairs (`add_slots`, `colour_by_hand`, `slot_failed`). Raw host errors go to `log` only. `text(done, problems, lang)` makes the one line for the tab or a notification, `problem_text(problem, lang)` one problem, in `en`, `pt-BR`, `es`, `de`, `zh-CN`, `pl`, `cs` (tags read loosely: `pt_BR`, `de-AT`; anything else is English). Tests: `python/tests/test_projectsync.py`.
 
 Version 5.16.1 adds three more fixes from the U1 Control review. Nothing has to change; one slot is new.
 
