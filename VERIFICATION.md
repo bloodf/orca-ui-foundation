@@ -1,3 +1,5 @@
+> Historical record. The entries below describe the foundation as it was on the dates they name (Vue 3.5.45, PrimeVue 4.5.5 at the start); they are not current evidence. Current checks: `npm run check` and `node scripts/shots.mjs` (see README, Releasing).
+
 # Foundation validation — 2026-11-11
 
 Vue 3.5.45, PrimeVue 4.5.5, @primeuix/themes 1.2.5; Bootstrap rejected by Heitor and archived outside the workspace at /tmp/orca-plugin-reviews-20261111/abandoned-bootstrap-foundation-20261111. No plugin adopted that prototype according to completed Calculator/Organizer tasks.
