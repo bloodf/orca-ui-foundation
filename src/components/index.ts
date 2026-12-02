@@ -1,6 +1,8 @@
 export { default as OuiAppBar, type OuiTab } from './OuiAppBar.vue';
 export { default as OuiBanner } from './OuiBanner.vue';
 export { default as OuiDetails } from './OuiDetails.vue';
+export { default as OuiDisclosure } from './OuiDisclosure.vue';
+export { OUI_LOCALES, OUI_TEXT, ouiLocale, ouiLocaleOf, ouiText, setOuiLocale, type OuiLocale, type OuiText } from './locale';
 export { copyText } from './clipboard';
 export { useDelayed } from './delay';
 export { default as OuiCamera } from './OuiCamera.vue';

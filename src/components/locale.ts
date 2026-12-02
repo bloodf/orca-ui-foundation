@@ -1,0 +1,179 @@
+import { ref } from 'vue';
+import type { OuiDashboardLabels } from './OuiDashboard.vue';
+import type { OuiFolderNameError } from './OuiFileBrowser.vue';
+import type { OuiPrinterLabels } from './printers';
+
+/*
+ * The language of the foundation's own default texts (Close, Details, Back, the printer list, the dashboard's layout
+ * bar, the file browser's folder texts): every language a plugin of the family ships. A label the page passes always
+ * wins; these are what a page gets for a label it leaves out, so a forgotten one is in the page's language, not English.
+ *
+ * installOrcaUI(app, locale) sets it, and from then on it follows the page's <html lang> (a plugin that switches
+ * language at run time sets that already); setOuiLocale(tag) sets it from code. Tags are read loosely: "pt_BR", "pt",
+ * "zh_CN", "zh-TW", "de-AT" all name a language here; anything else is English.
+ */
+export const OUI_LOCALES = ['en', 'pt-BR', 'es', 'de', 'zh-CN', 'pl', 'cs'] as const;
+export type OuiLocale = typeof OUI_LOCALES[number];
+
+const BY_LANGUAGE: Record<string, OuiLocale> = { en: 'en', pt: 'pt-BR', es: 'es', de: 'de', zh: 'zh-CN', pl: 'pl', cs: 'cs' };
+/** The family language a tag names ("pt_BR" → "pt-BR", "de-AT" → "de"), or undefined. */
+export function ouiLocaleOf(tag: string | null | undefined): OuiLocale | undefined {
+  return tag ? BY_LANGUAGE[tag.trim().toLowerCase().split(/[-_]/)[0]] : undefined;
+}
+
+/** The current language of the default texts (reactive). */
+export const ouiLocale = ref<OuiLocale>('en');
+/** Sets the language of the default texts; a tag naming no family language means English. */
+export function setOuiLocale(tag: string | null | undefined): void { ouiLocale.value = ouiLocaleOf(tag) ?? 'en'; }
+
+let following = false;
+/** installOrcaUI's part: start from `locale` (or the page's <html lang> when the page installs with plain "en") and follow <html lang> from then on. */
+export function followPageLocale(locale: string): void {
+  if (typeof document === 'undefined') { setOuiLocale(locale); return; }
+  const html = document.documentElement;
+  const page = ouiLocaleOf(html.lang);
+  setOuiLocale(ouiLocaleOf(locale) === 'en' && page ? page : locale);
+  if (following || typeof MutationObserver === 'undefined') return;
+  following = true;
+  new MutationObserver(() => { const next = ouiLocaleOf(html.lang); if (next) ouiLocale.value = next; })
+    .observe(html, { attributes: true, attributeFilter: ['lang'] });
+}
+
+export interface OuiCommonText { details: string; close: string; back: string; notifications: string; more: string; less: string }
+export interface OuiFileText { newFolder: string; name: string; move: string; listView: string; gridView: string; removeFolderText: string;
+  removeFolderTitle: (name: string) => string; folderError: Record<OuiFolderNameError, string> }
+export interface OuiText { common: OuiCommonText; printers: OuiPrinterLabels; files: OuiFileText; dashboard: Required<OuiDashboardLabels> }
+
+const ADDRESS = '192.0.2.10';
+
+export const OUI_TEXT: Record<OuiLocale, OuiText> = {
+  en: {
+    common: { details: 'Details', close: 'Close', back: 'Back', notifications: 'Notifications', more: 'More', less: 'Less' },
+    printers: { printer: 'Printer', inUse: 'In use', use: 'Use', rename: 'Rename', remove: 'Remove', removeTitle: 'Remove {name}?', cancel: 'Cancel',
+      none: 'No saved printers', name: 'Name', namePlaceholder: 'Printer', address: 'Printer address', addressPlaceholder: ADDRESS, add: 'Add printer' },
+    files: { newFolder: 'New folder', name: 'Name', move: 'Move', listView: 'List', gridView: 'Grid', removeFolderText: 'Everything in it is deleted too. This can’t be undone.',
+      removeFolderTitle: n => `Delete ${n}?`,
+      folderError: { empty: 'Type a name.', invalid: "A name can't contain / or be . or ..", spaces: "A name can't start or end with a space.",
+        long: 'A name has at most 255 characters.', taken: 'This folder already has one with that name.' } },
+    dashboard: {
+      toolbar: 'Dashboard layout', layout: 'Layout', edit: 'Edit layout', save: 'Save layout', cancel: 'Cancel', add: 'Add widget', addTitle: 'Widgets', added: 'On the dashboard', close: 'Close',
+      newLayout: 'New layout', rename: 'Rename layout', remove: 'Delete layout', reset: 'Reset to default', create: 'Create', apply: 'Rename', keep: 'Keep it',
+      removeAsk: name => `Delete the layout “${name}”? This cannot be undone.`, nameEmpty: 'Type a name.', nameTaken: 'Another layout has this name.',
+      settings: w => `${w} settings`, removeWidget: w => `Remove ${w}`, widget: w => `${w}: drag to move, arrow keys move, Shift and arrow keys resize, Delete removes`,
+      place: (w, x, y, cw, ch) => `${w}: column ${x}, row ${y}, ${cw} by ${ch}`, removed: w => `${w} removed`,
+      hint: 'Drag a widget to move it and its edges or corners to resize it. Keyboard: arrow keys move, Shift and arrow keys resize, Delete removes.',
+      narrow: 'Widen the window to edit the layout.', empty: 'No widgets on this layout. Edit the layout to add some.', maximize: 'Maximise', restore: 'Restore', layoutMenu: 'Layout actions',
+    },
+  },
+  'pt-BR': {
+    common: { details: 'Detalhes', close: 'Fechar', back: 'Voltar', notifications: 'Notificações', more: 'Mais', less: 'Menos' },
+    printers: { printer: 'Impressora', inUse: 'Em uso', use: 'Usar', rename: 'Renomear', remove: 'Remover', removeTitle: 'Remover {name}?', cancel: 'Cancelar',
+      none: 'Nenhuma impressora salva', name: 'Nome', namePlaceholder: 'Impressora', address: 'Endereço da impressora', addressPlaceholder: ADDRESS, add: 'Adicionar impressora' },
+    files: { newFolder: 'Nova pasta', name: 'Nome', move: 'Mover', listView: 'Lista', gridView: 'Grade', removeFolderText: 'Tudo o que está dentro também é excluído. Isso não pode ser desfeito.',
+      removeFolderTitle: n => `Excluir ${n}?`,
+      folderError: { empty: 'Digite um nome.', invalid: 'Um nome não pode conter / nem ser . ou ..', spaces: 'Um nome não pode começar nem terminar com espaço.',
+        long: 'Um nome tem no máximo 255 caracteres.', taken: 'Esta pasta já tem um item com esse nome.' } },
+    dashboard: {
+      toolbar: 'Layout do painel', layout: 'Layout', edit: 'Editar layout', save: 'Salvar layout', cancel: 'Cancelar', add: 'Adicionar widget', addTitle: 'Widgets', added: 'No painel', close: 'Fechar',
+      newLayout: 'Novo layout', rename: 'Renomear layout', remove: 'Excluir layout', reset: 'Restaurar o padrão', create: 'Criar', apply: 'Renomear', keep: 'Manter',
+      removeAsk: name => `Excluir o layout “${name}”? Isso não pode ser desfeito.`, nameEmpty: 'Digite um nome.', nameTaken: 'Já existe um layout com este nome.',
+      settings: w => `Configurações de ${w}`, removeWidget: w => `Remover ${w}`, widget: w => `${w}: arraste para mover; as setas movem, Shift e setas redimensionam, Delete remove`,
+      place: (w, x, y, cw, ch) => `${w}: coluna ${x}, linha ${y}, ${cw} por ${ch}`, removed: w => `${w} removido`,
+      hint: 'Arraste um widget para movê-lo e as bordas ou os cantos para redimensioná-lo. Teclado: as setas movem, Shift e setas redimensionam, Delete remove.',
+      narrow: 'Aumente a janela para editar o layout.', empty: 'Nenhum widget neste layout. Edite o layout para adicionar.', maximize: 'Maximizar', restore: 'Restaurar', layoutMenu: 'Ações do layout',
+    },
+  },
+  es: {
+    common: { details: 'Detalles', close: 'Cerrar', back: 'Atrás', notifications: 'Notificaciones', more: 'Más', less: 'Menos' },
+    printers: { printer: 'Impresora', inUse: 'En uso', use: 'Usar', rename: 'Cambiar nombre', remove: 'Quitar', removeTitle: '¿Quitar {name}?', cancel: 'Cancelar',
+      none: 'No hay impresoras guardadas', name: 'Nombre', namePlaceholder: 'Impresora', address: 'Dirección de la impresora', addressPlaceholder: ADDRESS, add: 'Añadir impresora' },
+    files: { newFolder: 'Nueva carpeta', name: 'Nombre', move: 'Mover', listView: 'Lista', gridView: 'Cuadrícula', removeFolderText: 'También se elimina todo lo que contiene. No se puede deshacer.',
+      removeFolderTitle: n => `¿Eliminar ${n}?`,
+      folderError: { empty: 'Escribe un nombre.', invalid: 'Un nombre no puede contener / ni ser . o ..', spaces: 'Un nombre no puede empezar ni terminar con un espacio.',
+        long: 'Un nombre tiene como máximo 255 caracteres.', taken: 'Esta carpeta ya tiene un elemento con ese nombre.' } },
+    dashboard: {
+      toolbar: 'Diseño del panel', layout: 'Diseño', edit: 'Editar diseño', save: 'Guardar diseño', cancel: 'Cancelar', add: 'Añadir widget', addTitle: 'Widgets', added: 'En el panel', close: 'Cerrar',
+      newLayout: 'Nuevo diseño', rename: 'Cambiar nombre del diseño', remove: 'Eliminar diseño', reset: 'Restablecer el predeterminado', create: 'Crear', apply: 'Cambiar nombre', keep: 'Conservarlo',
+      removeAsk: name => `¿Eliminar el diseño «${name}»? No se puede deshacer.`, nameEmpty: 'Escribe un nombre.', nameTaken: 'Ya hay otro diseño con este nombre.',
+      settings: w => `Ajustes de ${w}`, removeWidget: w => `Quitar ${w}`, widget: w => `${w}: arrastra para mover; las flechas mueven, Mayús y flechas cambian el tamaño, Supr lo quita`,
+      place: (w, x, y, cw, ch) => `${w}: columna ${x}, fila ${y}, ${cw} por ${ch}`, removed: w => `${w} quitado`,
+      hint: 'Arrastra un widget para moverlo y sus bordes o esquinas para cambiar su tamaño. Teclado: las flechas mueven, Mayús y flechas cambian el tamaño, Supr lo quita.',
+      narrow: 'Amplía la ventana para editar el diseño.', empty: 'Este diseño no tiene widgets. Edita el diseño para añadir alguno.', maximize: 'Maximizar', restore: 'Restaurar', layoutMenu: 'Acciones del diseño',
+    },
+  },
+  de: {
+    common: { details: 'Details', close: 'Schließen', back: 'Zurück', notifications: 'Benachrichtigungen', more: 'Mehr', less: 'Weniger' },
+    printers: { printer: 'Drucker', inUse: 'In Verwendung', use: 'Verwenden', rename: 'Umbenennen', remove: 'Entfernen', removeTitle: '{name} entfernen?', cancel: 'Abbrechen',
+      none: 'Keine gespeicherten Drucker', name: 'Name', namePlaceholder: 'Drucker', address: 'Druckeradresse', addressPlaceholder: ADDRESS, add: 'Drucker hinzufügen' },
+    files: { newFolder: 'Neuer Ordner', name: 'Name', move: 'Verschieben', listView: 'Liste', gridView: 'Raster', removeFolderText: 'Alles darin wird ebenfalls gelöscht. Das kann nicht rückgängig gemacht werden.',
+      removeFolderTitle: n => `${n} löschen?`,
+      folderError: { empty: 'Gib einen Namen ein.', invalid: 'Ein Name darf kein / enthalten und nicht . oder .. sein.', spaces: 'Ein Name darf nicht mit einem Leerzeichen beginnen oder enden.',
+        long: 'Ein Name hat höchstens 255 Zeichen.', taken: 'In diesem Ordner gibt es schon etwas mit diesem Namen.' } },
+    dashboard: {
+      toolbar: 'Dashboard-Layout', layout: 'Layout', edit: 'Layout bearbeiten', save: 'Layout speichern', cancel: 'Abbrechen', add: 'Widget hinzufügen', addTitle: 'Widgets', added: 'Auf dem Dashboard', close: 'Schließen',
+      newLayout: 'Neues Layout', rename: 'Layout umbenennen', remove: 'Layout löschen', reset: 'Auf Standard zurücksetzen', create: 'Erstellen', apply: 'Umbenennen', keep: 'Behalten',
+      removeAsk: name => `Layout „${name}“ löschen? Das kann nicht rückgängig gemacht werden.`, nameEmpty: 'Gib einen Namen ein.', nameTaken: 'Ein anderes Layout hat diesen Namen.',
+      settings: w => `Einstellungen: ${w}`, removeWidget: w => `${w} entfernen`, widget: w => `${w}: ziehen zum Verschieben, Pfeiltasten verschieben, Umschalt und Pfeiltasten ändern die Größe, Entf entfernt`,
+      place: (w, x, y, cw, ch) => `${w}: Spalte ${x}, Zeile ${y}, ${cw} × ${ch}`, removed: w => `${w} entfernt`,
+      hint: 'Ziehe ein Widget, um es zu verschieben, und seine Kanten oder Ecken, um die Größe zu ändern. Tastatur: Pfeiltasten verschieben, Umschalt und Pfeiltasten ändern die Größe, Entf entfernt.',
+      narrow: 'Vergrößere das Fenster, um das Layout zu bearbeiten.', empty: 'Keine Widgets in diesem Layout. Bearbeite das Layout, um welche hinzuzufügen.', maximize: 'Maximieren', restore: 'Wiederherstellen', layoutMenu: 'Layout-Aktionen',
+    },
+  },
+  'zh-CN': {
+    common: { details: '详情', close: '关闭', back: '返回', notifications: '通知', more: '展开', less: '收起' },
+    printers: { printer: '打印机', inUse: '使用中', use: '使用', rename: '重命名', remove: '移除', removeTitle: '移除 {name}？', cancel: '取消',
+      none: '没有已保存的打印机', name: '名称', namePlaceholder: '打印机', address: '打印机地址', addressPlaceholder: ADDRESS, add: '添加打印机' },
+    files: { newFolder: '新建文件夹', name: '名称', move: '移动', listView: '列表', gridView: '网格', removeFolderText: '其中的所有内容也会被删除。此操作无法撤销。',
+      removeFolderTitle: n => `删除 ${n}？`,
+      folderError: { empty: '请输入名称。', invalid: '名称不能包含 /，也不能是 . 或 ..', spaces: '名称不能以空格开头或结尾。',
+        long: '名称最多 255 个字符。', taken: '此文件夹中已有同名项目。' } },
+    dashboard: {
+      toolbar: '仪表板布局', layout: '布局', edit: '编辑布局', save: '保存布局', cancel: '取消', add: '添加小组件', addTitle: '小组件', added: '已在仪表板上', close: '关闭',
+      newLayout: '新建布局', rename: '重命名布局', remove: '删除布局', reset: '恢复默认', create: '创建', apply: '重命名', keep: '保留',
+      removeAsk: name => `删除布局“${name}”？此操作无法撤销。`, nameEmpty: '请输入名称。', nameTaken: '已有其他布局使用此名称。',
+      settings: w => `${w} 设置`, removeWidget: w => `移除 ${w}`, widget: w => `${w}：拖动以移动，方向键移动，Shift 加方向键调整大小，Delete 移除`,
+      place: (w, x, y, cw, ch) => `${w}：第 ${x} 列，第 ${y} 行，${cw} × ${ch}`, removed: w => `已移除 ${w}`,
+      hint: '拖动小组件可移动它，拖动其边缘或角落可调整大小。键盘：方向键移动，Shift 加方向键调整大小，Delete 移除。',
+      narrow: '请加宽窗口以编辑布局。', empty: '此布局中没有小组件。编辑布局以添加。', maximize: '最大化', restore: '还原', layoutMenu: '布局操作',
+    },
+  },
+  pl: {
+    common: { details: 'Szczegóły', close: 'Zamknij', back: 'Wstecz', notifications: 'Powiadomienia', more: 'Więcej', less: 'Mniej' },
+    printers: { printer: 'Drukarka', inUse: 'W użyciu', use: 'Użyj', rename: 'Zmień nazwę', remove: 'Usuń', removeTitle: 'Usunąć {name}?', cancel: 'Anuluj',
+      none: 'Brak zapisanych drukarek', name: 'Nazwa', namePlaceholder: 'Drukarka', address: 'Adres drukarki', addressPlaceholder: ADDRESS, add: 'Dodaj drukarkę' },
+    files: { newFolder: 'Nowy folder', name: 'Nazwa', move: 'Przenieś', listView: 'Lista', gridView: 'Siatka', removeFolderText: 'Cała zawartość też zostanie usunięta. Tego nie można cofnąć.',
+      removeFolderTitle: n => `Usunąć ${n}?`,
+      folderError: { empty: 'Wpisz nazwę.', invalid: 'Nazwa nie może zawierać / ani być . lub ..', spaces: 'Nazwa nie może zaczynać się ani kończyć spacją.',
+        long: 'Nazwa może mieć najwyżej 255 znaków.', taken: 'W tym folderze jest już element o tej nazwie.' } },
+    dashboard: {
+      toolbar: 'Układ pulpitu', layout: 'Układ', edit: 'Edytuj układ', save: 'Zapisz układ', cancel: 'Anuluj', add: 'Dodaj widżet', addTitle: 'Widżety', added: 'Na pulpicie', close: 'Zamknij',
+      newLayout: 'Nowy układ', rename: 'Zmień nazwę układu', remove: 'Usuń układ', reset: 'Przywróć domyślny', create: 'Utwórz', apply: 'Zmień nazwę', keep: 'Zachowaj',
+      removeAsk: name => `Usunąć układ „${name}”? Tego nie można cofnąć.`, nameEmpty: 'Wpisz nazwę.', nameTaken: 'Inny układ ma już tę nazwę.',
+      settings: w => `Ustawienia: ${w}`, removeWidget: w => `Usuń: ${w}`, widget: w => `${w}: przeciągnij, aby przenieść; strzałki przenoszą, Shift i strzałki zmieniają rozmiar, Delete usuwa`,
+      place: (w, x, y, cw, ch) => `${w}: kolumna ${x}, wiersz ${y}, ${cw} na ${ch}`, removed: w => `Usunięto: ${w}`,
+      hint: 'Przeciągnij widżet, aby go przenieść, a jego krawędzie lub narożniki, aby zmienić rozmiar. Klawiatura: strzałki przenoszą, Shift i strzałki zmieniają rozmiar, Delete usuwa.',
+      narrow: 'Poszerz okno, aby edytować układ.', empty: 'Ten układ nie ma widżetów. Edytuj układ, aby je dodać.', maximize: 'Maksymalizuj', restore: 'Przywróć', layoutMenu: 'Działania układu',
+    },
+  },
+  cs: {
+    common: { details: 'Podrobnosti', close: 'Zavřít', back: 'Zpět', notifications: 'Oznámení', more: 'Více', less: 'Méně' },
+    printers: { printer: 'Tiskárna', inUse: 'Používá se', use: 'Použít', rename: 'Přejmenovat', remove: 'Odebrat', removeTitle: 'Odebrat {name}?', cancel: 'Zrušit',
+      none: 'Žádné uložené tiskárny', name: 'Název', namePlaceholder: 'Tiskárna', address: 'Adresa tiskárny', addressPlaceholder: ADDRESS, add: 'Přidat tiskárnu' },
+    files: { newFolder: 'Nová složka', name: 'Název', move: 'Přesunout', listView: 'Seznam', gridView: 'Mřížka', removeFolderText: 'Smaže se i vše, co obsahuje. Tuto akci nelze vrátit.',
+      removeFolderTitle: n => `Smazat ${n}?`,
+      folderError: { empty: 'Zadejte název.', invalid: 'Název nesmí obsahovat / ani být . nebo ..', spaces: 'Název nesmí začínat ani končit mezerou.',
+        long: 'Název může mít nejvýše 255 znaků.', taken: 'V této složce už je položka s tímto názvem.' } },
+    dashboard: {
+      toolbar: 'Rozvržení nástěnky', layout: 'Rozvržení', edit: 'Upravit rozvržení', save: 'Uložit rozvržení', cancel: 'Zrušit', add: 'Přidat widget', addTitle: 'Widgety', added: 'Na nástěnce', close: 'Zavřít',
+      newLayout: 'Nové rozvržení', rename: 'Přejmenovat rozvržení', remove: 'Smazat rozvržení', reset: 'Obnovit výchozí', create: 'Vytvořit', apply: 'Přejmenovat', keep: 'Ponechat',
+      removeAsk: name => `Smazat rozvržení „${name}“? Tuto akci nelze vrátit.`, nameEmpty: 'Zadejte název.', nameTaken: 'Jiné rozvržení už má tento název.',
+      settings: w => `Nastavení: ${w}`, removeWidget: w => `Odebrat: ${w}`, widget: w => `${w}: přetažením přesunete, šipky přesouvají, Shift a šipky mění velikost, Delete odebere`,
+      place: (w, x, y, cw, ch) => `${w}: sloupec ${x}, řádek ${y}, ${cw} × ${ch}`, removed: w => `Odebráno: ${w}`,
+      hint: 'Přetažením widget přesunete, tažením jeho okrajů nebo rohů změníte velikost. Klávesnice: šipky přesouvají, Shift a šipky mění velikost, Delete odebere.',
+      narrow: 'Pro úpravu rozvržení okno rozšiřte.', empty: 'Toto rozvržení nemá žádné widgety. Upravte rozvržení a nějaké přidejte.', maximize: 'Maximalizovat', restore: 'Obnovit', layoutMenu: 'Akce rozvržení',
+    },
+  },
+};
+
+/** The default texts in the current language (reactive: read it inside a computed or a template). */
+export const ouiText = (): OuiText => OUI_TEXT[ouiLocale.value];

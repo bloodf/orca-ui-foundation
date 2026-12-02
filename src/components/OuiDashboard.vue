@@ -2,6 +2,7 @@
 import type { Component, InjectionKey, Ref } from 'vue';
 import type { OuiIconData } from '../icons';
 import type { OuiDashboardState, OuiLayoutItem, OuiWidgetSpec, OuiWidgetValue } from './layout';
+import { OUI_TEXT, ouiText } from './locale';
 
 /** A widget the page offers: its place in the catalogue, its sizes (columns of 12, rows of 32 px) and its settings.
  *  `component` is the module itself (an OuiPanel); it gets `config` (settings with defaults filled in) when it has settings. */
@@ -19,15 +20,8 @@ export interface OuiDashboardLabels {
   hint: string; narrow: string; empty: string; maximize: string; restore: string;
   /** The button that opens New, Rename and Delete layout (5.14; optional so a page's full set of 5.13 labels still type-checks). */ layoutMenu?: string;
 }
-export const OUI_DASHBOARD_LABELS: OuiDashboardLabels = {
-  toolbar: 'Dashboard layout', layout: 'Layout', edit: 'Edit layout', save: 'Save layout', cancel: 'Cancel', add: 'Add widget', addTitle: 'Widgets', added: 'On the dashboard', close: 'Close',
-  newLayout: 'New layout', rename: 'Rename layout', remove: 'Delete layout', reset: 'Reset to default', create: 'Create', apply: 'Rename', keep: 'Keep it',
-  removeAsk: name => `Delete the layout “${name}”? This cannot be undone.`, nameEmpty: 'Type a name.', nameTaken: 'Another layout has this name.',
-  settings: w => `${w} settings`, removeWidget: w => `Remove ${w}`, widget: w => `${w}: drag to move, arrow keys move, Shift and arrow keys resize, Delete removes`,
-  place: (w, x, y, cw, ch) => `${w}: column ${x}, row ${y}, ${cw} by ${ch}`, removed: w => `${w} removed`,
-  hint: 'Drag a widget to move it and its edges or corners to resize it. Keyboard: arrow keys move, Shift and arrow keys resize, Delete removes.',
-  narrow: 'Widen the window to edit the layout.', empty: 'No widgets on this layout. Edit the layout to add some.', maximize: 'Maximise', restore: 'Restore', layoutMenu: 'Layout actions',
-};
+/** The English defaults; a page's labels are laid over the defaults in the page's language (see locale.ts). */
+export const OUI_DASHBOARD_LABELS: OuiDashboardLabels = OUI_TEXT.en.dashboard;
 /** What OuiWidgetMaximize reads: the widget shown alone, and the switch. */
 export const OUI_DASH_MAX: InjectionKey<{ max: Ref<string>; toggle: (id: string) => void; labels: () => OuiDashboardLabels }> = Symbol('oui-dash-max');
 export type { OuiDashboardState, OuiLayoutItem, OuiWidgetValue };
@@ -63,7 +57,7 @@ import { COLS, MAX_LAYOUTS, add, cleanName, minHeight, move, nameProblem, ordere
 const props = withDefaults(defineProps<{ widgets: OuiWidget[]; defaults: OuiLayout; modelValue?: unknown; labels?: Partial<OuiDashboardLabels>; narrowAt?: number;
   editTo?: string | RendererElement | null }>(), { narrowAt: 640 });
 const emit = defineEmits<{ 'update:modelValue': [state: OuiDashboardState] }>();
-const L = computed<OuiDashboardLabels>(() => ({ ...OUI_DASHBOARD_LABELS, ...props.labels }));
+const L = computed<OuiDashboardLabels>(() => ({ ...ouiText().dashboard, ...props.labels }));
 const ROW = 32, GAP = 12, SLOP = 4;
 
 const state = computed(() => validate(props.modelValue, props.widgets, props.defaults));

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import OuiIcon from './OuiIcon.vue';
+import { ouiText } from './locale';
 import OuiDetails from './OuiDetails.vue';
 import { useDelayed } from './delay';
 import { box, error, offline, type OuiIconData } from '../icons';
@@ -23,7 +24,7 @@ const ICON: Record<string, OuiIconData> = { empty: box, error, offline };
     <OuiIcon v-else tile :tone="state === 'error' ? 'danger' : state === 'offline' ? 'neutral' : tone ?? 'neutral'" :icon="icon ?? ICON[state ?? 'empty']" :size="compact ? 18 : 22" />
     <div class="oui-empty-text"><p class="oui-strong">{{ title }}</p><p v-if="text || $slots.default" class="oui-meta"><slot>{{ text }}</slot></p></div>
     <div v-if="$slots.actions" class="oui-row"><slot name="actions" /></div>
-    <OuiDetails v-if="details || $slots.details" class="oui-empty-details" :label="detailsLabel ?? 'Details'" :text="details" :copy-label="copyLabel" :copied-label="copiedLabel"><slot v-if="$slots.details" name="details" /></OuiDetails>
+    <OuiDetails v-if="details || $slots.details" class="oui-empty-details" :label="detailsLabel ?? ouiText().common.details" :text="details" :copy-label="copyLabel" :copied-label="copiedLabel"><slot v-if="$slots.details" name="details" /></OuiDetails>
   </div>
 </template>
 <style>
