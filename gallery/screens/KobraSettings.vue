@@ -5,7 +5,7 @@ import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import ToggleSwitch from 'primevue/toggleswitch';
-import { OuiBanner, OuiFormRow, OuiFormSection, OuiIcon, OuiKeyValue, OuiSaveBar, OuiSettingsPages, OuiStatus, OuiToastHost, useToast } from '../../src/components';
+import { OuiBanner, OuiFormRow, OuiFormSection, OuiIcon, OuiKeyValue, OuiPrinterList, OuiSaveBar, OuiSettingsPages, OuiStatus, OuiToastHost, useToast } from '../../src/components';
 import { UI_VERSION } from '../../src';
 import * as I from '../../src/icons';
 import { t } from '../i18n';
@@ -24,6 +24,7 @@ if (props.state === 'home') location.hash = 'booking'; // before OuiSettingsPage
 const home = props.state === 'home' ? { booking: 'spoolman' } : undefined;
 const sections = [
   { id: 'connection', label: t('Connection', 'Conexão'), icon: I.link },
+  { id: 'printers', label: t('Printers', 'Impressoras'), icon: I.printer },
   { id: 'certificate', label: t('Certificate', 'Certificado'), icon: I.shieldCheck },
   { id: 'print', label: t('Print setup', 'Preparo da impressão'), icon: I.printer },
   { id: 'camera', label: t('Camera', 'Câmera'), icon: I.camera, state: 'warn' as const },
@@ -38,6 +39,9 @@ const changed = computed(() => [name.value !== stored.value.name && t('Printer n
 const waiting = ref(props.state === 'banner');
 onMounted(() => { if (waiting.value) setTimeout(() => { waiting.value = false; }, 700); });
 const leveling = ref(true); const vibration = ref(true); const camera = ref(true); const ffmpeg = ref('');
+// Settings > Printers (OuiPrinterList): two saved, the first in use; #found holds the page's own "Find printers" row.
+const printers = ref([{ id: 'a', name: 'Bench Kobra', address: '192.0.2.10' }, { id: 'b', name: 'Garage Kobra', address: '192.0.2.11' }]);
+const inUse = ref('a');
 const spoolman = ref('http://192.168.1.10:7912'); const auto = ref(true); const report = ref(true);
 </script>
 
@@ -53,6 +57,18 @@ const spoolman = ref('http://192.168.1.10:7912'); const auto = ref(true); const 
         <OuiFormRow :label="t('Address', 'Endereço')" for="ks-host" :hint="t('IP address or host name', 'Endereço IP ou nome na rede')">
           <InputText id="ks-host" v-model="host" class="oui-mono" /><Button :label="t('Test', 'Testar')" severity="secondary"><template #icon><OuiIcon :icon="I.plug" :size="14" /></template></Button>
         </OuiFormRow>
+      </OuiFormSection>
+
+      <OuiFormSection id="printers" :icon="I.printer" tone="cobalt" :title="t('Printers', 'Impressoras')" :description="t('Choose which saved printer Kobra Control drives.', 'Escolha qual impressora salva o Kobra Control controla.')">
+        <OuiPrinterList :printers="printers" :active="inUse" @use="inUse = $event" @remove="id => printers = printers.filter(p => p.id !== id)"
+          @rename="(id, name) => printers = printers.map(p => p.id === id ? { ...p, name } : p)" @add="e => printers = [...printers, { id: String(Date.now()), ...e }]">
+          <template #found>
+            <OuiFormRow :label="t('Found printers', 'Impressoras encontradas')" stacked>
+              <ul class="oui-printers" role="list"><li class="oui-printer"><span class="oui-printer-id"><span class="oui-strong oui-truncate">Kobra X</span><span class="oui-meta oui-mono oui-truncate">192.0.2.12</span></span>
+                <Button size="small" severity="secondary" :label="t('Add printer', 'Adicionar impressora')"><template #icon><OuiIcon :icon="I.plus" :size="14" /></template></Button></li></ul>
+            </OuiFormRow>
+          </template>
+        </OuiPrinterList>
       </OuiFormSection>
 
       <OuiFormSection id="certificate" :icon="I.shieldCheck" tone="teal" :title="t('Certificate', 'Certificado')"
