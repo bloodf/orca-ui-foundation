@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import OuiIcon from './OuiIcon.vue';
+import { ouiText } from './locale';
 import OuiDetails from './OuiDetails.vue';
 import { useDelayed } from './delay';
 import { check, error, info, warning, x as close, type OuiIconData } from '../icons';
@@ -24,14 +25,22 @@ import { check, error, info, warning, x as close, type OuiIconData } from '../ic
  *
  * The banner reads from the top: the mark, the first line of text, the actions and the close button share the first
  * line, and more text runs on under it. Without actions the close button's room is kept on the first line only, so the
- * lines under it use the banner's whole width (a narrow dock loses no column to it).
+ * lines under it use the banner's whole width (a narrow dock loses no column to it). At 640 px and under the actions
+ * take a row of their own under the text, so they never sit over the title.
+ *
+ * `compact` (5.16) keeps the banner to one line: the title whole, the text after it cut off with an ellipsis, and a
+ * More / Less button (`moreLabel`, `lessLabel`) beside the actions once the text does not fit, which opens the banner to
+ * its full text. `expanded` starts it open (say, for an error, so what went wrong is read without a click). Lists and
+ * paragraphs in the text read inline on the one line and as blocks when open.
  */
 const props = withDefaults(defineProps<{ tone?: 'info' | 'warn' | 'error' | 'success' | 'neutral'; title: string; icon?: OuiIconData; id?: string;
   dismissible?: boolean; dismissKey?: string; /** Accessible name of the close button. */ closeLabel?: string;
   /** The banner's condition (default true). False hides it and forgets its dismissal. */ show?: boolean;
   /** Milliseconds the condition has to hold before the banner shows (default 0: at once). */ delay?: number;
   /** Raw technical text, shown closed behind a disclosure. */ details?: string | null; /** The disclosure's name (default "Details"). */ detailsLabel?: string;
-  /** Adds a Copy button to the details. */ copyLabel?: string; copiedLabel?: string }>(), { show: true });
+  /** Adds a Copy button to the details. */ copyLabel?: string; copiedLabel?: string;
+  /** One line: the text is cut off and More opens it. */ compact?: boolean; /** Compact only: starts open. */ expanded?: boolean;
+  /** Compact only: the button that opens and closes the text (default "More" / "Less"). */ moreLabel?: string; lessLabel?: string }>(), { show: true });
 const emit = defineEmits<{ dismiss: [] }>();
 const TONE = { info: 'info', warn: 'warn', error: 'danger', success: 'success', neutral: 'neutral' } as const;
 const ICON: Record<string, OuiIconData> = { info, warn: warning, error, success: check, neutral: info };
@@ -50,6 +59,28 @@ const hidden = ref(props.show && remembered(props.dismissKey));
 const due = useDelayed(() => props.show, () => props.delay);
 watch(() => props.dismissKey, (key, old) => { if (old && old !== key) forget(old); hidden.value = remembered(key); });
 watch(() => props.show, (on) => { if (!on) { forget(props.dismissKey); hidden.value = false; } });
+// Compact: open or not, and whether the text is cut off (More is offered only then, or while open).
+const open = ref(!!props.expanded);
+watch(() => props.expanded, on => { open.value = !!on; });
+const long = ref(false);
+const bodyId = useId();
+const root = ref<HTMLElement>();
+let sizes: ResizeObserver | undefined; let texts: MutationObserver | undefined;
+function measure() {
+  const text = root.value?.querySelector<HTMLElement>('.oui-banner-text');
+  long.value = !!text && [text, ...text.children].some(el => el.scrollWidth > el.clientWidth + 1);
+}
+function unwatch() { sizes?.disconnect(); texts?.disconnect(); sizes = texts = undefined; }
+watch(() => [props.compact, root.value] as const, async ([compact, el]) => {
+  unwatch();
+  if (!compact || !el) return;
+  await nextTick();
+  if (typeof ResizeObserver !== 'undefined') { sizes = new ResizeObserver(measure); sizes.observe(el); }
+  // ponytail: text growing in place (a countdown) keeps the box size; a MutationObserver re-measures, cheap for a few nodes
+  if (typeof MutationObserver !== 'undefined') { texts = new MutationObserver(measure); texts.observe(el, { subtree: true, characterData: true, childList: true }); }
+  measure();
+}, { flush: 'post' });
+onBeforeUnmount(unwatch);
 function dismiss() {
   hidden.value = true;
   if (props.dismissKey) { try { sessionStorage.setItem(storeKey(props.dismissKey), '1'); } catch { /* remembered until the page reloads */ } }
@@ -57,18 +88,20 @@ function dismiss() {
 }
 </script>
 <template>
-  <div v-if="show && due && !hidden" :id="id" class="oui-banner" :data-dismissible="dismissible ? ($slots.actions ? 'actions' : 'text') : undefined" :data-tone="TONE[props.tone ?? 'info']" :role="props.tone === 'error' ? 'alert' : 'status'">
+  <div v-if="show && due && !hidden" ref="root" :id="id" class="oui-banner" :data-compact="compact || undefined" :data-open="compact && open || undefined" :data-dismissible="dismissible ? ($slots.actions || compact ? 'actions' : 'text') : undefined" :data-tone="TONE[props.tone ?? 'info']" :role="props.tone === 'error' ? 'alert' : 'status'">
     <OuiIcon class="oui-banner-icon" :icon="icon ?? ICON[props.tone ?? 'info']" :size="16" :tone="TONE[props.tone ?? 'info']" />
-    <p class="oui-banner-text"><strong>{{ title }}</strong> <span v-if="$slots.default"><slot /></span></p>
-    <div v-if="$slots.actions" class="oui-banner-actions"><slot name="actions" /></div>
-    <OuiDetails v-if="details || $slots.details" class="oui-banner-details" :label="detailsLabel ?? 'Details'" :text="details" :copy-label="copyLabel" :copied-label="copiedLabel"><slot v-if="$slots.details" name="details" /></OuiDetails>
-    <button v-if="dismissible" type="button" class="oui-banner-close" :aria-label="closeLabel ?? 'Close'" :title="closeLabel ?? 'Close'" @click="dismiss">
+    <p class="oui-banner-text"><strong>{{ title }}</strong> <span v-if="$slots.default" :id="bodyId" class="oui-banner-body"><slot /></span></p>
+    <div v-if="$slots.actions || (compact && $slots.default && (long || open))" class="oui-banner-actions"><slot name="actions" />
+      <button v-if="compact && $slots.default && (long || open)" type="button" class="oui-banner-more" :aria-expanded="open" :aria-controls="bodyId" data-test="banner-more"
+        @click="open = !open">{{ open ? lessLabel ?? ouiText().common.less : moreLabel ?? ouiText().common.more }}</button></div>
+    <OuiDetails v-if="details || $slots.details" class="oui-banner-details" :label="detailsLabel ?? ouiText().common.details" :text="details" :copy-label="copyLabel" :copied-label="copiedLabel"><slot v-if="$slots.details" name="details" /></OuiDetails>
+    <button v-if="dismissible" type="button" class="oui-banner-close" :aria-label="closeLabel ?? ouiText().common.close" :title="closeLabel ?? ouiText().common.close" @click="dismiss">
       <OuiIcon :icon="close" :size="14" />
     </button>
   </div>
 </template>
 <style>
-.oui-banner { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: center; gap: 4px 10px; min-height: 36px; padding: 4px 8px 4px 12px; border-radius: var(--oui-radius-lg);
+.oui-banner { display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; align-items: flex-start; align-content: center; gap: 4px 10px; min-height: 36px; padding: 4px 8px 4px 12px; border-radius: var(--oui-radius-lg);
   background: var(--oui-tone-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oui-tone) 40%, transparent); }
 /* Information is not an alarm: an info banner is grey with a blue mark. Warnings, errors and successes are tinted. */
 .oui-banner[data-tone='info'] { background: var(--oui-raised); box-shadow: inset 0 0 0 1px var(--oui-border); }
@@ -85,5 +118,23 @@ function dismiss() {
 .oui-banner[data-dismissible='text'] > .oui-banner-text::before { content: ''; float: right; width: 30px; height: 18px; }
 .oui-banner-close { position: absolute; top: 4px; right: 6px; display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--oui-radius);
   color: var(--oui-muted); background: none; cursor: pointer; }
-.oui-banner-close:hover { color: var(--oui-text); background: color-mix(in srgb, var(--oui-tone) 14%, transparent); }
+/* Narrow: the actions get a row of their own under the text (never over the title), lined up with it. */
+@media (max-width: 640px) {
+  .oui-banner-text { flex-basis: calc(100% - 26px); }
+  .oui-banner-actions { margin-inline-start: 26px; }
+}
+/* Compact: one line. The title stays whole as long as it fits (then it too ends in an ellipsis), the text after it is cut off. */
+.oui-banner[data-compact] { min-height: 32px; padding-block: 2px; }
+.oui-banner[data-compact]:not([data-open]) .oui-banner-text { display: flex; align-items: baseline; min-width: 0; padding-block: 4px; white-space: nowrap; }
+.oui-banner[data-compact]:not([data-open]) .oui-banner-text > strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.oui-banner[data-compact]:not([data-open]) .oui-banner-body { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.oui-banner[data-compact]:not([data-open]) .oui-banner-body :is(p, ol, ul, li) { display: inline; margin: 0; padding: 0; }
+.oui-banner[data-compact]:not([data-open]) .oui-banner-body li + li::before { content: ' · '; }
+.oui-banner[data-compact][data-open] .oui-banner-body :is(p, ol, ul) { margin: var(--oui-s1) 0 0; }
+.oui-banner[data-compact][data-open] .oui-banner-body :is(ol, ul) { padding-inline-start: 1.25em; }
+.oui-banner[data-compact] .oui-banner-actions { flex-wrap: nowrap; }
+.oui-banner-more { min-height: 24px; padding: 2px 6px; border: 0; border-radius: var(--oui-radius); font: inherit; font-size: var(--oui-text-sm); color: var(--oui-text); background: none;
+  cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.oui-banner-close:hover { color: var(--oui-text); }
+.oui-banner-more:hover, .oui-banner-close:hover { background: color-mix(in srgb, var(--oui-tone) 14%, transparent); }
 </style>

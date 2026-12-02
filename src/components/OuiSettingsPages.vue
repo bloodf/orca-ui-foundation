@@ -2,6 +2,7 @@
 import Button from 'primevue/button';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import OuiIcon from './OuiIcon.vue';
+import { ouiText } from './locale';
 import OuiSettings, { type OuiSettingsSection } from './OuiSettings.vue';
 import { chevronRight } from '../icons';
 
@@ -99,7 +100,7 @@ onBeforeUnmount(() => { watcher?.disconnect(); window.removeEventListener('hashc
     <OuiSettings ref="inner" :sections="flagged" :nav-label="navLabel" :layout="layout">
       <div v-if="!stacked" class="spg-bar">
         <Button type="button" text size="small" severity="secondary" class="spg-back" data-test="settings-back" @click.stop="back">
-          <OuiIcon :icon="chevronRight" :size="14" class="spg-back-icon" /><span>{{ backLabel ?? 'Back' }}</span>
+          <OuiIcon :icon="chevronRight" :size="14" class="spg-back-icon" /><span>{{ backLabel ?? ouiText().common.back }}</span>
         </Button>
       </div>
       <slot />
@@ -124,6 +125,14 @@ onBeforeUnmount(() => { watcher?.disconnect(); window.removeEventListener('hashc
   .spg:not([data-open]) .oui-settings-grid { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'nav' 'foot'; }
   .spg:not([data-open]) .oui-settings-nav { overflow-y: auto; }
   .spg:not([data-open]) .oui-settings-body { display: none; }
+  /* The list is a menu of pages here, not a selection: no "open" mark, a chevron that says a tap opens the page. */
+  .orca-ui .spg:not([data-open]) .oui-settings-link { color: var(--oui-text); background: var(--oui-surface); box-shadow: none; border-radius: 0; }
+  .orca-ui .spg:not([data-open]) .oui-settings-link:hover { background: var(--oui-raised); }
+  .spg:not([data-open]) .oui-settings-tabs { border-radius: var(--oui-radius-lg); overflow: hidden; box-shadow: inset 0 0 0 1px var(--oui-border); background: var(--oui-border); }
+  .spg:not([data-open]) .oui-settings-link::after { content: ''; flex: none; width: 7px; height: 7px; margin-inline: auto 4px; border: solid var(--oui-muted); border-width: 0 2px 2px 0;
+    transform: rotate(-45deg); }
+  .spg:not([data-open]) .oui-settings-link:has(.oui-settings-flag)::after { margin-inline-start: 0; }
+  .spg:not([data-open]) .oui-settings-flag { margin-inline-end: var(--oui-s1); }
   .spg[data-open] .oui-settings-grid { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'body' 'foot'; }
   .spg[data-open] .oui-settings-nav { display: none; }
   .spg-bar { display: flex; }

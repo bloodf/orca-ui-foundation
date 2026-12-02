@@ -107,7 +107,10 @@ const show = (n: number | null | undefined) => (n == null || !Number.isFinite(n)
 </template>
 <style>
 .oui-setpoint { container: oui-setpoint / inline-size; }
-.oui-setpoint-row { display: grid; grid-template-columns: minmax(84px, 1fr) minmax(96px, auto) minmax(0, 1fr) auto; align-items: center; gap: var(--oui-s2) var(--oui-s3); min-height: 44px; }
+/* The reading column takes "Target 220.0 °C · at target" on one line (160 px, more if the words are longer), so the target
+   line does not break word by word; the label gives way first. Narrow, the reading takes the larger share. Rows that
+   sit together line up as long as their readings fit those widths. */
+.oui-setpoint-row { display: grid; grid-template-columns: minmax(84px, 1fr) minmax(160px, max-content) minmax(0, 1fr) auto; align-items: center; gap: var(--oui-s2) var(--oui-s3); min-height: 44px; }
 .oui-setpoint-label { display: flex; align-items: center; gap: var(--oui-s2); min-width: 0; color: var(--oui-text); }
 .oui-setpoint-spark { justify-self: start; }
 .oui-setpoint-phase { font-weight: 600; color: var(--oui-tone); }
@@ -117,6 +120,6 @@ const show = (n: number | null | undefined) => (n == null || !Number.isFinite(n)
 .oui-setpoint-unit { margin-inline-start: .2em; font-size: .6em; font-weight: 600; }
 .oui-setpoint-control { display: flex; align-items: center; gap: var(--oui-s1); grid-column: -2 / -1; }
 .oui-setpoint-error { grid-column: 1 / -1; padding-bottom: var(--oui-s2); font-size: var(--oui-text-sm); text-align: end; color: var(--oui-danger); }
-@container oui-setpoint (max-width: 520px) { .oui-setpoint-spark { display: none; } .oui-setpoint-row { grid-template-columns: minmax(84px, 1fr) minmax(96px, 1fr) auto; } }
+@container oui-setpoint (max-width: 520px) { .oui-setpoint-spark { display: none; } .oui-setpoint-row { grid-template-columns: minmax(84px, 2fr) minmax(140px, 3fr) auto; } }
 @container oui-setpoint (max-width: 400px) { .oui-setpoint-row { grid-template-columns: minmax(0, 1fr) auto; } .oui-setpoint-control { grid-column: 1 / -1; justify-content: flex-end; } }
 </style>

@@ -7,13 +7,10 @@ type Role = keyof typeof palette.light;
 const c = (role: Role) => `var(--oui-${role.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase())})`;
 const mix = (role: Role, percent: number) => `color-mix(in srgb, ${c(role)} ${percent}%, transparent)`;
 
-// Aura derives every un-overridden component colour from this ramp: OrcaSlicer's own greys (StateColor.cpp), light and dark.
-const ramp = {
-  light: ['#ffffff', '#f8f8f8', '#f4f4f4', '#eeeeee', '#dbdbdb', '#acacac', '#7c8282', '#5c5f61', '#363636', '#2c2c2e', '#262e30', '#1a1a1c'],
-  dark: ['#ffffff', '#efeff0', '#e5e5e6', '#b2b3b5', '#909090', '#818183', '#65656a', '#4a4a51', '#3e3e45', '#36363b', '#2d2d31', '#242428'],
-};
-const surface = Object.fromEntries([0, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
-  .map((step, i) => [step, `light-dark(${ramp.light[i]}, ${ramp.dark[i]})`]));
+// Aura derives every un-overridden component colour from this ramp: OrcaSlicer's own greys (StateColor.cpp), light and
+// dark. The values are --oui-ramp-<step> in base.css (.orca-dark switches them), never light-dark(), which follows only a
+// color-scheme declared in CSS and gave the light greys to a page that mounted before applyOrcaTheme().
+const surface = Object.fromEntries([0, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map(step => [step, `var(--oui-ramp-${step})`]));
 
 const filled = (bg: Role, fg: Role, hover: Role) => ({
   background: c(bg), borderColor: c(bg), color: c(fg),
@@ -28,11 +25,12 @@ const tinted = (fg: Role, bg: Role) => ({
   activeBackground: c(bg), activeBorderColor: c(fg), activeColor: c(fg),
   focusRing: { color: c('primaryMark'), shadow: 'none' },
 });
-// The everyday button is OrcaSlicer's regular button: a neutral grey fill with the text colour.
+// The everyday button is OrcaSlicer's regular button: a neutral grey fill with the text colour. In light theme it also has
+// an edge (--oui-button-edge), so an enabled grey button never reads as a disabled one on the light page.
 const neutral = {
-  background: c('control'), borderColor: c('control'), color: c('text'),
-  hoverBackground: c('controlHover'), hoverBorderColor: c('controlHover'), hoverColor: c('text'),
-  activeBackground: c('controlHover'), activeBorderColor: c('controlHover'), activeColor: c('text'),
+  background: c('control'), borderColor: 'var(--oui-button-edge)', color: c('text'),
+  hoverBackground: c('controlHover'), hoverBorderColor: 'var(--oui-button-edge)', hoverColor: c('text'),
+  activeBackground: c('controlHover'), activeBorderColor: 'var(--oui-button-edge)', activeColor: c('text'),
   focusRing: { color: c('primaryMark'), shadow: 'none' },
 };
 const status = (fg: Role, bg: Role) => ({
@@ -40,7 +38,7 @@ const status = (fg: Role, bg: Role) => ({
   closeButton: { hoverBackground: mix(fg, 16), focusRing: { color: c('primaryMark'), shadow: 'none' } },
   outlined: { color: c(fg), borderColor: c(fg) }, simple: { color: c(fg) },
 });
-const overlayShadow = 'light-dark(0 12px 32px rgb(16 24 40 / .16), 0 12px 32px rgb(0 0 0 / .5))';
+const overlayShadow = 'var(--oui-shadow-overlay)';
 
 export const OrcaPreset = definePreset(Aura, {
   semantic: {
@@ -74,7 +72,7 @@ export const OrcaPreset = definePreset(Aura, {
       popover: { borderRadius: '6px', padding: '12px', shadow: overlayShadow, background: c('surface'), borderColor: c('border'), color: c('text') },
       modal: { borderRadius: '8px', padding: '20px', shadow: overlayShadow, background: c('surface'), borderColor: c('border'), color: c('text') },
     },
-    mask: { background: 'light-dark(rgb(16 24 40 / .36), rgb(0 0 0 / .6))', color: c('text') },
+    mask: { background: 'var(--oui-mask)', color: c('text') },
   },
   components: {
     button: {
