@@ -1,12 +1,12 @@
 {
-  "version": "5.16.1",
+  "version": "5.17.0",
   "dependencies": {
     "@primeuix/themes": "^3.1.1",
     "primevue": "^5.0.5",
     "vue": "^3.5.46"
   },
   "files": {
-    "src/index.ts": "a162adad042a8f2ea2eb053cee3cb583e34899fc73d2ada32aec2968ebd40250",
+    "src/index.ts": "b96de593e25bad1e2710243c5a86dab81c5585b1a793925da1f8651b12bcc2e8",
     "src/license.ts": "f2c83aeec15ac664d478bf5258bc1864ccf2dfe6d2bd4ab826596b118b630f89",
     "src/theme.ts": "285d0b66e3b238cc25f24b76208ec2ee15bf6968f3bb2910a9f220371f1c4829",
     "src/palette.json": "3cd24ad437b8937db36b0201674e3c54f7b30d0dd751ba587b69918fb20b522c",
@@ -85,11 +85,12 @@
     "src/assets/spool/n7-fio.webp": "ded28c578f6db79dabcaad74d66d9fd87d29357365e6029c6df70b782817d1a9",
     "src/assets/spool/n8-corpo.webp": "b0653853a32d321e34611171d81e1cc9f437efb542f06c2da7361d8dc7f88eaf",
     "python/filmatch.py": "66e4dc77dd4a8c64bdcf459bd93b2ccf8e4bd1086fea8c2ba3db638325981a8f",
-    "package.json": "f30cd48fc0ffef2a671991e99c099808e952eef9f017595d0e8ca3425e585535",
-    "package-lock.json": "7afca866b0875497a632e842cb061e6fed5b66ff3034997a5f45a30793b9ece5",
+    "python/projectsync.py": "27788c4d7614346e0cb879bf3834174872dead1fc52aa682857284f43fc2fda8",
+    "package.json": "2c8ce82d71a90ba3522a9d27ea0d6b03c8d43c88b9e98f11d9dc5ed470c40da7",
+    "package-lock.json": "35eb2420c3ec49af0d8f71a52d26355f0da48c911bf2e67a6584c76787b1ac0f",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
-    "README.md": "b9b612f69b2658eca29b888a08b350fd47416a43b040adfb2fb79628a647836b",
+    "README.md": "1a9371673ab207aa10ef4cae96e11b1e7ae3ca133965494f9d8ceab75921cb3e",
     "DESIGN.md": "5c5eed6afc7df85d6261bb848b87358bdd4d4e07c26c48eafb07ea2c4bda4314",
     "MIGRATION-5.0.md": "6f5b0dfb74d09574ec1400531d24e4ff5d8b5b818b53e515630fdca8df8f9fff",
     "licenses/PrimeVue.txt": "0aa69c559104023e51ce6244bb9f4f605b6dad819af8fb1b317d8d853db98761",
