@@ -86,7 +86,7 @@
     "src/assets/spool/n8-corpo.webp": "b0653853a32d321e34611171d81e1cc9f437efb542f06c2da7361d8dc7f88eaf",
     "python/filmatch.py": "66e4dc77dd4a8c64bdcf459bd93b2ccf8e4bd1086fea8c2ba3db638325981a8f",
     "package.json": "f30cd48fc0ffef2a671991e99c099808e952eef9f017595d0e8ca3425e585535",
-    "package-lock.json": "205c93f13846967ddab97349727e83566f2a7ed5c05692c04872d66f73f91890",
+    "package-lock.json": "7afca866b0875497a632e842cb061e6fed5b66ff3034997a5f45a30793b9ece5",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
     "README.md": "b9b612f69b2658eca29b888a08b350fd47416a43b040adfb2fb79628a647836b",
