@@ -4,7 +4,7 @@
 // (about 13 kB off a page).
 // Only string literals that span lines and look like CSS (braces and a colon or semicolon) change; a space is dropped
 // only next to { } ; , or >, so a selector's descendant space, calc() and media queries keep theirs. Quoted CSS strings
-// (`content: '. '`) are kept as written, and only ASCII whitespace counts: a no-break space is content.
+// (`content: '. '`) and /*! licence notes are kept as written, and only ASCII whitespace counts: a no-break space is content.
 //   import { trimPrimeCss } from '@orca-plugins/ui-foundation/scripts/trim-prime-css.mjs';
 //   plugins: [trimPrimeCss(), vue(), viteSingleFile()]
 // Only the style modules: @primeuix/styles, @primeuix/themes and primevue/<component>/style. They are a CSS string and
@@ -12,8 +12,9 @@
 const PRIME = /[\\/]node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(?:@primeuix[\\/](?:styles|themes)[\\/]|primevue[\\/][^\\/]+[\\/]style[\\/])/;
 const MULTILINE_STRING = /"(?:[^"\\\n]|\\.)*\\n(?:[^"\\\n]|\\.)*"/g;
 
-// A CSS string inside the JS literal: '…' or \"…\" (escaped, since the literal is double-quoted). Kept as written.
-const CSS_QUOTED = /('(?:[^'\\]|\\.)*'|\\"(?:[^"\\]|\\[^"])*\\")/;
+// A CSS string inside the JS literal ('…' or \"…\", escaped since the literal is double-quoted) or a /*! licence note.
+// Kept as written.
+const CSS_QUOTED = /('(?:[^'\\]|\\.)*'|\\"(?:[^"\\]|\\[^"])*\\"|\/\*![^]*?\*\/)/;
 const squeeze = css => css.replace(/(?:\\[nrt]|[ \t\r\n])+/g, ' ').replace(/ ?([{};,>]) ?/g, '$1');
 
 /** A JavaScript double-quoted string literal (source text) with its CSS whitespace collapsed; any other literal as given. */
