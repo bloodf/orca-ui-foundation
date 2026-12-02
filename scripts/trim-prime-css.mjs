@@ -1,17 +1,24 @@
 // A Vite plugin for the plugins' page builds: PrimeVue's component styles ship as indented CSS in JavaScript strings
 // ("\n    .p-button {\n        display: inline-flex;…"), which the minifier keeps as they are. This one rewrites those
-// strings in @primeuix and primevue modules with comments dropped and whitespace collapsed (about 16 kB off a page).
+// strings in @primeuix and primevue modules with comments (but /*! licence notes) dropped and whitespace collapsed
+// (about 13 kB off a page).
 // Only string literals that span lines and look like CSS (braces and a colon or semicolon) change; a space is dropped
-// only next to { } ; , or >, so a selector's descendant space, calc() and media queries keep theirs.
+// only next to { } ; , or >, so a selector's descendant space, calc() and media queries keep theirs. Quoted CSS strings
+// (`content: '. '`) are kept as written, and only ASCII whitespace counts: a no-break space is content.
 //   import { trimPrimeCss } from '@orca-plugins/ui-foundation/scripts/trim-prime-css.mjs';
 //   plugins: [trimPrimeCss(), vue(), viteSingleFile()]
 const PRIME = /[\\/]node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(?:@primeuix|primevue)[\\/]/;
 const MULTILINE_STRING = /"(?:[^"\\\n]|\\.)*\\n(?:[^"\\\n]|\\.)*"/g;
 
+// A CSS string inside the JS literal: '…' or \"…\" (escaped, since the literal is double-quoted). Kept as written.
+const CSS_QUOTED = /('(?:[^'\\]|\\.)*'|\\"(?:[^"\\]|\\[^"])*\\")/;
+const squeeze = css => css.replace(/(?:\\[nrt]|[ \t\r\n])+/g, ' ').replace(/ ?([{};,>]) ?/g, '$1');
+
 /** A JavaScript double-quoted string literal (source text) with its CSS whitespace collapsed; any other literal as given. */
 export function trimCssLiteral(literal) {
   if (!/[{}]/.test(literal) || !/[;:]/.test(literal)) return literal;
-  return literal.replace(/\/\*.*?\*\//g, '').replace(/(?:\\[nrt]|\s)+/g, ' ').replace(/ ?([{};,>]) ?/g, '$1').replace(/^" | "$/g, '"');
+  const body = literal.slice(1, -1).replace(/\/\*(?!!).*?\*\//g, '').split(CSS_QUOTED).map((part, i) => (i % 2 ? part : squeeze(part))).join('');
+  return '"' + body + '"';   // a space at either end stays: the literal may be concatenated to another
 }
 
 /** Module source with every multi-line CSS string trimmed; null when nothing changed. */
