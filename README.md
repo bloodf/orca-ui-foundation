@@ -1,4 +1,4 @@
-# Orca UI foundation 5.17.1 — Vue and PrimeVue
+# Orca UI foundation 5.17.2 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.17.1" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.17.2" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,11 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.17.2 fixes two things the plugins found in 5.17.1. Nothing has to change.
+
+- `OuiPrinterList` Edit: an address left as it was is never refused as taken, so two printers whose line reads the same (two cloud printers, "Anycubic Cloud") can each be renamed. Taking another printer's address is still refused.
+- `OuiFileBrowser` `fill`: the height is set in the next frame after a resize, not inside the ResizeObserver callback, which raised "ResizeObserver loop completed with undelivered notifications" as a page error.
 
 Version 5.17.1 fixes what the 2026-12-02 review found. Pages written for 5.17.0 keep working; the notes say what to adopt.
 

@@ -77,4 +77,8 @@ test('Add and Edit refuse the same things: empty, another printer\'s name or add
   assert.equal(printerProblem(list, { id: 'a', name: 'Bench Kobra', address: '192.0.2.10' }), undefined, 'its own name and address');
   assert.equal(printerProblem(list, { id: 'a', name: 'Garage', address: '192.0.2.10' }), 'nameTaken');
   assert.equal(printerProblem(list, { id: 'a', name: 'Bench', address: 'HTTP://192.0.2.11' }), 'addressTaken');
+  // Two cloud printers read the same line: renaming either keeps its address and is allowed; taking the other's is not.
+  const cloud = [{ id: 'c1', name: 'Kobra 1', address: 'Anycubic Cloud' }, { id: 'c2', name: 'Kobra 2', address: 'Anycubic Cloud' }, { id: 'l', name: 'LAN', address: '192.0.2.10' }];
+  assert.equal(printerProblem(cloud, { id: 'c1', name: 'Kobra One', address: 'Anycubic Cloud' }), undefined);
+  assert.equal(printerProblem(cloud, { id: 'l', name: 'LAN', address: 'Anycubic Cloud' }), 'addressTaken');
 });
