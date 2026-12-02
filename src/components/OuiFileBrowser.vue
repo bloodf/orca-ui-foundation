@@ -352,9 +352,11 @@ function fit() {
   const next = el.clientWidth > 620 && h >= 360 ? h : undefined;
   if (next !== fitHeight.value) fitHeight.value = next;
 }
-let watcher: ResizeObserver | undefined;
-onMounted(() => { addEventListener('resize', fit); watcher = new ResizeObserver(fit); watcher.observe(document.body); fit(); });
-onBeforeUnmount(() => { removeEventListener('resize', fit); watcher?.disconnect(); });
+// The observer's callback only schedules: setting the height inside it changed the body it observes in the same frame
+// ("ResizeObserver loop completed with undelivered notifications" as a page error).
+let watcher: ResizeObserver | undefined, fitFrame = 0;
+onMounted(() => { addEventListener('resize', fit); watcher = new ResizeObserver(() => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fit); }); watcher.observe(document.body); fit(); });
+onBeforeUnmount(() => { removeEventListener('resize', fit); watcher?.disconnect(); cancelAnimationFrame(fitFrame); });
 watch(() => props.fill, fit);
 
 // Naming in place, as Finder does: a new folder (in the tree under its parent, or at the top of the list for the open
