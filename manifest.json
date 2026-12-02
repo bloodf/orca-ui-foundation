@@ -1,12 +1,12 @@
 {
-  "version": "5.15.0",
+  "version": "5.15.1",
   "dependencies": {
     "@primeuix/themes": "^3.1.1",
     "primevue": "^5.0.5",
     "vue": "^3.5.46"
   },
   "files": {
-    "src/index.ts": "ac869568e10f0302499237f7a07e8b3ca3c93c541039e26ded49e63b607d3e42",
+    "src/index.ts": "013017c109dc7f03aa4cdb5719441a234370dba9e2bdc54a65eaec27155a5adb",
     "src/license.ts": "f2c83aeec15ac664d478bf5258bc1864ccf2dfe6d2bd4ab826596b118b630f89",
     "src/theme.ts": "a8dc165577f04362b5e7d8601549fd146e5087e90cc2feb1f113f97318eb2d79",
     "src/palette.json": "3cd24ad437b8937db36b0201674e3c54f7b30d0dd751ba587b69918fb20b522c",
@@ -83,11 +83,11 @@
     "src/assets/spool/n7-fio.webp": "ded28c578f6db79dabcaad74d66d9fd87d29357365e6029c6df70b782817d1a9",
     "src/assets/spool/n8-corpo.webp": "b0653853a32d321e34611171d81e1cc9f437efb542f06c2da7361d8dc7f88eaf",
     "python/filmatch.py": "66e4dc77dd4a8c64bdcf459bd93b2ccf8e4bd1086fea8c2ba3db638325981a8f",
-    "package.json": "8d9f130fa74b8777e5c622058d8474f179b381e915606082e80ccd9f703151b3",
-    "package-lock.json": "6ec38c4a6a739ab0795b185cb0af7f6ddbaa7ef667d8656d166ebd719332b523",
+    "package.json": "c6ce0694f093069451a585909402b0fd7ab6c1a3820486aaed13d47f556ef609",
+    "package-lock.json": "56d3183a950e83425a850bde70b64baf4d674db6c4bc2f427b8784b95795051f",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
-    "README.md": "b4c59384346e5cacd2765db9476277803f6ae5f4d4d97ae52c67025b891ce586",
+    "README.md": "99e7ffabeea2081f1cec61414dd377b945268ea89529cebebeee6732e6f290b5",
     "DESIGN.md": "d16ce9387f4c966f8d2dd822c957367840abeaa76e17eb2c68cb5513cb28abae",
     "MIGRATION-5.0.md": "6f5b0dfb74d09574ec1400531d24e4ff5d8b5b818b53e515630fdca8df8f9fff",
     "licenses/PrimeVue.txt": "0aa69c559104023e51ce6244bb9f4f605b6dad819af8fb1b317d8d853db98761",
