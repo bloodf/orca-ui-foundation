@@ -25,7 +25,15 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 // flip-flop. Measured again when the bar or anything in it changes size (a tab's count, a longer state, the fonts).
 const row = ref<HTMLElement>();
 const stacked = ref(false);
+const crowded = ref(false);
 let sizes: ResizeObserver | undefined;
+// The actions' own width (their items and gaps), not their box: crowded, the box is a whole line.
+function actionsWidth(el: HTMLElement): number {
+  const box = el.querySelector<HTMLElement>('.oui-appbar-actions');
+  if (!box || !box.children.length) return 0;
+  const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
+  return [...box.children].reduce((total, child) => total + child.getBoundingClientRect().width, 0) + gap * (box.children.length - 1);
+}
 function fit() {
   const el = row.value;
   if (!el) return;
@@ -36,9 +44,18 @@ function fit() {
   // The state keeps at least its chip (up to 160 px of it) and a few letters of its text.
   const chips = status ? [...status.querySelectorAll(':scope > .oui-status')] : [];
   const least = status ? Math.min(160, sum(chips)) + (status.childElementCount > chips.length || !chips.length ? 48 : 0) : 0;
-  const parts = [width(el.querySelector('.oui-appbar-id')), sum(el.querySelectorAll('.oui-appbar-tab')), least, width(el.querySelector('.oui-appbar-actions'))].filter(Boolean);
+  const parts = [width(el.querySelector('.oui-appbar-id')), sum(el.querySelectorAll('.oui-appbar-tab')), least, actionsWidth(el)].filter(Boolean);
   const need = parts.reduce((a, b) => a + b, 0) + gap * Math.max(0, parts.length - 1) + (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
   stacked.value = need > el.clientWidth + 0.5;
+  // Stacked, identity and the state's chips (whole: the state word is what the bar must keep) and the actions share the
+  // first line. When even that does not fit (a phone-width window with a printer picker and a stop button), the actions
+  // take a line of their own instead of squeezing the chip. Chips are measured at their natural width (their label's
+  // hidden overflow added back), so the answer is the same whichever way it went.
+  const natural = chips.reduce((total, chip) => { const label = chip.querySelector('.oui-status-label');
+    return total + width(chip) + (label ? Math.max(0, label.scrollWidth - label.clientWidth) : 0); }, 0);
+  const first = [width(el.querySelector('.oui-appbar-id')), natural, actionsWidth(el)].filter(Boolean);
+  crowded.value = stacked.value && first.reduce((a, b) => a + b, 0) + gap * (Math.max(0, first.length - 1) + (el.querySelector(':scope > .oui-spacer') ? 1 : 0))   // the spacer is an item too
+    + (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) > el.clientWidth + 0.5;
 }
 function wire() {
   fit();
@@ -64,7 +81,7 @@ function onKey(event: KeyboardEvent) {
 }
 </script>
 <template>
-  <header class="oui-appbar"><div ref="row" class="oui-appbar-row" :data-stacked="stacked || undefined">
+  <header class="oui-appbar"><div ref="row" class="oui-appbar-row" :data-stacked="stacked || undefined" :data-crowded="crowded || undefined">
     <div class="oui-appbar-id">
       <span v-if="$slots.mark" class="oui-appbar-mark" aria-hidden="true"><slot name="mark" /></span>
       <h1 class="oui-appbar-name">{{ name }}</h1>
@@ -114,10 +131,10 @@ function onKey(event: KeyboardEvent) {
 :where(.oui-appbar-row[data-stacked]) > :is(.oui-appbar-id, .oui-appbar-status, .oui-appbar-actions) { min-height: 40px; }
 :where(.oui-appbar-row[data-stacked]) > .oui-appbar-status { flex: 999 1 0; }
 :where(.oui-appbar-row[data-stacked] > .oui-appbar-status) > .oui-status { flex: 0 1 auto; }
-/* A state with no room left at all (a phone-width window with a printer picker and a stop button) is hidden rather than
-   cut to a sliver that reads as a stray mark. visibility, not display: nothing moves, so the measuring above holds. */
-:where(.oui-appbar-row[data-stacked]) > .oui-appbar-status { container: oui-appbar-status / inline-size; }
-@container oui-appbar-status (max-width: 27.98px) { .oui-appbar-status > * { visibility: hidden; } }
+/* Crowded (a phone-width window with a picker and a stop button): the actions get their own line under identity and state,
+   on the right, and the state's chips keep their whole word. */
+:where(.oui-appbar-row[data-crowded]) > .oui-appbar-actions { order: 4; flex: 1 0 100%; justify-content: flex-end; flex-wrap: wrap; padding-bottom: var(--oui-s2); }
+:where(.oui-appbar-row[data-crowded]) > .oui-appbar-status > .oui-status { flex: none; }
 :where(.oui-appbar-row[data-stacked]) > .oui-appbar-tabs { order: 5; flex: 1 0 100%; flex-wrap: wrap; min-width: 0; margin-inline: -10px; box-shadow: inset 0 1px 0 var(--oui-border); }
 :where(.oui-appbar-row[data-stacked]) .oui-appbar-tab { min-height: 36px; }
 </style>
