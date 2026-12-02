@@ -75,6 +75,8 @@ watch(() => [props.compact, root.value] as const, async ([compact, el]) => {
   unwatch();
   if (!compact || !el) return;
   await nextTick();
+  if (root.value !== el || !props.compact) return;   // changed again while waiting: that later run wires it
+  unwatch();
   if (typeof ResizeObserver !== 'undefined') { sizes = new ResizeObserver(measure); sizes.observe(el); }
   // ponytail: text growing in place (a countdown) keeps the box size; a MutationObserver re-measures, cheap for a few nodes
   if (typeof MutationObserver !== 'undefined') { texts = new MutationObserver(measure); texts.observe(el, { subtree: true, characterData: true, childList: true }); }

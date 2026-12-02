@@ -14,7 +14,7 @@
     "src/fonts/Manrope.woff2": "3adef4afcc8f471f1616fb89bd263ec5d6fbb8fc32fe58fe7d502a56df420c4d",
     "src/icons.ts": "359e5e1632fbd7e564583d3001eeb39779b36f5050590ec19d7695ef47ab0c3e",
     "src/components/OuiAppBar.vue": "150328d181c09aa271d366a5064fd53980b8a21e0389d10f639e86f8d4cc33e7",
-    "src/components/OuiBanner.vue": "6847e005604500a814d6af3ffba8f235006dcec5aa86d6dbc7d10a5a50930df5",
+    "src/components/OuiBanner.vue": "3b1c7a003beefa5a8fd4d18096ae0ffa2d01111fd70fd91c870f547777e34499",
     "src/components/OuiCamera.vue": "e7a8ece03eb0d4afeb65c662bb8369b8fa2c1bd4e615d38fcff27085177cac4a",
     "src/components/OuiConfirm.vue": "aaa3d947eb8f35915da5feab31b1137c2002e86e6e8b39fd729ac619218810ea",
     "src/components/OuiControlRow.vue": "0151964afee267d0aa68602379d55e0a125c7233bf3f20374683630da5519e25",
