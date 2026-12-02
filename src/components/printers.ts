@@ -1,8 +1,10 @@
 // The saved-printers parts (OuiPrinterSelect, OuiPrinterList): types, English labels, pure helpers. No backend: the page
 // keeps the list and saves what the events ask for.
 
-/** A printer to pick: `id` is whatever the page keys printers by (an id, an address, an index). */
-export interface OuiPrinterChoice { id: string | number; name: string }
+/** A printer to pick: `id` is whatever the page keys printers by (an id, an address, an index). `detail` (or, without it,
+ *  `address`) is the muted second line under the name in the list, and follows the name in the closed select when another
+ *  printer has the same name, so two "Kobra X" can be told apart. */
+export interface OuiPrinterChoice { id: string | number; name: string; detail?: string; address?: string }
 /** A saved printer: `address` is the line shown under the name. */
 export interface OuiPrinter { id: string; name: string; address: string }
 
@@ -21,3 +23,8 @@ export const OUI_PRINTER_LABELS: OuiPrinterLabels = {
 export const hasChoice = (printers: readonly unknown[] | null | undefined): boolean => (printers?.length ?? 0) > 1;
 /** A typed name as saved: inner runs of space are one space, no space at the ends. */
 export const cleanName = (text: string): string => text.replace(/\s+/g, ' ').trim();
+/** The second line of a choice: its `detail`, else its `address`, else nothing. */
+export const choiceDetail = (p: OuiPrinterChoice): string => (p.detail ?? p.address ?? '').trim();
+/** Whether another printer in the list has this one's name (the select then shows the detail after the name). */
+export const nameTaken = (printers: readonly OuiPrinterChoice[], p: OuiPrinterChoice): boolean =>
+  printers.some(o => o.id !== p.id && o.name.trim().toLowerCase() === p.name.trim().toLowerCase());
