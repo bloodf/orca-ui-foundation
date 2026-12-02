@@ -1,0 +1,192 @@
+"""python3 -m unittest discover -s python/tests (part of npm run check)."""
+
+import os
+import sys
+import unittest
+from types import SimpleNamespace
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+import projectsync as ps  # noqa: E402
+
+TOOL_REFUSED = "tools_not_allowed"
+
+
+class FakeHost:
+    """orca.host with a filament list; tools / set_slot_color / filament_colour-in-transaction as asked."""
+
+    def __init__(self, project, tools=False, slot_color=False, tx_colour=False, refuse=()):
+        self.project = [dict(p) for p in project]
+        self.calls, self.tx_colour, self.refuse = [], tx_colour, set(refuse)
+        filament = SimpleNamespace(begin_update=self._begin)
+        if slot_color:
+            filament.set_slot_color = lambda n, colours: self._colour(n, colours[0], "set_slot_color")
+        self.preset = SimpleNamespace(filament=filament)
+        if tools:
+            self.tools = SimpleNamespace(call=self._tool)
+
+    def _begin(self, slot, name):
+        if slot > len(self.project):
+            raise ValueError("filament slot %d out of range" % slot)
+        if name in self.refuse:
+            raise RuntimeError("preset %r is not compatible" % name)
+        host, values = self, {}
+
+        class Tx:
+            def set(self, key, value):
+                if key == "filament_colour" and not host.tx_colour:
+                    raise KeyError("filament_colour is not a filament preset setting")
+                values[key] = value
+
+            def commit(self):
+                host.calls.append(("preset", slot, name))
+                host.project[slot - 1]["preset"] = name
+                if "filament_colour" in values:
+                    host._colour(slot, values["filament_colour"], "tx")
+        return Tx()
+
+    def _colour(self, slot, colour, how):
+        self.calls.append((how, slot, colour))
+        self.project[slot - 1]["colour"] = colour
+
+    def _tool(self, name, args=None):
+        self.calls.append(("tool", name, args))
+        if name == "filament_add":
+            self.project.append({"preset": "Generic PLA", "colour": "#FFFFFF"})
+        elif name == "filament_set_colour":
+            self.project[args["filament_slot"] - 1]["colour"] = args["colour"]
+        else:
+            raise AssertionError("unexpected tool " + name)
+
+
+def sync(printer, project, **host_kwargs):
+    host = FakeHost(project, **host_kwargs)
+    logs = []
+    result = ps.apply(ps.plan(printer, project), SimpleNamespace(host=host), log=logs.append)
+    return host, result, logs
+
+
+def slot(ftype, colour, preset="", loaded=True):
+    return {"type": ftype, "colour": colour, "preset": preset, "loaded": loaded}
+
+
+PROJECT2 = [{"preset": "Generic PLA", "colour": "#FFFFFF"}, {"preset": "Generic PLA", "colour": "#FFFFFF"}]
+
+
+class PlanTest(unittest.TestCase):
+    def test_equal_slots(self):
+        p = ps.plan([slot("PLA", "ff0000", "Brand PLA"), slot("PETG", "00ff00", "Brand PETG")], PROJECT2)
+        self.assertEqual(p["add"], 0)
+        self.assertEqual([(s["slot"], s["preset"], s["colour"]) for s in p["steps"]],
+                         [(1, "Brand PLA", "#FF0000"), (2, "Brand PETG", "#00FF00")])
+
+    def test_unchanged_is_none(self):
+        p = ps.plan([slot("PLA", "#ffffff", "Generic PLA")], PROJECT2)
+        self.assertEqual((p["steps"][0]["preset"], p["steps"][0]["colour"]), (None, None))
+
+    def test_more_printer_slots(self):
+        p = ps.plan([slot("PLA", "#111111")] * 4, PROJECT2)
+        self.assertEqual((p["count"], p["add"], len(p["steps"])), (2, 2, 4))
+
+    def test_fewer_printer_slots(self):
+        p = ps.plan([slot("PLA", "#111111")], PROJECT2 * 2)
+        self.assertEqual((p["add"], [s["slot"] for s in p["steps"]]), (0, [1]))
+
+    def test_empty_slots_skipped(self):
+        printer = [slot("PLA", "#111111", loaded=False), slot("PETG", "#222222", "Brand PETG"), slot("", "", loaded=False),
+                   slot("ABS", "#333333", "Brand ABS")]
+        p = ps.plan(printer, PROJECT2)
+        self.assertEqual([(s["slot"], s["preset"]) for s in p["steps"]], [(1, "Brand PETG"), (2, "Brand ABS")])
+        self.assertEqual(p["add"], 0)
+
+    def test_keep_positions(self):
+        printer = [slot("PLA", "#111111", loaded=False), slot("PETG", "#222222", "Brand PETG")]
+        p = ps.plan(printer, PROJECT2, keep_positions=True)
+        self.assertEqual([s["slot"] for s in p["steps"]], [2])
+
+    def test_missing_preset_falls_back_to_generic(self):
+        p = ps.plan([slot("PETG", "#222222"), slot("PLA Silk", "#222222", "Gone PLA")], PROJECT2,
+                    available=["Generic PETG @System", "Generic PLA Silk", "Brand PLA"])
+        self.assertEqual([s["preset"] for s in p["steps"]], ["Generic PETG @System", "Generic PLA Silk"])
+
+    def test_no_generic_keeps_preset(self):
+        p = ps.plan([slot("Unobtainium", "#222222")], PROJECT2, available=["Generic PLA"])
+        self.assertIsNone(p["steps"][0]["preset"])
+        self.assertEqual(p["steps"][0]["colour"], "#222222")
+
+
+class ApplyTest(unittest.TestCase):
+    def test_tools_present_sets_colour_and_adds_slots(self):
+        host, (done, problems), _ = sync([slot("PLA", "#ff0000", "Brand PLA")] * 3, PROJECT2, tools=True)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(host.project), 3)
+        self.assertEqual([p["colour"] for p in host.project], ["#FF0000"] * 3)
+        self.assertEqual([d[0] for d in done], [1, 2, 3])
+        self.assertNotIn("filament_delete", [c[1] for c in host.calls if c[0] == "tool"])
+
+    def test_tools_absent_presets_only_with_notes(self):
+        host, (done, problems), _ = sync([slot("PLA", "#ff0000", "Brand PLA")] * 3, PROJECT2)
+        self.assertEqual([p["preset"] for p in host.project], ["Brand PLA", "Brand PLA"])
+        self.assertEqual([p["colour"] for p in host.project], ["#FFFFFF", "#FFFFFF"])
+        self.assertEqual(done, [[1, "Brand PLA"], [2, "Brand PLA"]])
+        self.assertEqual(problems, [["add_slots", 1], ["colour_by_hand", None]])
+
+    def test_extra_project_slots_left_alone(self):
+        project = PROJECT2 * 2
+        host, (done, problems), _ = sync([slot("PETG", "#00ff00", "Brand PETG")], project, tools=True)
+        self.assertEqual(len(host.project), 4)
+        self.assertEqual([p["preset"] for p in host.project], ["Brand PETG"] + ["Generic PLA"] * 3)
+        self.assertEqual(problems, [])
+
+    def test_set_slot_color(self):
+        host, (_, problems), _ = sync([slot("PLA", "#ff0000", "Brand PLA")], PROJECT2, slot_color=True)
+        self.assertIn(("set_slot_color", 1, "#FF0000"), host.calls)
+        self.assertEqual(problems, [])
+
+    def test_colour_in_transaction(self):
+        host, (_, problems), _ = sync([slot("PLA", "#ff0000")], PROJECT2, tx_colour=True)
+        self.assertIn(("tx", 1, "#FF0000"), host.calls)
+        self.assertEqual(problems, [])
+
+    def test_failing_slot_does_not_stop_others(self):
+        printer = [slot("PLA", "#ff0000", "Bad PLA"), slot("PETG", "#00ff00", "Brand PETG")]
+        host, (done, problems), logs = sync(printer, PROJECT2, tools=True, refuse={"Bad PLA"})
+        self.assertEqual(done, [[2, "Brand PETG"]])
+        self.assertEqual(problems, [["slot_failed", 1]])
+        self.assertTrue(any("not compatible" in line for line in logs))
+
+    def test_refused_tools_become_notes(self):
+        host = FakeHost(PROJECT2)
+
+        def refuse(name, args=None):
+            raise RuntimeError(TOOL_REFUSED)
+        host.tools = SimpleNamespace(call=refuse)
+        logs = []
+        printer = [slot("PLA", "#ff0000", "Brand PLA")] * 3
+        done, problems = ps.apply(ps.plan(printer, PROJECT2), SimpleNamespace(host=host), log=logs.append)
+        self.assertEqual(len(done), 2)
+        self.assertEqual(problems, [["add_slots", 1], ["colour_by_hand", None]])
+        self.assertTrue(all(TOOL_REFUSED not in ps.text(done, problems, lang) for lang in ps.TEXT))
+        self.assertTrue(any(TOOL_REFUSED in line for line in logs))
+
+
+class TextTest(unittest.TestCase):
+    def test_every_language_has_every_string(self):
+        for lang, words in ps.TEXT.items():
+            self.assertEqual(set(words), set(ps.TEXT["en"]), lang)
+
+    def test_language_tags(self):
+        self.assertEqual([ps.language(t) for t in ("pt_BR", "de-AT", "zh_CN", "fr", None)],
+                         ["pt-BR", "de", "zh-CN", "en", "en"])
+
+    def test_text(self):
+        line = ps.text([[1, "Brand PLA"]], [["add_slots", 2], ["colour_by_hand", None], ["colour_by_hand", None]])
+        self.assertEqual(line, "Project filaments set: 1: Brand PLA. Add 2 filament slot(s) with + above the filament "
+                               "list, then sync again. This OrcaSlicer doesn't let plugins set filament colours; set "
+                               "them by hand.")
+        self.assertEqual(ps.text([], [], "pt_BR"), "Os filamentos do projeto já correspondem à impressora.")
+
+
+if __name__ == "__main__":
+    unittest.main()
