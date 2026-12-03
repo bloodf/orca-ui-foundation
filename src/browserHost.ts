@@ -57,7 +57,9 @@ export function installBrowserHost(options: BrowserHostOptions = {}, win: HostWi
     method: 'POST', cache: 'no-store', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-Orca-Session': session }, body: JSON.stringify(body ?? null),
   });
-  const refusedStatus = (status: number) => status === 401 || status === 403 || status === 429;
+  // 429 is the plugin's one-minute lockout after wrong keys: the poll waits and tries again (with the right key it is
+  // never counted). 401/403: no key, or a wrong one.
+  const refusedStatus = (status: number) => status === 401 || status === 403;
   // A message that never reached the plugin still gets its reply, so the page doesn't wait on it forever.
   const lost = (m: any) => {
     if (m && typeof m === 'object' && m.id !== undefined && m.id !== null) dispatch({ type: 'reply', id: m.id, error: options.offlineText?.() ?? 'offline' });
@@ -68,7 +70,7 @@ export function installBrowserHost(options: BrowserHostOptions = {}, win: HostWi
       sending = sending.then(async () => {
         try {
           const r = await call(MESSAGE, m);
-          if (refusedStatus(r.status)) { setState('refused'); lost(m); }
+          if (refusedStatus(r.status) || r.status === 429) { setState(r.status === 429 ? 'offline' : 'refused'); lost(m); }
           else if (!r.ok) lost(m);
         } catch { setState('offline'); lost(m); }
       });
@@ -83,7 +85,8 @@ export function installBrowserHost(options: BrowserHostOptions = {}, win: HostWi
       try {
         const r = await call(POLL, {});
         // Refused: no key (a browser outside OrcaSlicer, or OrcaSlicer's first load before it adds the key) or a wrong
-        // one. Polling on would count wrong keys against the plugin's lockout: stop.
+        // one. Polling on would count wrong keys against the plugin's lockout: stop. Anything else not ok (429 while
+        // locked, 503 while two polls wait) is tried again later.
         if (refusedStatus(r.status)) { setState('refused'); return; }
         if (!r.ok) throw new Error(String(r.status));
         const data = await r.json();

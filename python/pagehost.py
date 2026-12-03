@@ -16,7 +16,8 @@ calls PageHost.handle(handler, port) for the paths in PATHS. What is refused:
   missing key is a 401 and does not count as a wrong one: OrcaSlicer loads the page once before it adds the key, then
   reloads it. A wrong key counts with the plugin's limiter (wrong_key()), and a locked limiter refuses every request.
 - a message body that is not JSON (application/json, at most BODY_MAX bytes): a plain form can't send one.
-The page itself (GET /) needs no key: it holds no data, everything comes over the channel.
+The page itself (GET /) needs no key: it holds no data, everything comes over the channel. Its scripts run under a
+nonce made for each response; no other script does.
 
 Replies: the page's message ids are rewritten to "<REPLY_PREFIX><session>:<id>" on the way in, so a reply the plugin
 publishes reaches only the page that asked (Channel.push returns True for it). Other messages go to every page.
@@ -26,20 +27,25 @@ import collections
 import hmac
 import json
 import re
+import secrets
 import threading
 import time
 
 PAGE_PATH, MESSAGE_PATH, POLL_PATH = "/", "/orca/message", "/orca/poll"
 PATHS = (PAGE_PATH, MESSAGE_PATH, POLL_PATH)
-CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; "
+# The page's own scripts carry a nonce made per response (page_with_nonce): no other script runs. Styles stay inline
+# (Vue and PrimeVue set style attributes).
+CSP = ("default-src 'none'; script-src 'nonce-%s'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; "
        "font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 BODY_MAX = 256 * 1024
 POLL_WAIT = 25.0        # s a poll waits for a message
 SESSION_IDLE = 60.0     # s without a poll before a page is forgotten
 SESSIONS_MAX = 4
-QUEUE_MAX = 500         # messages kept for a page between two polls; the oldest go first
+QUEUE_MAX = 200         # messages kept for a page between two polls; the oldest go first
+POLLS_MAX = 2           # polls waiting at once (a page and its reload): more get a 503 and try again
 REPLY_PREFIX = "pagehost:"
 SESSION_RE = re.compile(r"[0-9a-f]{32}")
+FRAME = "frame"         # the type of a camera picture message: only the latest is kept
 
 
 class Channel:
@@ -88,7 +94,11 @@ class Channel:
                 return True
             if rid is not None:   # a reply to OrcaSlicer's own tab
                 return False
+            frame = isinstance(message, dict) and message.get("type") == FRAME
             for entry in self._sessions.values():
+                if frame:   # a camera picture replaces the one not taken yet: a slow page gets the latest, not a backlog
+                    for old in [m for m in entry["queue"] if isinstance(m, dict) and m.get("type") == FRAME]:
+                        entry["queue"].remove(old)
                 entry["queue"].append(message)
             if self._sessions:
                 self._cond.notify_all()
@@ -121,8 +131,15 @@ class Channel:
             self._cond.notify_all()
 
 
-def refusal(headers, port):
-    """None when a request may reach the page or the channel, else (status, reason). headers: the request's."""
+def page_with_nonce(html):
+    """(html with a fresh nonce on each of its <script> tags, the CSP that allows exactly those)."""
+    nonce = secrets.token_urlsafe(18)
+    return re.sub(r"<script\b", '<script nonce="%s"' % nonce, html), CSP % nonce
+
+
+def refusal(headers, port, post=False):
+    """None when a request may reach the page or the channel, else (status, reason). headers: the request's; post:
+    a channel request (a page's fetch() is same-origin, only a navigation is "none")."""
     allowed = ("127.0.0.1:%d" % port, "localhost:%d" % port)
     if (headers.get("Host") or "").strip().lower() not in allowed:
         return 403, "host"
@@ -133,7 +150,7 @@ def refusal(headers, port):
     if referer and not any(referer == "http://" + a or referer.startswith("http://%s/" % a) for a in allowed):
         return 403, "referer"
     site = headers.get("Sec-Fetch-Site")
-    if site is not None and site.strip().lower() not in ("none", "same-origin"):
+    if site is not None and site.strip().lower() not in (("same-origin",) if post else ("none", "same-origin")):
         return 403, "site"
     return None
 
@@ -146,6 +163,7 @@ class PageHost:
     def __init__(self, page, on_message, key, limiter=None, log=print):
         self.page, self.on_message, self.key, self.limiter, self.log = page, on_message, key, limiter, log
         self.channel = Channel()
+        self.polls = threading.BoundedSemaphore(POLLS_MAX)
 
     @staticmethod
     def handles(method, path):
@@ -154,14 +172,14 @@ class PageHost:
 
     def handle(self, handler, port):
         """Answer the request on handler (http.server.BaseHTTPRequestHandler)."""
-        refused = refusal(handler.headers, port)
+        path = handler.path.split("?", 1)[0]
+        refused = refusal(handler.headers, port, post=path != PAGE_PATH)
         if refused is not None:
             self.log("page request refused (%s)" % refused[1])
             return self._send(handler, refused[0], {"error": "refused"})
-        path = handler.path.split("?", 1)[0]
         if path == PAGE_PATH:
-            body = self.page().encode("utf-8")
-            return self._send(handler, 200, body, "text/html; charset=utf-8")
+            html, csp = page_with_nonce(self.page())
+            return self._send(handler, 200, html.encode("utf-8"), "text/html; charset=utf-8", csp)
         status = self._authorise(handler)
         if status:
             return self._send(handler, status, {"error": "refused"})
@@ -172,7 +190,12 @@ class PageHost:
         if message is None:
             return self._send(handler, 400, {"error": "body"})
         if path == POLL_PATH:
-            return self._send(handler, 200, {"messages": self.channel.poll(sid)})
+            if not self.polls.acquire(blocking=False):
+                return self._send(handler, 503, {"error": "busy"})
+            try:
+                return self._send(handler, 200, {"messages": self.channel.poll(sid)})
+            finally:
+                self.polls.release()
         try:
             self.on_message(self.channel.incoming(sid, message))
         except Exception as e:   # the plugin's handler answers errors itself; this is a bug there
@@ -208,7 +231,7 @@ class PageHost:
             return None
 
     @staticmethod
-    def _send(handler, status, body, ctype="application/json"):
+    def _send(handler, status, body, ctype="application/json", csp=None):
         if not isinstance(body, bytes):
             body = json.dumps(body).encode()
         handler.send_response(status)
@@ -220,8 +243,8 @@ class PageHost:
         handler.send_header("X-Frame-Options", "DENY")
         handler.send_header("Referrer-Policy", "same-origin")
         handler.send_header("Cross-Origin-Resource-Policy", "same-origin")
-        if ctype.startswith("text/html"):
-            handler.send_header("Content-Security-Policy", CSP)
+        if csp:
+            handler.send_header("Content-Security-Policy", csp)
         handler.send_header("Connection", "close")
         handler.end_headers()
         if status != 204:

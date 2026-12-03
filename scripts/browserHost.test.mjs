@@ -89,3 +89,23 @@ test('offline: the poll retries and connects again', async () => {
   assert.equal(mod.browserHostState(), 'connected');
   assert.deepEqual(got, [{ type: 'reply', id: 9, error: 'offline' }, { type: 'status' }]);
 });
+
+test('locked (429) or busy (503): the poll waits and tries again', async () => {
+  let n = 0;
+  const { mod, win } = await setup({
+    answer: async path => {
+      if (path !== '/orca/poll') return { status: 429, ok: false };
+      n++;
+      if (n === 1) return { status: 429, ok: false };
+      if (n === 2) return { status: 503, ok: false };
+      if (n === 3) return ok([{ type: 'status' }]);
+      return new Promise(() => {});
+    },
+  });
+  const got = [];
+  mod.installBrowserHost({}, win);
+  win.orca.onMessage(m => got.push(m));
+  for (let i = 0; i < 30 && mod.browserHostState() !== 'connected'; i++) await new Promise(r => setTimeout(r, 5));
+  assert.equal(mod.browserHostState(), 'connected');
+  assert.deepEqual(got, [{ type: 'status' }]);
+});

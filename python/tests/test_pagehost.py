@@ -4,6 +4,7 @@ import http.client
 import http.server
 import json
 import os
+import re
 import socketserver
 import sys
 import threading
@@ -67,7 +68,7 @@ class Channel(unittest.TestCase):
         ch = pagehost.Channel(clock=lambda: now[0])
         ch.poll(SID, 0)
         for i in range(pagehost.QUEUE_MAX + 10):
-            ch.push({"type": "frame", "n": i})
+            ch.push({"type": "status", "n": i})
         got = ch.poll(SID, 0)
         self.assertEqual((len(got), got[0]["n"]), (pagehost.QUEUE_MAX, 10))
         self.assertTrue(ch.active())
@@ -75,6 +76,14 @@ class Channel(unittest.TestCase):
         self.assertFalse(ch.active())
         ch.push({"type": "status"})
         self.assertEqual(ch.poll("e" * 32, 0), [])   # the idle page went, and nothing was queued for it
+
+    def test_only_the_latest_camera_picture_waits(self):
+        ch = pagehost.Channel()
+        ch.poll(SID, 0)
+        for i in range(3):
+            ch.push({"type": "frame", "n": i})
+            ch.push({"type": "video", "n": i})
+        self.assertEqual([m["type"] + str(m["n"]) for m in ch.poll(SID, 0)], ["video0", "video1", "frame2", "video2"])
 
     def test_close_wakes_a_poll(self):
         ch = pagehost.Channel()
@@ -87,7 +96,7 @@ class Channel(unittest.TestCase):
 class Http(unittest.TestCase):
     def setUp(self):
         self.messages, self.limiter = [], Limiter()
-        self.host = pagehost.PageHost(lambda: "<!doctype html><p>page</p>", self.on_message, lambda: KEY, self.limiter,
+        self.host = pagehost.PageHost(lambda: '<!doctype html><script type="application/json" id="b">{}</script><p>page</p><script type="module">1</script>', self.on_message, lambda: KEY, self.limiter,
                                       log=lambda m: None)
         host = self.host
 
@@ -132,10 +141,15 @@ class Http(unittest.TestCase):
 
     def test_page_with_a_strict_csp_and_no_key(self):
         status, data, resp = self.request("GET", "/", key=None, headers={"Sec-Fetch-Site": "none"})
-        self.assertEqual((status, data), (200, b"<!doctype html><p>page</p>"))
-        self.assertEqual(resp.getheader("Content-Security-Policy"), pagehost.CSP)
-        self.assertIn("frame-ancestors 'none'", pagehost.CSP)
-        self.assertIn("connect-src 'self'", pagehost.CSP)
+        self.assertEqual(status, 200)
+        csp = resp.getheader("Content-Security-Policy")
+        nonce = re.search(r"script-src 'nonce-([\w-]+)';", csp).group(1)
+        self.assertEqual(data.decode().count('<script nonce="%s" ' % nonce), 2)   # every script of the page, no other
+        self.assertEqual(csp, pagehost.CSP % nonce)
+        for part in ("default-src 'none'", "frame-ancestors 'none'", "connect-src 'self'", "base-uri 'none'"):
+            self.assertIn(part, csp)
+        self.assertNotIn("unsafe-inline' ; script", csp)
+        self.assertNotIn(nonce, self.request("GET", "/", key=None)[2].getheader("Content-Security-Policy"))   # a new one each time
         self.assertEqual(resp.getheader("X-Frame-Options"), "DENY")
         self.assertEqual(resp.getheader("Cache-Control"), "no-store")
 
@@ -156,6 +170,7 @@ class Http(unittest.TestCase):
                  {"headers": {"Origin": "null"}}, {"headers": {"Origin": "http://127.0.0.1:1"}},
                  {"headers": {"Referer": "https://evil.example/x"}}, {"headers": {"Referer": "http://127.0.0.1:%d.evil.example/" % self.port}},
                  {"headers": {"Sec-Fetch-Site": "cross-site"}}, {"headers": {"Sec-Fetch-Site": "same-site"}}]
+        self.assertEqual(self.request("POST", "/orca/message", {"type": "x"}, headers={"Sec-Fetch-Site": "none"})[0], 403)   # not a fetch()
         for case in cases:
             for method, path in (("GET", "/"), ("POST", "/orca/message")):
                 status, data, _ = self.request(method, path, {"type": "hello", "id": 1}, **case)
@@ -182,6 +197,19 @@ class Http(unittest.TestCase):
         self.assertEqual(conn.getresponse().status, 400)
         conn.close()
         self.assertEqual(self.messages, [])
+
+    def test_two_polls_at_most(self):
+        done = []
+        threads = [threading.Thread(target=lambda sid=sid: done.append(self.request("POST", "/orca/poll", {}, headers={"X-Orca-Session": sid})[0]),
+                                    daemon=True) for sid in ("a" * 32, "b" * 32)]
+        for t in threads:
+            t.start()
+        time.sleep(0.3)
+        self.assertEqual(self.request("POST", "/orca/poll", {})[0], 503)
+        self.host.channel.push({"type": "status"})
+        for t in threads:
+            t.join(10)
+        self.assertEqual(done, [200, 200])
 
     def test_handles_only_its_paths(self):
         self.assertTrue(pagehost.PageHost.handles("GET", "/?x=1"))
