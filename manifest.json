@@ -93,7 +93,7 @@
     "package-lock.json": "af291e4b2bce6c4d1cc2b129e8a4a551038d701cd2c517ba3e4b8541317a9f6c",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
-    "README.md": "cb77725143a5ce240eb7f651f781680deb386c2db5a588ca5d5cd2d1b8c81af2",
+    "README.md": "c32b8603551155864948cd46154ffa4d06bb248781c8b2f52b78edd0f69276a2",
     "DESIGN.md": "5c5eed6afc7df85d6261bb848b87358bdd4d4e07c26c48eafb07ea2c4bda4314",
     "MIGRATION-5.0.md": "a58ec6eb7f9bc0faaac5003633691fce399a4ff543c479b7758463dfa8541e0d",
     "licenses/PrimeVue.txt": "0aa69c559104023e51ce6244bb9f4f605b6dad819af8fb1b317d8d853db98761",
