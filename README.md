@@ -1,4 +1,4 @@
-# Orca UI foundation 5.18.1 — Vue and PrimeVue
+# Orca UI foundation 5.18.2 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.18.1" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.18.2" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.18.2 updates dependencies: Vue 3.5.47, @babel/parser 8.1.5 and lucide-static 1.87.0. The regenerated `src/icons.ts` writes arc flags with spaces (`a2 2 0 0 1` for `a2 2 0 012`) in `folderMove` and `link`; the icons draw the same. Plugins bump the tag; nothing else changes.
 
 Version 5.18.1 fixes `testing/chrome.mjs` on Windows: it stopped Chrome by signalling its process group, which Windows does not have, so `close()` never returned and Node exited with code 13 after the last test. It now uses `taskkill /T` there. Plugins on 5.18.0 bump the tag; nothing else changes.
 
