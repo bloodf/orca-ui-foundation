@@ -1,4 +1,4 @@
-# Orca UI foundation 5.18.3 — Vue and PrimeVue
+# Orca UI foundation 5.19.0 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.18.3" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.19.0" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,31 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.19.0 lets a plugin page run in OrcaSlicer's Device tab. With printer agents off, that tab shows the printer preset's host URL in a web view (`MainFrame::load_printer_url` in OrcaSlicer 2.5.3). A plugin whose local print host bridge answers on that URL can serve its own page there. Two new pieces do this, and nothing else changes:
+
+- `src/browserHost.ts` is `installBrowserHost(options)`. Call it first in the page's `main.ts`. Inside a plugin tab, `window.orca` already exists and the call does nothing. When the page was loaded over http without `window.orca`, it stands in for it:
+  - each `postMessage` is a `POST /orca/message`, sent in order;
+  - the plugin's messages arrive through a long `POST /orca/poll`;
+  - every request carries a random session id in `X-Orca-Session`.
+
+  OrcaSlicer's Device tab adds the preset's API key (`printhost_apikey`) as `X-API-Key` to every `fetch()` of the page (`PrinterWebView::SendAPIKey`), so the page never holds the key.
+
+  Other exports:
+  - `inBrowserHost()`: hide or explain what a browser can't do, such as host calls that only work in the plugin's tab.
+  - `browserHostState()` and `onBrowserHostState(fn)`: `connecting`, `connected`, `refused` or `offline`.
+
+  A 401 or 403 means `refused` (no key, or a wrong one): polling stops then, so it never counts wrong keys towards the plugin's lockout. A 429 (the plugin's one-minute lockout) or a 503 is tried again later. A message that could not be sent still gets a reply with `options.offlineText()` as its error, so a request never waits forever. Tests: `scripts/browserHost.test.mjs`.
+- `python/pagehost.py` is `PageHost(page, on_message, key, limiter, log)`. Call it from the plugin's own threaded `http.server`: `if PageHost.handles(method, path): host.handle(handler, port)`.
+  - `GET /` serves `page()` with a fresh nonce on each of its `<script>` tags, and a CSP header that allows exactly those scripts (`CSP % nonce`: `script-src 'nonce-…'`, `connect-src 'self'`, `frame-ancestors 'none'`), plus `X-Frame-Options: DENY` and `no-store`.
+  - `POST /orca/message` calls `on_message(message)` on the request's thread. The page's message ids are rewritten so that a reply published through `host.channel.push(message)` reaches only the page that asked. `push` returns True for such a reply; anything else goes to every page and returns False, so the plugin also hands it to its own tab.
+  - What is refused:
+    - a `Host` other than `127.0.0.1:<port>` or `localhost:<port>` (DNS rebinding);
+    - an `Origin` or `Referer` that is not one of those two, or a `Sec-Fetch-Site` other than `same-origin` (`none` too for `GET /`, a navigation);
+    - a channel request without the key (401, not counted, because OrcaSlicer's first load comes before its key) or with a wrong one (403, counted with `limiter.wrong_key()`); while `limiter.locked()`, everything gets 429;
+    - a body that is not `application/json`, or over `BODY_MAX`.
+  - At most `POLLS_MAX` (2) polls wait at once: a page and the page it replaced. A third gets a 503, and the page tries again later. A camera picture (`type: "frame"`) replaces the one a page has not taken yet, so a slow page gets the latest picture, not a backlog.
+  - Standard library only. The plugin's build copies it next to `filmatch.py` and `projectsync.py`. Tests: `python/tests/test_pagehost.py`.
 
 Version 5.18.3 rewords the colour note of `python/projectsync.py` in all seven languages. "Set the colours by hand: this OrcaSlicer doesn't let plugins change them." read as an error to users after a sync that worked; it now says "Only the colours are left to you: click each filament's colour to match, as this OrcaSlicer doesn't let plugins set colours." The code and the severity (`warn`, shown as info) are unchanged. Plugins bump the tag and rebuild, which copies the new `projectsync.py`.
 
