@@ -88,7 +88,7 @@
     "python/projectsync.py": "de33d11a04f12b5d5ae237875e0ef072e4e7439d1aca201943289187e06d6eb5",
     "testing/chrome.mjs": "d9073059dd9f1aad00f325db679a5d7d22602381de39cd3c1c3fce93675201ff",
     "package.json": "1dfdf93f50a4b84f23cf0a7279e16b5cb2a7fdf09647a9f257be3d4a31448a13",
-    "package-lock.json": "c9c6901b1d1c7e02565f7bf4c376f8eb7cb7381b229c0acf1bf717567da3f656",
+    "package-lock.json": "6ed9af6796173c024e0046232b74c4d27bfa029d4b906d7adf4348d7de561025",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
     "README.md": "efe54c33d26cdd3635dfea4aa7b60228fd55891bca576b0cbb2fa89a4cf728d4",
