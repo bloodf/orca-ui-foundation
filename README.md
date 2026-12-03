@@ -44,15 +44,16 @@ Version 5.19.0 lets a plugin page run in OrcaSlicer's Device tab. With printer a
   - `inBrowserHost()`: hide or explain what a browser can't do, such as host calls that only work in the plugin's tab.
   - `browserHostState()` and `onBrowserHostState(fn)`: `connecting`, `connected`, `refused` or `offline`.
 
-  A 401, 403 or 429 means `refused` (no key, or a wrong one): polling stops then, so it never counts wrong keys towards the plugin's lockout. A message that could not be sent still gets a reply with `options.offlineText()` as its error, so a request never waits forever. Tests: `scripts/browserHost.test.mjs`.
+  A 401 or 403 means `refused` (no key, or a wrong one): polling stops then, so it never counts wrong keys towards the plugin's lockout. A 429 (the plugin's one-minute lockout) or a 503 is tried again later. A message that could not be sent still gets a reply with `options.offlineText()` as its error, so a request never waits forever. Tests: `scripts/browserHost.test.mjs`.
 - `python/pagehost.py` is `PageHost(page, on_message, key, limiter, log)`. Call it from the plugin's own threaded `http.server`: `if PageHost.handles(method, path): host.handle(handler, port)`.
-  - `GET /` serves `page()` with a strict CSP header (`CSP`: `connect-src 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY` and `no-store`.
+  - `GET /` serves `page()` with a fresh nonce on each of its `<script>` tags, and a CSP header that allows exactly those scripts (`CSP % nonce`: `script-src 'nonce-…'`, `connect-src 'self'`, `frame-ancestors 'none'`), plus `X-Frame-Options: DENY` and `no-store`.
   - `POST /orca/message` calls `on_message(message)` on the request's thread. The page's message ids are rewritten so that a reply published through `host.channel.push(message)` reaches only the page that asked. `push` returns True for such a reply; anything else goes to every page and returns False, so the plugin also hands it to its own tab.
   - What is refused:
     - a `Host` other than `127.0.0.1:<port>` or `localhost:<port>` (DNS rebinding);
-    - an `Origin` or `Referer` that is not one of those two, or a `Sec-Fetch-Site` other than `none` or `same-origin`;
+    - an `Origin` or `Referer` that is not one of those two, or a `Sec-Fetch-Site` other than `same-origin` (`none` too for `GET /`, a navigation);
     - a channel request without the key (401, not counted, because OrcaSlicer's first load comes before its key) or with a wrong one (403, counted with `limiter.wrong_key()`); while `limiter.locked()`, everything gets 429;
     - a body that is not `application/json`, or over `BODY_MAX`.
+  - At most `POLLS_MAX` (2) polls wait at once: a page and the page it replaced. A third gets a 503, and the page tries again later. A camera picture (`type: "frame"`) replaces the one a page has not taken yet, so a slow page gets the latest picture, not a backlog.
   - Standard library only. The plugin's build copies it next to `filmatch.py` and `projectsync.py`. Tests: `python/tests/test_pagehost.py`.
 
 Version 5.18.3 rewords the colour note of `python/projectsync.py` in all seven languages. "Set the colours by hand: this OrcaSlicer doesn't let plugins change them." read as an error to users after a sync that worked; it now says "Only the colours are left to you: click each filament's colour to match, as this OrcaSlicer doesn't let plugins set colours." The code and the severity (`warn`, shown as info) are unchanged. Plugins bump the tag and rebuild, which copies the new `projectsync.py`.
