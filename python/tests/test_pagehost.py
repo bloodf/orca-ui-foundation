@@ -1,0 +1,194 @@
+"""python3 -m unittest discover -s python/tests (part of npm run check). A real threaded http.server on 127.0.0.1."""
+
+import http.client
+import http.server
+import json
+import os
+import socketserver
+import sys
+import threading
+import time
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+import pagehost  # noqa: E402
+
+KEY = "k" * 32
+SID = "0123456789abcdef0123456789abcdef"
+
+
+class Limiter:
+    def __init__(self):
+        self.wrong, self.lock = 0, False
+
+    def wrong_key(self):
+        self.wrong += 1
+
+    def locked(self):
+        return self.lock
+
+
+class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+
+
+class Channel(unittest.TestCase):
+    def test_replies_reach_only_the_page_that_asked(self):
+        ch = pagehost.Channel()
+        other = "f" * 32
+        ch.poll(other, 0)
+        msg = ch.incoming(SID, {"type": "cmd", "id": 7})
+        self.assertTrue(msg["id"].startswith(pagehost.REPLY_PREFIX))
+        self.assertTrue(ch.push({"type": "reply", "id": msg["id"], "result": 1}))
+        self.assertFalse(ch.push({"type": "reply", "id": 7, "result": "the plugin tab's"}))
+        self.assertFalse(ch.push({"type": "status", "data": {}}))
+        self.assertEqual(ch.poll(SID, 0), [{"type": "reply", "id": 7, "result": 1}, {"type": "status", "data": {}}])
+        self.assertEqual(ch.poll(other, 0), [{"type": "status", "data": {}}])
+
+    def test_a_message_without_id_is_unchanged_and_string_ids_come_back(self):
+        ch = pagehost.Channel()
+        self.assertEqual(ch.incoming(SID, {"type": "lease"}), {"type": "lease"})
+        msg = ch.incoming(SID, {"type": "cmd", "id": "a:b"})
+        ch.push({"type": "reply", "id": msg["id"]})
+        self.assertEqual(ch.poll(SID, 0), [{"type": "reply", "id": "a:b"}])
+
+    def test_poll_waits_for_a_message(self):
+        ch = pagehost.Channel()
+        ch.poll(SID, 0)
+        threading.Timer(0.2, ch.push, args=({"type": "status"},)).start()
+        started = time.monotonic()
+        self.assertEqual(ch.poll(SID, 5), [{"type": "status"}])
+        self.assertLess(time.monotonic() - started, 2)
+
+    def test_idle_pages_are_forgotten_and_queues_are_bounded(self):
+        now = [0.0]
+        ch = pagehost.Channel(clock=lambda: now[0])
+        ch.poll(SID, 0)
+        for i in range(pagehost.QUEUE_MAX + 10):
+            ch.push({"type": "frame", "n": i})
+        got = ch.poll(SID, 0)
+        self.assertEqual((len(got), got[0]["n"]), (pagehost.QUEUE_MAX, 10))
+        self.assertTrue(ch.active())
+        now[0] += pagehost.SESSION_IDLE + 1
+        self.assertFalse(ch.active())
+        ch.push({"type": "status"})
+        self.assertEqual(ch.poll("e" * 32, 0), [])   # the idle page went, and nothing was queued for it
+
+    def test_close_wakes_a_poll(self):
+        ch = pagehost.Channel()
+        threading.Timer(0.2, ch.close).start()
+        started = time.monotonic()
+        self.assertEqual(ch.poll(SID, 10), [])
+        self.assertLess(time.monotonic() - started, 2)
+
+
+class Http(unittest.TestCase):
+    def setUp(self):
+        self.messages, self.limiter = [], Limiter()
+        self.host = pagehost.PageHost(lambda: "<!doctype html><p>page</p>", self.on_message, lambda: KEY, self.limiter,
+                                      log=lambda m: None)
+        host = self.host
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                self._go()
+
+            def do_POST(self):
+                self._go()
+
+            def _go(self):
+                if host.handles(self.command, self.path):
+                    host.handle(self, self.server.server_address[1])
+                else:
+                    self.send_error(404)
+        self.server = Server(("127.0.0.1", 0), Handler)
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.addCleanup(self.host.channel.close)
+
+    def on_message(self, message):
+        self.messages.append(message)
+        if message.get("type") == "hello":
+            self.host.channel.push({"type": "reply", "id": message["id"], "result": "hi"})
+
+    def request(self, method, path, body=None, key=KEY, headers=None, host=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        h = {"Host": host or "127.0.0.1:%d" % self.port, "X-Orca-Session": SID, "Content-Type": "application/json"}
+        if key is not None:
+            h["X-Api-Key"] = key
+        h.update(headers or {})
+        conn.request(method, path, body=None if body is None else json.dumps(body), headers=h)
+        resp = conn.getresponse()
+        data = resp.read()
+        conn.close()
+        return resp.status, data, resp
+
+    def test_page_with_a_strict_csp_and_no_key(self):
+        status, data, resp = self.request("GET", "/", key=None, headers={"Sec-Fetch-Site": "none"})
+        self.assertEqual((status, data), (200, b"<!doctype html><p>page</p>"))
+        self.assertEqual(resp.getheader("Content-Security-Policy"), pagehost.CSP)
+        self.assertIn("frame-ancestors 'none'", pagehost.CSP)
+        self.assertIn("connect-src 'self'", pagehost.CSP)
+        self.assertEqual(resp.getheader("X-Frame-Options"), "DENY")
+        self.assertEqual(resp.getheader("Cache-Control"), "no-store")
+
+    def test_message_and_its_reply(self):
+        origin = {"Origin": "http://127.0.0.1:%d" % self.port, "Sec-Fetch-Site": "same-origin",
+                  "Referer": "http://127.0.0.1:%d/" % self.port}
+        self.assertEqual(self.request("POST", "/orca/message", {"type": "hello", "id": 1}, headers=origin)[0], 204)
+        status, data, _ = self.request("POST", "/orca/poll", {}, headers=origin)
+        self.assertEqual((status, json.loads(data)), (200, {"messages": [{"type": "reply", "id": 1, "result": "hi"}]}))
+
+    def test_localhost_is_the_same_page(self):
+        host = "localhost:%d" % self.port
+        status, _, _ = self.request("POST", "/orca/message", {"type": "lease"}, host=host, headers={"Origin": "http://" + host})
+        self.assertEqual(status, 204)
+
+    def test_foreign_host_origin_referer_and_site_refused(self):
+        cases = [{"host": "evil.example:%d" % self.port}, {"headers": {"Origin": "https://evil.example"}},
+                 {"headers": {"Origin": "null"}}, {"headers": {"Origin": "http://127.0.0.1:1"}},
+                 {"headers": {"Referer": "https://evil.example/x"}}, {"headers": {"Referer": "http://127.0.0.1:%d.evil.example/" % self.port}},
+                 {"headers": {"Sec-Fetch-Site": "cross-site"}}, {"headers": {"Sec-Fetch-Site": "same-site"}}]
+        for case in cases:
+            for method, path in (("GET", "/"), ("POST", "/orca/message")):
+                status, data, _ = self.request(method, path, {"type": "hello", "id": 1}, **case)
+                self.assertEqual(status, 403, (case, path))
+                self.assertNotIn(b"page", data)
+        self.assertEqual(self.messages, [])
+        self.assertEqual(self.limiter.wrong, 0)
+
+    def test_key_rules(self):
+        self.assertEqual(self.request("POST", "/orca/message", {"type": "hello"}, key=None)[0], 401)
+        self.assertEqual(self.limiter.wrong, 0)   # OrcaSlicer's first load, before it adds the key
+        self.assertEqual(self.request("POST", "/orca/poll", {}, key="wrong")[0], 403)
+        self.assertEqual(self.limiter.wrong, 1)
+        self.limiter.lock = True
+        self.assertEqual(self.request("POST", "/orca/message", {"type": "hello"})[0], 429)
+        self.assertEqual(self.messages, [])
+
+    def test_bad_session_and_bodies(self):
+        self.assertEqual(self.request("POST", "/orca/message", {"type": "x"}, headers={"X-Orca-Session": "../x"})[0], 400)
+        self.assertEqual(self.request("POST", "/orca/message", {"type": "x"}, headers={"Content-Type": "text/plain"})[0], 400)
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        conn.request("POST", "/orca/message", body=b"{not json", headers={
+            "Host": "127.0.0.1:%d" % self.port, "X-Api-Key": KEY, "X-Orca-Session": SID, "Content-Type": "application/json"})
+        self.assertEqual(conn.getresponse().status, 400)
+        conn.close()
+        self.assertEqual(self.messages, [])
+
+    def test_handles_only_its_paths(self):
+        self.assertTrue(pagehost.PageHost.handles("GET", "/?x=1"))
+        self.assertFalse(pagehost.PageHost.handles("POST", "/"))
+        self.assertFalse(pagehost.PageHost.handles("GET", "/orca/poll"))
+        self.assertFalse(pagehost.PageHost.handles("GET", "/api/version"))
+
+
+if __name__ == "__main__":
+    unittest.main()

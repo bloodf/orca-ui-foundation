@@ -1,0 +1,91 @@
+// Unit tests of installBrowserHost (src/browserHost.ts) against a scripted fetch: node --test scripts/*.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const flush = () => new Promise(r => setTimeout(r, 0));
+
+/** A fresh copy of the module (its state is per page), a window double and a scripted server. */
+async function setup({ protocol = 'http:', orca, answer } = {}) {
+  const mod = await import(`../src/browserHost.ts?${Math.random()}`);
+  const calls = [];
+  const polls = [];
+  const win = {
+    orca, location: { protocol },
+    crypto: { getRandomValues: a => a.fill(171) },
+    setTimeout: (fn) => { setTimeout(fn, 0); },
+    fetch: async (path, init) => {
+      calls.push({ path, init, body: JSON.parse(init.body) });
+      if (answer) return answer(path, init);
+      if (path === '/orca/poll') return new Promise(resolve => polls.push(resolve));
+      return { status: 204, ok: true };
+    },
+  };
+  return { mod, win, calls, polls };
+}
+const ok = messages => ({ status: 200, ok: true, json: async () => ({ messages }) });
+
+test('not installed inside OrcaSlicer\'s plugin tab, nor for a page that is not served over http', async () => {
+  const orca = { postMessage() {}, onMessage() {} };
+  const a = await setup({ orca });
+  assert.equal(a.mod.installBrowserHost({}, a.win), false);
+  assert.equal(a.win.orca, orca);
+  const b = await setup({ protocol: 'file:' });
+  assert.equal(b.mod.installBrowserHost({}, b.win), false);
+  assert.equal(b.mod.inBrowserHost(), false);
+});
+
+test('messages are posted in order with the session; the plugin\'s come from the poll', async () => {
+  const { mod, win, calls, polls } = await setup();
+  assert.equal(mod.installBrowserHost({}, win), true);
+  assert.equal(mod.inBrowserHost(), true);
+  const got = [];
+  win.orca.onMessage(m => got.push(m));
+  win.orca.postMessage({ type: 'hello', id: 1 });
+  win.orca.postMessage({ type: 'lease' });
+  await flush(); await flush();
+  const posted = calls.filter(c => c.path === '/orca/message');
+  assert.deepEqual(posted.map(c => c.body), [{ type: 'hello', id: 1 }, { type: 'lease' }]);
+  assert.equal(posted[0].init.method, 'POST');
+  assert.equal(posted[0].init.headers['X-Orca-Session'], 'ab'.repeat(16));
+  assert.equal(posted[0].init.headers['Content-Type'], 'application/json');
+  assert.equal(posted[0].init.headers['X-Api-Key'], undefined);   // OrcaSlicer's fetch wrapper adds it, never the page
+  polls.shift()(ok([{ type: 'reply', id: 1, result: 'hi' }, { type: 'status' }]));
+  await flush(); await flush();
+  assert.deepEqual(got, [{ type: 'reply', id: 1, result: 'hi' }, { type: 'status' }]);
+  assert.equal(mod.browserHostState(), 'connected');
+  assert.equal(polls.length, 1);   // polls again at once
+});
+
+test('refused: the poll stops (no wrong-key lockout) and waiting requests get a reply', async () => {
+  const { mod, win, calls } = await setup({ answer: () => ({ status: 401, ok: false }) });
+  const states = [];
+  mod.onBrowserHostState(s => states.push(s));
+  mod.installBrowserHost({ offlineText: () => 'not answering' }, win);
+  const got = [];
+  win.orca.onMessage(m => got.push(m));
+  win.orca.postMessage({ type: 'cmd', id: 3 });
+  for (let i = 0; i < 5; i++) await flush();
+  assert.deepEqual(states, ['refused']);
+  assert.deepEqual(got, [{ type: 'reply', id: 3, error: 'not answering' }]);
+  assert.equal(calls.filter(c => c.path === '/orca/poll').length, 1);
+});
+
+test('offline: the poll retries and connects again', async () => {
+  let n = 0;
+  const { mod, win } = await setup({
+    answer: async path => {
+      if (path !== '/orca/poll') throw new Error('down');
+      n++;
+      if (n < 3) throw new Error('down');
+      if (n === 3) return ok([{ type: 'status' }]);
+      return new Promise(() => {});
+    },
+  });
+  const got = [];
+  mod.installBrowserHost({}, win);
+  win.orca.onMessage(m => got.push(m));
+  win.orca.postMessage({ type: 'cmd', id: 9 });
+  for (let i = 0; i < 30 && mod.browserHostState() !== 'connected'; i++) await new Promise(r => setTimeout(r, 5));
+  assert.equal(mod.browserHostState(), 'connected');
+  assert.deepEqual(got, [{ type: 'reply', id: 9, error: 'offline' }, { type: 'status' }]);
+});
