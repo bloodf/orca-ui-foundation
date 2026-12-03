@@ -1,12 +1,12 @@
 {
-  "version": "5.17.2",
+  "version": "5.18.0",
   "dependencies": {
     "@primeuix/themes": "^3.1.1",
     "primevue": "^5.0.5",
     "vue": "^3.5.46"
   },
   "files": {
-    "src/index.ts": "e7f0485371eca720c6e3be9761791f42b0efc3dd96022cecc3649687f70e0cfc",
+    "src/index.ts": "b299408e83e31b7265539363b754cbaeca7dd4f14ff830d8c4046148eacd4e17",
     "src/license.ts": "f2c83aeec15ac664d478bf5258bc1864ccf2dfe6d2bd4ab826596b118b630f89",
     "src/theme.ts": "285d0b66e3b238cc25f24b76208ec2ee15bf6968f3bb2910a9f220371f1c4829",
     "src/palette.json": "3cd24ad437b8937db36b0201674e3c54f7b30d0dd751ba587b69918fb20b522c",
@@ -86,11 +86,12 @@
     "src/assets/spool/n8-corpo.webp": "b0653853a32d321e34611171d81e1cc9f437efb542f06c2da7361d8dc7f88eaf",
     "python/filmatch.py": "66e4dc77dd4a8c64bdcf459bd93b2ccf8e4bd1086fea8c2ba3db638325981a8f",
     "python/projectsync.py": "3804c6f5a1c48914cd82f1dcc82489443e959583d11acf68743f8e96d11e9255",
-    "package.json": "99a1421ef5e3141b97a05c7d23a52262cf5e409473cc830aa9ef89fc6dcc6b18",
-    "package-lock.json": "1b3f8a350cdb309a29f974ca375ecf670c5222a4b877ca07863ff2189183f92e",
+    "testing/chrome.mjs": "96a46b0ff5bc104426cb4c215e1e81cba0af8efdd6bf499dcc0403f8e16f4caf",
+    "package.json": "033e9cb29b82347ba062d6848d7fa7372fe811c80f10db8f63c3ddd8a954b5e5",
+    "package-lock.json": "9547ad2a5f936b91a48655f33a555db34c784d46b1f78ec2d97b619a5cc7fe58",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
-    "README.md": "845f7baffab2432bf01fa668a04d3af2e333b7817a96b6f23cb879e4f1c2b394",
+    "README.md": "182c01c59801e7b3d03076c29f7905ebe5d3f0d36e9b7a10656fb5a91aca3344",
     "DESIGN.md": "5c5eed6afc7df85d6261bb848b87358bdd4d4e07c26c48eafb07ea2c4bda4314",
     "MIGRATION-5.0.md": "a58ec6eb7f9bc0faaac5003633691fce399a4ff543c479b7758463dfa8541e0d",
     "licenses/PrimeVue.txt": "0aa69c559104023e51ce6244bb9f4f605b6dad819af8fb1b317d8d853db98761",
