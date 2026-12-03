@@ -14,6 +14,7 @@ What the host offers decides what is synced (feature-detected on every call):
 A slot that fails never stops the others. Problems are [code, value] pairs; `text` words them in the page's language.
 """
 
+import re
 import filmatch
 
 # --- Planning (pure) -----------------------------------------------------------------------------
@@ -147,53 +148,53 @@ LANGUAGES = {"en": "en", "pt": "pt-BR", "es": "es", "de": "de", "zh": "zh-CN", "
 
 TEXT = {
     "en": {
-        "done": "Project filaments set: {list}.",
+        "done": "Project filaments set from the printer.",
         "same": "Project filaments already match the printer.",
         "add_slots": "Add {value} filament slot(s) with + above the filament list, then sync again.",
-        "colour_by_hand": "This OrcaSlicer doesn't let plugins set filament colours; set them by hand.",
-        "slot_failed": "Filament {value} wasn't changed.",
+        "colour_by_hand": "Set the colours by hand: this OrcaSlicer doesn't let plugins change them.",
+        "slot_failed": "Not changed: filament {value}.",
     },
     "pt-BR": {
-        "done": "Filamentos do projeto definidos: {list}.",
+        "done": "Filamentos do projeto definidos pela impressora.",
         "same": "Os filamentos do projeto já correspondem à impressora.",
         "add_slots": "Adicione {value} slot(s) de filamento com + acima da lista de filamentos e sincronize de novo.",
-        "colour_by_hand": "Este OrcaSlicer não deixa plugins definirem cores de filamento; defina-as à mão.",
-        "slot_failed": "O filamento {value} não foi alterado.",
+        "colour_by_hand": "Defina as cores à mão: este OrcaSlicer não deixa plugins mudá-las.",
+        "slot_failed": "Não alterado: filamento {value}.",
     },
     "es": {
-        "done": "Filamentos del proyecto definidos: {list}.",
+        "done": "Filamentos del proyecto definidos desde la impresora.",
         "same": "Los filamentos del proyecto ya coinciden con la impresora.",
         "add_slots": "Añade {value} ranura(s) de filamento con + sobre la lista de filamentos y sincroniza de nuevo.",
-        "colour_by_hand": "Este OrcaSlicer no deja que los plugins cambien los colores de filamento; cámbialos a mano.",
-        "slot_failed": "El filamento {value} no se cambió.",
+        "colour_by_hand": "Cambia los colores a mano: este OrcaSlicer no deja que los plugins los cambien.",
+        "slot_failed": "Sin cambiar: filamento {value}.",
     },
     "de": {
-        "done": "Projektfilamente gesetzt: {list}.",
+        "done": "Projektfilamente vom Drucker übernommen.",
         "same": "Die Projektfilamente passen schon zum Drucker.",
         "add_slots": "Füge mit + über der Filamentliste {value} Filamentplatz/-plätze hinzu und synchronisiere erneut.",
-        "colour_by_hand": "Dieses OrcaSlicer lässt Plugins keine Filamentfarben setzen; setze sie von Hand.",
-        "slot_failed": "Filament {value} wurde nicht geändert.",
+        "colour_by_hand": "Setze die Farben von Hand: Dieses OrcaSlicer lässt Plugins sie nicht ändern.",
+        "slot_failed": "Nicht geändert: Filament {value}.",
     },
     "zh-CN": {
-        "done": "已设置项目耗材：{list}。",
+        "done": "已按打印机设置项目耗材。",
         "same": "项目耗材已与打印机一致。",
         "add_slots": "请用耗材列表上方的 + 添加 {value} 个耗材槽，然后再次同步。",
-        "colour_by_hand": "此版本的 OrcaSlicer 不允许插件设置耗材颜色，请手动设置。",
-        "slot_failed": "耗材 {value} 未更改。",
+        "colour_by_hand": "请手动设置颜色：此版本的 OrcaSlicer 不允许插件更改颜色。",
+        "slot_failed": "未更改的耗材：{value}。",
     },
     "pl": {
-        "done": "Ustawiono filamenty projektu: {list}.",
+        "done": "Ustawiono filamenty projektu według drukarki.",
         "same": "Filamenty projektu już pasują do drukarki.",
         "add_slots": "Dodaj {value} miejsc(a) na filament przyciskiem + nad listą filamentów i zsynchronizuj ponownie.",
-        "colour_by_hand": "Ten OrcaSlicer nie pozwala wtyczkom ustawiać kolorów filamentu; ustaw je ręcznie.",
-        "slot_failed": "Filament {value} nie został zmieniony.",
+        "colour_by_hand": "Ustaw kolory ręcznie: ten OrcaSlicer nie pozwala wtyczkom ich zmieniać.",
+        "slot_failed": "Nie zmieniono: filament {value}.",
     },
     "cs": {
-        "done": "Filamenty projektu nastaveny: {list}.",
+        "done": "Filamenty projektu nastaveny podle tiskárny.",
         "same": "Filamenty projektu už odpovídají tiskárně.",
         "add_slots": "Přidejte {value} pozic(e) filamentu tlačítkem + nad seznamem filamentů a synchronizujte znovu.",
-        "colour_by_hand": "Tento OrcaSlicer nedovoluje pluginům nastavit barvy filamentu; nastavte je ručně.",
-        "slot_failed": "Filament {value} nebyl změněn.",
+        "colour_by_hand": "Nastavte barvy ručně: tento OrcaSlicer nedovoluje pluginům je měnit.",
+        "slot_failed": "Nezměněno: filament {value}.",
     },
 }
 
@@ -209,12 +210,35 @@ def problem_text(problem, lang="en"):
     return TEXT[language(lang)][code].format(value=value)
 
 
-def text(done, problems, lang="en"):
-    """One line for a notification or the tab: what was set, then each problem once."""
+_INTERNAL = re.compile(r"^(?:_local/[^/]+/|Spooler/)+", re.I)
+
+
+def preset_label(name, keep_printer=False):
+    """A preset's name as people know it, without where a plugin keeps it ("Spooler/", "_local/spooler/") or the printer
+    it is made for (" @Snapmaker U1"); the Python twin of the foundation's presetDisplayName."""
+    full = str(name or "").strip()
+    own = _INTERNAL.sub("", full).strip()
+    short = own if keep_printer else re.sub(r"\s+@[^@]*$", "", own).strip()
+    return short or own or full
+
+
+def summary(done, problems, lang="en"):
+    """What a sync did, for a notification or the tab: {"severity": "ok" | "warn" | "error", "text": one short line}.
+    "ok": done, nothing to add; "warn": done, with a note for the user (add slots, colours by hand); "error": a slot
+    failed. The line never lists the presets (the project shows them); slots that failed are named in one sentence.
+    Show "ok" and "warn" as success / info, never in an error's tone."""
     words = TEXT[language(lang)]
-    first = words["done"].format(list=", ".join("%d: %s" % (n, name) for n, name in done)) if done else words["same"]
-    seen = []
+    failed = [str(v) for c, v in problems if c == "slot_failed"]
+    notes = []
     for p in problems:
-        if p not in seen:
-            seen.append(p)
-    return " ".join([first] + [problem_text(p, lang) for p in seen])
+        if p[0] != "slot_failed" and p not in notes:
+            notes.append(p)
+    parts = [words["done"] if done else words["same"]] + [problem_text(p, lang) for p in notes]
+    if failed:
+        parts.append(words["slot_failed"].format(value=", ".join(dict.fromkeys(failed))))
+    return {"severity": "error" if failed else "warn" if notes else "ok", "text": " ".join(parts)}
+
+
+def text(done, problems, lang="en"):
+    """The line of summary(): kept for plugins written for 5.17.0."""
+    return summary(done, problems, lang)["text"]

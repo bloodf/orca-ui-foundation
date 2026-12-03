@@ -18,7 +18,7 @@ const props = defineProps<{ state: string }>();
 const offline = props.state === 'offline';
 const busy = 'kobra-busy';
 const slots = [{ n: 1, id: 42 }, { n: 2, id: 46 }, { n: 3, id: 26, loaded: true }, { n: 4, id: 21 }];
-const options = SPOOLS.map(s => ({ id: s.id, label: `#${s.id} ${s.vendor} ${s.name} · ${s.material}` }));
+const options = SPOOLS.map(s => ({ id: s.id, label: `${s.vendor} ${s.name} · ${s.material}` }));
 const fan = ref(79); const mode = ref('Standard'); const light = ref(false); const autoFeed = ref(true); const step = ref(10);
 const dryTemp = ref<number | null>(null); const dryTime = ref<number | null>(null);
 const assist = ref({ break: false, jam: false, feed: false });
@@ -71,7 +71,7 @@ const heat = { set: t('Set', 'Definir'), off: t('Off', 'Desligar'), target: t('T
               <OuiSlot v-for="s in slots" :key="s.n" :label="String(s.n)" :name="spool(s.id).vendor + ' ' + spool(s.id).name" :material="spool(s.id).material" :color="spool(s.id).colour"
                 :remaining="spool(s.id).remaining" :initial="spool(s.id).initial" :active="s.loaded" :empty-label="t('Empty', 'Vazio')">
                 <template v-if="s.loaded" #state><OuiStatus state="ok">{{ t('In the print head', 'No cabeçote') }}</OuiStatus></template>
-                <template #meta>{{ spool(s.id).material }} · #{{ s.id }}</template>
+                <template #meta>{{ spool(s.id).material }} · {{ spool(s.id).vendor }}</template>
                 <Select :model-value="s.id" :options="options" option-label="label" option-value="id" size="small" :aria-label="t('Spool in slot ', 'Bobina no slot ') + s.n" />
                 <template #actions>
                   <Button :label="t('Feed', 'Alimentar')" severity="secondary" size="small" disabled :aria-describedby="busy" />

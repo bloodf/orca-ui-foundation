@@ -29,7 +29,7 @@ export { default as OuiPageHeader } from './OuiPageHeader.vue';
 export { default as OuiPanel } from './OuiPanel.vue';
 export { default as OuiPrinterList } from './OuiPrinterList.vue';
 export { default as OuiPrinterSelect } from './OuiPrinterSelect.vue';
-export { OUI_PRINTER_LABELS, hasChoice, cleanName, type OuiPrinter, type OuiPrinterChoice, type OuiPrinterLabels } from './printers';
+export { OUI_PRINTER_LABELS, hasChoice, cleanName, printerProblem, type OuiPrinter, type OuiPrinterChoice, type OuiPrinterEdit, type OuiPrinterLabels, type OuiPrinterProblem } from './printers';
 export { default as OuiPresetMatch, type OuiPresetCandidate, type OuiPresetMatchLabels } from './OuiPresetMatch.vue';
 export { presetDisplayName } from './presetName';
 export { default as OuiReadout } from './OuiReadout.vue';

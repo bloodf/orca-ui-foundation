@@ -1,6 +1,6 @@
 {
   "name": "@orca-plugins/ui-foundation",
-  "version": "5.17.0",
+  "version": "5.18.1",
   "private": true,
   "type": "module",
   "description": "Shared Vue 3 and PrimeVue 5 visual foundation for Orca plugins",
@@ -10,6 +10,7 @@
   "types": "src/index.ts",
   "files": [
     "src",
+    "testing",
     "scripts/vue-tsc.mjs",
     "scripts/trim-prime-css.mjs",
     "python/filmatch.py",
@@ -39,7 +40,7 @@
     "typescript": "7.0.2",
     "vite": "8.4.1",
     "vite-plugin-singlefile": "2.3.4",
-    "vue": "3.5.46",
+    "vue": "3.5.47",
     "vue-tsc": "3.3.14"
   }
 }

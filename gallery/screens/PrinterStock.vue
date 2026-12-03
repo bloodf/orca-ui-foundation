@@ -62,7 +62,7 @@ const rows = computed(() => SPOOLS.filter(s => (!material.value || s.material ==
             <Column :header="t('Spool', 'Bobina')">
               <template #body="{ data }">
                 <div class="ps-spool"><OuiSpool :color="data.colour" :fraction="fraction(data)" :size="36" />
-                  <div class="ps-spool-id"><p class="oui-truncate" :title="data.name"><span class="oui-strong">{{ data.name }}</span> <span class="oui-muted oui-num">#{{ data.id }}</span></p>
+                  <div class="ps-spool-id"><p class="oui-truncate" :title="data.name"><span class="oui-strong">{{ data.name }}</span></p>
                     <p class="oui-meta oui-truncate"><span v-if="data.useFirst" class="oui-chip">{{ t('use first', 'usar primeiro') }}</span> {{ data.vendor }}</p></div></div>
               </template>
             </Column>
@@ -92,7 +92,9 @@ const rows = computed(() => SPOOLS.filter(s => (!material.value || s.material ==
 .ps-target:hover { background: var(--oui-raised); }
 .ps-target[aria-checked='true'] { background: var(--oui-primary-soft); box-shadow: inset 0 0 0 2px var(--oui-primary-mark); }
 .ps-target-id { display: grid; min-width: 0; }
-.ps-list { max-height: calc(100vh - 124px); max-height: calc(100dvh - 124px); min-height: 320px; }
+/* Beside the rail the list fits the window and scrolls under its header; stacked under it, it grows and the page scrolls
+   (a window-high list under the rail was a scroll in the scrolling page). */
+@container oui-page (min-width: 900px) { .ps-list { max-height: calc(100vh - 124px); max-height: calc(100dvh - 124px); min-height: 320px; } }
 .ps-list > .oui-panel-body { display: flex; flex-direction: column; min-height: 0; }
 .ps-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; border-top: 1px solid var(--oui-border); }
 .ps-same { flex-wrap: nowrap; white-space: nowrap; cursor: pointer; }

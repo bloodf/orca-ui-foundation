@@ -44,11 +44,12 @@ test('OuiPrinterSelect compiles, renders only with a choice and keys options by 
 
 test('OuiPrinterList compiles with the hooks the plugins\' page tests use', () => {
   const { script, code } = compile('OuiPrinterList.vue');
-  for (const hook of ['printers', 'printer-active', 'printer-use', 'printer-rename', 'printer-name', 'printer-remove',
-    'printer-add', 'printer-address', 'printer-add-btn'])
+  for (const hook of ['printers', 'printer-active', 'printer-use', 'printer-edit', 'printer-name', 'printer-remove',
+    'printer-add', 'printer-address', 'printer-add-btn', 'printer-edit-form', 'printer-edit-address', 'printer-edit-save', 'printer-edit-cancel'])
     assert.ok(code.includes(`"data-test": "${hook}"`), `data-test="${hook}"`);
-  for (const ev of ['use', 'rename', 'remove', 'add']) assert.match(script, new RegExp(`emit\\('${ev}'`), ev);
+  for (const ev of ['use', 'rename', 'edit', 'remove', 'add']) assert.match(script, new RegExp(`emit\\('${ev}'`), ev);
   assert.match(code, /renderSlot\(_ctx\.\$slots, "fields"/, 'the #fields slot keeps its literal name');
+  assert.match(code, /renderSlot\(_ctx\.\$slots, "after", \{\s*printer: p,\s*values:/, 'Edit passes the printer and its values to #after');
   assert.match(code, /renderSlot\(_ctx\.\$slots, "found"/, 'the #found slot keeps its literal name');
 });
 
@@ -63,4 +64,21 @@ test('OuiPrinterSelect never passes `loading` to PrimeVue Select (it swallows Ta
   const src = readFileSync(new URL('../src/components/OuiPrinterSelect.vue', import.meta.url), 'utf8');
   assert.doesNotMatch(src.split('<template>')[1], /:loading=/);
   assert.match(src, /aria-busy/);
+});
+
+test('Add and Edit refuse the same things: empty, another printer\'s name or address; Add may leave the name to the page', async () => {
+  const { printerProblem } = await import('../src/components/printers.ts');
+  const list = [{ id: 'a', name: 'Bench Kobra', address: '192.0.2.10' }, { id: 'b', name: 'Garage', address: 'http://192.0.2.11/' }];
+  assert.equal(printerProblem(list, { name: '', address: '192.0.2.12' }), undefined);
+  assert.equal(printerProblem(list, { name: 'x', address: '  ' }), 'addressEmpty');
+  assert.equal(printerProblem(list, { name: ' bench  kobra', address: '192.0.2.12' }), 'nameTaken');
+  assert.equal(printerProblem(list, { name: 'New', address: '192.0.2.11' }), 'addressTaken');
+  assert.equal(printerProblem(list, { id: 'a', name: '', address: '192.0.2.10' }), 'nameEmpty');
+  assert.equal(printerProblem(list, { id: 'a', name: 'Bench Kobra', address: '192.0.2.10' }), undefined, 'its own name and address');
+  assert.equal(printerProblem(list, { id: 'a', name: 'Garage', address: '192.0.2.10' }), 'nameTaken');
+  assert.equal(printerProblem(list, { id: 'a', name: 'Bench', address: 'HTTP://192.0.2.11' }), 'addressTaken');
+  // Two cloud printers read the same line: renaming either keeps its address and is allowed; taking the other's is not.
+  const cloud = [{ id: 'c1', name: 'Kobra 1', address: 'Anycubic Cloud' }, { id: 'c2', name: 'Kobra 2', address: 'Anycubic Cloud' }, { id: 'l', name: 'LAN', address: '192.0.2.10' }];
+  assert.equal(printerProblem(cloud, { id: 'c1', name: 'Kobra One', address: 'Anycubic Cloud' }), undefined);
+  assert.equal(printerProblem(cloud, { id: 'l', name: 'LAN', address: 'Anycubic Cloud' }), 'addressTaken');
 });

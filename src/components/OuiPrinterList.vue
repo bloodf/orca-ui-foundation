@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import OuiConfirm from './OuiConfirm.vue';
@@ -9,33 +9,71 @@ import OuiIcon from './OuiIcon.vue';
 import OuiStatus from './OuiStatus.vue';
 import { check, plus, rename as renameIcon, trash } from '../icons';
 import { ouiText } from './locale';
-import { cleanName, type OuiPrinter, type OuiPrinterLabels } from './printers';
+import { cleanName, printerProblem, type OuiPrinter, type OuiPrinterEdit, type OuiPrinterLabels } from './printers';
 
 /*
  * The body of a Settings > Printers page, inside an OuiFormSection: the saved printers (name, address, "In use" on the one
- * in use; Use, Rename in place (Enter or leaving the field saves, Escape cancels), Remove after a question), then the Add
- * form (name, the page's own #fields, address and Add, then the page's own #after such as an optional API key), then #found: a "Find printers" row of the
- * page's own, whose suggestions can use the list's classes (`oui-printers`, `oui-printer`, `oui-printer-id`). It saves
- * nothing: the page saves what the events ask for and passes the new list back. The typed name and address are cleared
- * once the list has grown (the add was saved).
+ * in use; Use, Edit, Remove after a question), then the Add form (name, the page's own #fields, address and Add, then the
+ * page's own #after such as an optional API key), then #found: a "Find printers" row of the page's own, whose suggestions
+ * can use the list's classes (`oui-printers`, `oui-printer`, `oui-printer-id`). It saves nothing: the page saves what the
+ * events ask for and passes the new list back. The typed name and address are cleared once the list has grown.
+ *
+ * 5.17.1: Edit (replacing Rename) opens the printer's own form in its row: name, #fields, address, #after, Save and
+ * Cancel. #fields and #after get `{ printer, values }`: `printer` is the one being edited (none in the Add form) and
+ * `values` the form's extra values (the printer's `extra` in Edit, empty in Add): bind the page's fields to `values`,
+ * and they come back in the `add` / `edit` payload. Both forms check the same things (an empty address, or name in Edit;
+ * another printer with the name or the address; then the page's `validate`) and say what is wrong under the field.
+ * `edit` sends `{ id, name, address, ...values }`; `rename` (id, name) still follows when the name changed, for pages
+ * written before 5.17.1. Enter saves, Escape cancels.
  */
 const props = defineProps<{ printers: OuiPrinter[]; /** The id of the printer in use. */ active?: string; labels?: Partial<OuiPrinterLabels>;
-  /** No more printers can be saved: the Add form is off. */ full?: boolean }>();
-const emit = defineEmits<{ use: [id: string]; rename: [id: string, name: string]; remove: [id: string];
-  add: [entry: { name: string; address: string }] }>();
+  /** No more printers can be saved: the Add form is off. */ full?: boolean;
+  /** The page's own check after the list's own (an address it can't use): the sentence to show, or nothing. */
+  validate?: (entry: { id?: string; name: string; address: string; [extra: string]: unknown }) => string | undefined | null }>();
+const emit = defineEmits<{ use: [id: string]; rename: [id: string, name: string]; edit: [entry: OuiPrinterEdit]; remove: [id: string];
+  add: [entry: { name: string; address: string; [extra: string]: unknown }] }>();
+defineSlots<{ fields?(p: { printer?: OuiPrinter; values: Record<string, unknown> }): unknown; after?(p: { printer?: OuiPrinter; values: Record<string, unknown> }): unknown;
+  found?(): unknown }>();
 const L = computed<OuiPrinterLabels>(() => ({ ...ouiText().printers, ...props.labels }));
 const uid = useId();
 
-const name = ref(''), address = ref('');
-watch(() => props.printers.length, (n, was) => { if (n > was) name.value = address.value = ''; });
-function add() { if (!props.full && address.value.trim()) emit('add', { name: cleanName(name.value), address: address.value.trim() }); }
+/** What is wrong with an entry, and under which field it is said (the page's own check goes under the address). */
+type Problem = { field: 'name' | 'address'; text: string } | undefined;
+function problem(entry: { id?: string; name: string; address: string; [extra: string]: unknown }): Problem {
+  const code = printerProblem(props.printers, entry);
+  if (code) return { field: code.startsWith('name') ? 'name' : 'address', text: L.value[code] };
+  const text = props.validate?.(entry);
+  return text ? { field: 'address', text } : undefined;
+}
 
-const renaming = ref(''), newName = ref('');
-function startRename(p: OuiPrinter) { renaming.value = p.id; newName.value = p.name; }
-function rename(p: OuiPrinter) {
-  const next = cleanName(newName.value);
-  if (renaming.value && next && next !== p.name) emit('rename', p.id, next);
-  renaming.value = '';
+const name = ref(''), address = ref(''), addValues = ref<Record<string, unknown>>({}), addError = ref<Problem>();
+watch(() => props.printers.length, (n, was) => { if (n > was) { name.value = address.value = ''; addValues.value = {}; addError.value = undefined; } });
+watch([name, address], () => { addError.value = undefined; });
+function add() {
+  if (props.full) return;
+  const entry = { ...addValues.value, name: cleanName(name.value), address: address.value.trim() };
+  addError.value = problem(entry);
+  if (!addError.value) emit('add', entry);
+}
+
+const editing = ref(''), draft = ref({ name: '', address: '' }), editValues = ref<Record<string, unknown>>({}), editError = ref<Problem>();
+const editingPrinter = computed(() => props.printers.find(p => p.id === editing.value));
+function startEdit(p: OuiPrinter) {
+  editing.value = p.id; draft.value = { name: p.name, address: p.address }; editValues.value = { ...p.extra }; editError.value = undefined;
+  nextTick(() => document.getElementById(uid + 'en')?.focus());
+}
+function cancelEdit() { const id = editing.value; editing.value = ''; nextTick(() => document.querySelector<HTMLElement>(`[data-printer="${CSS.escape(id)}"] [data-test="printer-edit"]`)?.focus()); }
+watch(draft, () => { editError.value = undefined; }, { deep: true });
+watch(() => props.printers.map(p => p.id).join(), () => { if (editing.value && !editingPrinter.value) editing.value = ''; });
+function save() {
+  const p = editingPrinter.value; if (!p) return;
+  const entry: OuiPrinterEdit = { ...editValues.value, id: p.id, name: cleanName(draft.value.name), address: draft.value.address.trim() };
+  editError.value = problem(entry);
+  if (editError.value) return;
+  const extraChanged = Object.keys(editValues.value).some(k => editValues.value[k] !== p.extra?.[k]);
+  if (entry.name !== p.name || entry.address !== p.address || extraChanged) emit('edit', entry);
+  if (entry.name !== p.name) emit('rename', p.id, entry.name);
+  cancelEdit();
 }
 
 const removing = ref<OuiPrinter | null>(null);
@@ -43,17 +81,25 @@ function remove() { if (removing.value) emit('remove', removing.value.id); remov
 </script>
 <template>
   <ul v-if="printers.length" class="oui-printers" role="list" data-test="printers">
-    <li v-for="p in printers" :key="p.id" class="oui-printer" :data-active="p.id === active || undefined">
-      <template v-if="renaming === p.id">
-        <InputText v-model="newName" maxlength="56" :aria-label="L.rename + ' ' + p.name" autofocus data-test="printer-name"
-          @keydown.enter.prevent="rename(p)" @keydown.esc.stop="renaming = ''" @blur="rename(p)" />
-      </template>
+    <li v-for="p in printers" :key="p.id" class="oui-printer" :data-printer="p.id" :data-active="p.id === active || undefined" :data-editing="editing === p.id || undefined">
+      <form v-if="editing === p.id" class="oui-printer-edit oui-formsection-rows" data-test="printer-edit-form" @submit.prevent="save" @keydown.esc.stop.prevent="cancelEdit">
+        <OuiFormRow :label="L.name" :for="uid + 'en'" :error="editError?.field === 'name' ? editError.text : undefined">
+          <InputText :id="uid + 'en'" v-model="draft.name" maxlength="56" data-test="printer-name" /></OuiFormRow>
+        <slot name="fields" :printer="p" :values="editValues" />
+        <OuiFormRow :label="L.address" :for="uid + 'ea'" :error="editError?.field === 'address' ? editError.text : undefined">
+          <InputText :id="uid + 'ea'" v-model="draft.address" class="oui-mono" :placeholder="L.addressPlaceholder" data-test="printer-edit-address" autocomplete="off" autocorrect="off" autocapitalize="off" :spellcheck="false" /></OuiFormRow>
+        <slot name="after" :printer="p" :values="editValues" />
+        <div class="oui-printer-editactions">
+          <Button type="button" size="small" severity="secondary" :label="L.cancel" data-test="printer-edit-cancel" @click="cancelEdit" />
+          <Button type="submit" size="small" :label="L.save" data-test="printer-edit-save"><template #icon><OuiIcon :icon="check" :size="14" /></template></Button>
+        </div>
+      </form>
       <template v-else>
         <span class="oui-printer-id"><span class="oui-strong oui-truncate" :title="p.name">{{ p.name }}</span><span class="oui-meta oui-mono oui-truncate">{{ p.address }}</span></span>
         <OuiStatus v-if="p.id === active" state="ok" variant="plain" data-test="printer-active">{{ L.inUse }}</OuiStatus>
         <Button v-else size="small" severity="secondary" :label="L.use" data-test="printer-use" @click="emit('use', p.id)">
           <template #icon><OuiIcon :icon="check" :size="14" /></template></Button>
-        <Button size="small" text rounded :aria-label="L.rename + ' ' + p.name" :title="L.rename" data-test="printer-rename" @click="startRename(p)">
+        <Button size="small" text rounded :aria-label="L.edit + ' ' + p.name" :title="L.edit" data-test="printer-edit" @click="startEdit(p)">
           <template #icon><OuiIcon :icon="renameIcon" :size="15" /></template></Button>
         <Button size="small" text rounded severity="danger" :aria-label="L.remove + ' ' + p.name" :title="L.remove" data-test="printer-remove" @click="removing = p">
           <template #icon><OuiIcon :icon="trash" :size="15" /></template></Button>
@@ -63,14 +109,15 @@ function remove() { if (removing.value) emit('remove', removing.value.id); remov
   <OuiEmpty v-else compact :title="L.none" />
 
   <form class="oui-formsection-rows" data-test="printer-add" @submit.prevent="add">
-    <OuiFormRow :label="L.name" :for="uid + 'n'"><InputText :id="uid + 'n'" v-model="name" maxlength="56" :placeholder="L.namePlaceholder" :disabled="full" /></OuiFormRow>
-    <slot name="fields" />
-    <OuiFormRow :label="L.address" :for="uid + 'a'">
-      <InputText :id="uid + 'a'" v-model="address" class="oui-mono" :placeholder="L.addressPlaceholder" :disabled="full" data-test="printer-address" />
+    <OuiFormRow :label="L.name" :for="uid + 'n'" :error="addError?.field === 'name' ? addError.text : undefined">
+      <InputText :id="uid + 'n'" v-model="name" maxlength="56" :placeholder="L.namePlaceholder" :disabled="full" data-test="printer-add-name" /></OuiFormRow>
+    <slot name="fields" :values="addValues" />
+    <OuiFormRow :label="L.address" :for="uid + 'a'" :error="addError?.field === 'address' ? addError.text : undefined">
+      <InputText :id="uid + 'a'" v-model="address" class="oui-mono" :placeholder="L.addressPlaceholder" :disabled="full" data-test="printer-address" autocomplete="off" autocorrect="off" autocapitalize="off" :spellcheck="false" />
       <Button type="submit" size="small" :label="L.add" :disabled="full || !address.trim()" data-test="printer-add-btn">
         <template #icon><OuiIcon :icon="plus" :size="14" /></template></Button>
     </OuiFormRow>
-    <slot name="after" />
+    <slot name="after" :values="addValues" />
   </form>
 
   <slot name="found" />
@@ -83,6 +130,10 @@ function remove() { if (removing.value) emit('remove', removing.value.id); remov
 .oui-formrow .oui-printers { padding: 0; }
 .oui-printer { display: flex; align-items: center; gap: var(--oui-s2); min-height: 48px; border-bottom: 1px solid var(--oui-border); }
 .oui-printer:last-child { border-bottom: 0; }
+/* Edit: the row becomes the printer's form, as wide as the list, its rows flush with the Add form's. */
+.oui-printer[data-editing] { display: block; padding-block: var(--oui-s2); }
+.oui-printer-edit .oui-formrow { padding-inline: 0; }
+.oui-printer-editactions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--oui-s2); padding-top: var(--oui-s1); }
 .oui-printer > .p-inputtext { flex: 1 1 140px; min-width: 0; }
 .oui-printer-id { display: grid; flex: 1 1 auto; min-width: 0; }
 /* Only the name gives way: "In use" and the buttons keep their size, so the action column lines up row by row. */

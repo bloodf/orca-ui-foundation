@@ -24,7 +24,7 @@ const heads = [
   { n: 3 as const, id: 35, temp: 33, target: 0, history: [33, 33, 33, 33, 33, 33] },
   { n: 4 as const, id: 28, temp: 33, target: 0, history: [61, 48, 39, 35, 34, 33] },
 ];
-const options = SPOOLS.map(s => ({ id: s.id, label: `#${s.id} ${s.vendor} ${s.name} · ${s.material}` }));
+const options = SPOOLS.map(s => ({ id: s.id, label: `${s.vendor} ${s.name} · ${s.material}` }));
 const frames = ref(0); const bedSets = ref<number[]>([]); const t2Sets = ref<number[]>([]);
 // A status tick, as the printer sends every 2 s: every reading moves a little. The page tests call it while a field is being typed in.
 const drift = ref(0);
@@ -84,7 +84,7 @@ const speed = ref(100); const cover = ref<string | null>(null); const light = re
             <OuiSlot v-for="h in heads" :key="h.n" :label="'T' + h.n" :tool="h.n" :name="spool(h.id).name" :material="spool(h.id).material" :color="spool(h.id).colour"
               :remaining="spool(h.id).remaining" :initial="spool(h.id).initial" :active="h.active" :empty-label="t('Empty', 'Vazia')">
               <template v-if="h.active" #state><OuiStatus state="busy">{{ t('Printing', 'Imprimindo') }}</OuiStatus></template>
-              <template #meta>{{ spool(h.id).material }} · {{ spool(h.id).vendor }} · #{{ h.id }}</template>
+              <template #meta>{{ spool(h.id).material }} · {{ spool(h.id).vendor }}</template>
               <Select :model-value="h.id" :options="options" option-label="label" option-value="id" size="small" disabled :aria-label="t('Spool on T', 'Bobina na T') + h.n" :aria-describedby="busy" />
               <OuiSetpoint :label="t('Nozzle', 'Bico')" :icon="I.nozzle" :name="'T' + h.n" :current="h.temp + drift" :target="h.target" unit="°C" :digits="h.active ? 1 : 0" :min="0" :max="320"
                 :phase="h.target ? 'target' : 'off'" :phase-label="h.target ? t('at target', 'na meta') : undefined" :set-label="t('Set', 'Definir')" :off-label="t('Off', 'Desligar')"
