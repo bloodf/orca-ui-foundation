@@ -183,8 +183,8 @@ class TextTest(unittest.TestCase):
     def test_text(self):
         line = ps.text([[1, "Spooler/Brand PLA @Snapmaker U1"]], [["add_slots", 2], ["colour_by_hand", None], ["colour_by_hand", None]])
         self.assertEqual(line, "Project filaments set from the printer. Add 2 filament slot(s) with + above the filament "
-                               "list, then sync again. Set the colours by hand: this OrcaSlicer doesn't let plugins "
-                               "change them.")
+                               "list, then sync again. Only the colours are left to you: click each filament's colour "
+                               "to match, as this OrcaSlicer doesn't let plugins set colours.")
         self.assertNotIn("Brand PLA", line)
         self.assertEqual(ps.text([], [], "pt_BR"), "Os filamentos do projeto já correspondem à impressora.")
 
@@ -195,8 +195,9 @@ class TextTest(unittest.TestCase):
         self.assertEqual(ps.summary([[1, "A"]], [["add_slots", 1]])["severity"], "warn")
         failed = ps.summary([[1, "A"]], [["slot_failed", 2], ["colour_by_hand", None], ["slot_failed", 3], ["slot_failed", 2]])
         self.assertEqual(failed["severity"], "error")
-        self.assertEqual(failed["text"], "Project filaments set from the printer. Set the colours by hand: this OrcaSlicer "
-                                         "doesn't let plugins change them. Not changed: filament 2, 3.")
+        self.assertEqual(failed["text"], "Project filaments set from the printer. Only the colours are left to you: click "
+                                         "each filament's colour to match, as this OrcaSlicer doesn't let plugins set "
+                                         "colours. Not changed: filament 2, 3.")
         for lang in ps.TEXT:
             self.assertTrue(ps.summary([[1, "A"]], [["slot_failed", 4]], lang)["text"])
 
