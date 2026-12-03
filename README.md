@@ -1,4 +1,4 @@
-# Orca UI foundation 5.18.0 — Vue and PrimeVue
+# Orca UI foundation 5.18.1 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.18.0" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.18.1" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -31,6 +31,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
 
+Version 5.18.1 fixes `testing/chrome.mjs` on Windows: it stopped Chrome by signalling its process group, which Windows does not have, so `close()` never returned and Node exited with code 13 after the last test. It now uses `taskkill /T` there. Plugins on 5.18.0 bump the tag; nothing else changes.
+
 Version 5.18.0 adds `testing/chrome.mjs`, the one headless Chrome launcher for every plugin's page tests and screenshot scripts. Nothing in the Vue sources changes. Several agents running page tests at once had 74 Chrome processes and 10.5 GB on one machine; this caps it.
 
 - At most 4 browsers on the machine, across repos and processes. `launch()` takes a slot file in `~/.cache/orca-plugins/chrome-slots/` (`<owner pid> <chrome pid>`) and, when all are taken, logs "waiting for a Chrome slot" once and waits. A slot whose owner pid is dead is reclaimed and the Chrome it left is killed. `ORCA_CHROME_SLOTS` lowers the cap (1 to 4).
@@ -44,7 +46,7 @@ Version 5.18.0 adds `testing/chrome.mjs`, the one headless Chrome launcher for e
 
 To adopt, in a plugin (Kobra Control, U1 Control, Spooler, Embedder):
 
-1. Bump the dependency to `#v5.18.0`.
+1. Bump the dependency to `#v5.18.1`.
 2. In `ui/tests/page/cdp.mjs`, delete `findChrome`, `launch`, `openPage`, `connect` and `KEYS` and their imports, and put this line in their place (`MOCK_HOST`, `HELPERS`, `CSP` and `preparePage` stay, they are the plugin's own):
    ```js
    export { launch, workers } from '@orca-plugins/ui-foundation/testing/chrome.mjs';

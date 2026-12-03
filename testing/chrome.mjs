@@ -10,7 +10,7 @@
 //   rejection kill the group and remove the temporary profile; profiles left by dead runs are swept on launch.
 // - ORCA_CHROME_WS=ws://127.0.0.1:<port>/devtools/browser/<id> uses that browser instead of launching one.
 // Chrome always gets --use-mock-keychain --password-store=basic.
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, readdir, rm, stat, readlink } from 'node:fs/promises';
 import { existsSync, mkdirSync, openSync, writeSync, closeSync, readFileSync, unlinkSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -52,7 +52,13 @@ export const alive = pid => {
   if (!(pid > 0)) return false;
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 };
-const killGroup = pid => { if (pid > 0) { try { process.kill(-pid, 'SIGKILL'); } catch { /* gone */ } } };
+// Windows has no process groups (a negative pid does nothing there): taskkill /T stops Chrome and its helpers.
+const killTree = (pid, signal) => {
+  if (!(pid > 0)) return;
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
+  else { try { process.kill(-pid, signal); } catch { /* gone */ } }
+};
+const killGroup = pid => killTree(pid, 'SIGKILL');
 
 // ---- Slots: one file per running browser, "<owner pid> <chrome pid>". ----
 
@@ -163,7 +169,8 @@ export async function launch({ gpu = false, args = [] } = {}) {
       newPage: () => openPage(port, browser),
       close: () => (closed ??= (async () => {
         browser.ws.close();
-        try { process.kill(-proc.pid, 'SIGTERM'); } catch { /* gone */ }
+        proc.ref();   // keep the loop alive until Chrome has exited (it was unref'd so a forgotten close() cannot hang a run)
+        killTree(proc.pid, 'SIGTERM');
         const exited = new Promise(r => (proc.exitCode !== null || proc.signalCode !== null ? r() : proc.once('exit', r)));
         if (await Promise.race([exited.then(() => true), delay(5000)]) !== true) killGroup(proc.pid);
         await exited;
