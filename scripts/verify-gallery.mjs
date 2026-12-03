@@ -82,7 +82,7 @@ try {
     results.push({ theme, width, reduced, ...data });
     assert(data.dialogOpened && data.dialogClosed && data.confirmationCompleted && !data.overflow);
     assert(!data.licenseBanner, 'PrimeUI license banner shown');
-    assert.equal(data.font, '13px'); assert.equal(data.radius, '6px');
+    assert.equal(data.font, '13px'); assert.equal(data.radius, '4px');   // Button root borderRadius in src/theme.ts
     // Unknown amount with a colour: the full reel in that colour plus the "?" badge; with no colour: the bare reel, no badge.
     const unknownSpools = data.spools.filter(s => s.unknown);
     assert(unknownSpools.length >= 3 && unknownSpools.some(s => s.slot === 'T2'), `Unknown spools missing: ${JSON.stringify(data.spools)}`);

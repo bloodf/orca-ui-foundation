@@ -36,11 +36,11 @@ Version 5.18.0 adds `testing/chrome.mjs`, the one headless Chrome launcher for e
 - At most 4 browsers on the machine, across repos and processes. `launch()` takes a slot file in `~/.cache/orca-plugins/chrome-slots/` (`<owner pid> <chrome pid>`) and, when all are taken, logs "waiting for a Chrome slot" once and waits. A slot whose owner pid is dead is reclaimed and the Chrome it left is killed. `ORCA_CHROME_SLOTS` lowers the cap (1 to 4).
 - One browser per run. Workers are pages, each in its own browser context and window (own storage, never throttled as a background tab), never extra browsers. `workers()` reads `WORKERS`: default 2, clamped to 1..4.
 - Chrome runs detached in its own process group with `--headless=new --use-mock-keychain --password-store=basic --disable-gpu --no-first-run --no-default-browser-check --disable-extensions --disable-component-extensions-with-background-pages --disable-background-networking --disable-sync --disable-features=Translate,MediaRouter,OptimizationHints --renderer-process-limit=4 --mute-audio` and the background-throttling switches off (`FLAGS`, exported). `launch({ gpu: true })` uses SwiftShader WebGL instead of `--disable-gpu`; `launch({ args })` adds flags (`--hide-scrollbars` for screenshots).
-- `--single-process` is not used. SINGLE_PROCESS_NOTE
+- `--single-process` is not used: with `--headless=new` (Chrome on macOS, 2026-12-02) the browser closed its DevTools connection as soon as `newPage()` opened a page in a browser context of its own, on the first page. `--renderer-process-limit=4` bounds the renderers instead.
 - Cleanup always: `close()`, process exit, SIGINT, SIGTERM, SIGHUP, an uncaught exception or an unhandled rejection kill the group and remove the temp profile. Each launch first sweeps `$TMPDIR/orca-page-test-*` and `opc-cdp-*` profiles whose owner is dead (the launcher's `orca-owner.pid`, else Chrome's `SingletonLock`; a profile with neither is removed after 10 minutes).
 - `ORCA_CHROME_WS=ws://127.0.0.1:<port>/devtools/browser/<id>` connects to that running browser instead of launching one; `close()` then closes only its own pages.
 - API, the same as the plugins' own `ui/tests/page/cdp.mjs`: `launch()` gives `{ port, pid, profile, newPage(), close() }`; `newPage()` gives `{ call, events, init, goto, evaluate, size, screenshot, close }` and answers the page helpers' `__cdp` binding (`insert`, `type`, `key`, `clickAt`, `mouse`: a `mouseMoved` with no `held` is a drag step, as in U1 Control's `mmove`). Also exported: `findChrome`, `workers`, `FLAGS`, `acquireSlot`, `sweepProfiles`. Tests: `scripts/chrome.test.mjs` (5 concurrent slot takers on 4 slots, a dead slot reclaimed, stale profiles swept, `WORKERS` clamping, SIGTERM leaving no Chrome and no profile).
-- `scripts/shots.mjs` and `scripts/verify-gallery.mjs` use it. Gallery shots, MEASURE_NOTE
+- `scripts/shots.mjs` and `scripts/verify-gallery.mjs` use it. Gallery shots (`node scripts/shots.mjs`, every screen, one browser), sampled with `ps` every 0.25 s over the Chrome processes under the run: 13 Chrome processes at peak before, 9 after; summed RSS about 2.1 GB either way (2063 MB before, 2103 MB after; RSS counts shared pages once per process). The run took the same time (383 s before, 388 s after). One run had one browser before too; the gain is in the plugins, whose page tests started one browser per worker (4 by default) and now run 2 pages in one browser, and in the machine-wide cap.
 
 To adopt, in a plugin (Kobra Control, U1 Control, Spooler, Embedder):
 
@@ -52,6 +52,11 @@ To adopt, in a plugin (Kobra Control, U1 Control, Spooler, Embedder):
 3. In `ui/tests/page/run.mjs` (and any `shots.mjs`), take the worker count from `workers()` instead of `Number(process.env.WORKERS) || 4`, and run every worker as a page of the one browser.
 4. Scripts with a launcher of their own (Calculator `ui/e2e/cdp.mjs`, Organizer `ui/scripts/verify-browser.mjs` and `assets/marketing/render-screens.mjs`, `scripts/render_page.mjs`) import `launch` from the same path and drop their spawn code.
 5. Run the page tests and shots, and compare peak Chrome processes and RSS before and after with `ps`.
+
+Version 5.17.2 fixes two things the plugins found in 5.17.1. Nothing has to change.
+
+- `OuiPrinterList` Edit: an address left as it was is never refused as taken, so two printers whose line reads the same (two cloud printers, "Anycubic Cloud") can each be renamed. Taking another printer's address is still refused.
+- `OuiFileBrowser` `fill`: the height is set in the next frame after a resize, not inside the ResizeObserver callback, which raised "ResizeObserver loop completed with undelivered notifications" as a page error.
 
 Version 5.17.1 fixes what the 2026-12-02 review found. Pages written for 5.17.0 keep working; the notes say what to adopt.
 

@@ -21,7 +21,7 @@ export const SLOT_DIR = join(homedir(), '.cache', 'orca-plugins', 'chrome-slots'
 const PROFILE_PREFIXES = ['orca-page-test-', 'opc-cdp-'];
 const OWNER_FILE = 'orca-owner.pid';
 
-// --single-process is not used: in headless=new it crashed the browser when a second browser context opened a page
+// --single-process is not used: in headless=new the browser dropped its DevTools connection when a page opened in a browser context
 // (README, "Shared Chrome launcher"). --renderer-process-limit bounds the renderers instead.
 export const FLAGS = ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--no-first-run', '--no-default-browser-check',
   '--disable-extensions', '--disable-component-extensions-with-background-pages', '--disable-background-networking', '--disable-sync',

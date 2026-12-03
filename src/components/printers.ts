@@ -45,6 +45,9 @@ export function printerProblem(printers: readonly OuiPrinter[], entry: { id?: st
   if (entry.id !== undefined && !name) return 'nameEmpty';
   if (!address) return 'addressEmpty';
   if (name && others.some(p => cleanName(p.name).toLowerCase() === name)) return 'nameTaken';
-  if (others.some(p => host(p.address) === address)) return 'addressTaken';
+  // An address left as it was is never refused: two printers with no host of their own (a cloud printer's line reads the
+  // same for each) can still be renamed.
+  const own = printers.find(p => p.id === entry.id);
+  if (!(own && host(own.address) === address) && others.some(p => host(p.address) === address)) return 'addressTaken';
   return undefined;
 }
