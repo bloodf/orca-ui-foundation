@@ -148,5 +148,22 @@ class XrevMatchingBugs(unittest.TestCase):
         self.assertEqual(silk[0]["name"], "Generic PLA Silk @U1")
 
 
+class SyncSummaryBugs(unittest.TestCase):
+    """Nothing changed but something is left to do: the line says what, not that the project already matches."""
+
+    def test_nothing_done_with_notes_says_the_notes_only(self):
+        import projectsync as ps
+        for lang in ps.TEXT:
+            words = ps.TEXT[lang]
+            for problems in ([["add_slots", 2]], [["colour_by_hand", None]], [["add_slots", 2], ["colour_by_hand", None]]):
+                result = ps.summary([], problems, lang)
+                self.assertNotIn(words["same"], result["text"], (lang, problems))
+                self.assertEqual(result["text"], " ".join(ps.problem_text(p, lang) for p in problems))
+                self.assertEqual(result["severity"], "warn")
+            failed = ps.summary([], [["slot_failed", 3]], lang)
+            self.assertEqual((failed["text"], failed["severity"]), (words["slot_failed"].format(value="3"), "error"))
+            self.assertEqual(ps.summary([], [], lang)["text"], words["same"])   # nothing to do at all: it matches
+
+
 if __name__ == "__main__":
     unittest.main()
