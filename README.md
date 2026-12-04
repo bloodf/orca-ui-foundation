@@ -1,4 +1,4 @@
-# Orca UI foundation 5.21.4 — Vue and PrimeVue
+# Orca UI foundation 5.21.5 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.21.4" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.21.5" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,22 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.21.5 adds the U1 toolhead art (`assets/toolhead/`): an inline SVG for pages and shaded WebP images for the start wizard's window, each drawn with its filament in a slot's colour. See "Toolhead art" below. Nothing else changes, and a page that does not import it pays nothing.
+
+## Toolhead art
+
+Original illustrations made for this project from the owner's photo of the printer: the photo gave shape and proportions only; no photo pixels, caption, QR code, label, logo or branding were copied, and none of it is Snapmaker's or SnapSend's art. How they were made, the prompts and the checks are in `assets/toolhead/NOTES.md` and `assets/manifest.json`. The 1024 px masters stay outside the repository, like the other generated sources.
+
+| File | Bytes | For |
+|---|---:|---|
+| `assets/toolhead/toolhead.svg` | 2,930 | pages, through `src/toolhead.ts` |
+| `assets/toolhead/toolhead-dark-256.webp` | 5,370 | the wizard window, dark theme |
+| `assets/toolhead/toolhead-light-256.webp` | 5,008 | the wizard window, light theme |
+| `assets/toolhead/toolhead-filament-mask-256.webp` | 276 | the wizard window: the filament, tinted |
+
+- **Page (opt-in).** `import { toolheadSvg } from '@orca-plugins/ui-foundation/src/toolhead'` and `<span v-html="toolheadSvg(colour, { size: 40, label: 'T1' })" />`. The filament (`g#filament`: the two edge stripes and the top stub) takes `colour` (`#rrggbb`-ish; `'none'` hides it for an empty slot; anything else keeps the drawn yellow). With `label` it is an image with that name, else decorative. Nothing in the package imports this file, so a page pays for it only when it does: **3,601 bytes minified, 1,473 gzipped**. U1 Control's page has less room than that.
+- **Wizard window.** Copy the three WebP files next to your code (or vendor the folder) and pass `art=wizard.toolhead_art(folder)` to `Wizard(...)` (or to `html_for`). An `info`, `scan` or `check` step with `"heads": [{"colour": "#RRGGBB" or null, "label": "T1"}]` shows a row of toolheads with their filament in that colour; a `scan` or `check` action may answer `{"data": {"heads": [...]}}` as well (the heads it found). Light, dark and `auto` themes pick the matching art. Without `art`, heads are colour dots. **Cost: the three WebP files, 10,654 bytes in the wheel; `wizard.py` grows by about 0.9 kB deflated (slim copy 10.6 kB).** The images travel as `data:` URLs inside the window's page only.
 
 Version 5.21.4: `wizard.Wizard(..., theme="auto")` (and `wizard.html_for(spec, lang, "auto")`) makes the guide follow the system's `prefers-color-scheme`, for a plugin with no host call for OrcaSlicer's dark mode (Spooler). `light` and `dark` are unchanged. The slim copy has it too. Plugins bump the tag and rebuild.
 

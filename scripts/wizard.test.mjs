@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { findChrome, launch } from '../testing/chrome.mjs';
+import { writeFileSync as writeShot } from 'node:fs';
 
 const PY = join(dirname(fileURLToPath(import.meta.url)), '..', 'python');
 let chrome = true;
@@ -165,6 +166,37 @@ print(wizard.html_for({**spec, "panel": True, "steps": [step]}, "en", "light"))`
     assert.deepEqual((await sent()).map(m => m.op).sort(), ['companions', 'shown']);
     await click('#next');
     assert.deepEqual(await sent(), [{ op: 'close' }]);
+
+    // Toolheads: on a step (with the art) and from a check action's answer; without the art, colour dots.
+    const heads = (art, theme) => execFileSync('python3', ['-c', `
+import sys; sys.path.insert(0, sys.argv[1])
+import wizard
+spec = wizard.validate({"id": "x", "version": 1, "title": "Heads", "steps": [
+  {"id": "a", "kind": "info", "title": "Your toolheads", "heads": [{"colour": "#C12E1F", "label": "T1"}, {"colour": "#2B6CB0", "label": "T2"},
+   {"colour": "#F2F2F2", "label": "T3"}, {"colour": None, "label": "T4"}]},
+  {"id": "b", "kind": "check", "title": "Loaded", "action": "check"}]})
+print(wizard.html_for(spec, "en", sys.argv[3], wizard.toolhead_art(sys.argv[2]) if sys.argv[2] else None))`,
+      PY, art ? join(PY, '..', 'assets', 'toolhead') : '', theme], { encoding: 'utf8' });
+    writeFileSync(file, heads(true, 'dark'));
+    await p.size(640, 560);
+    await p.goto(pathToFileURL(file).href);
+    assert.deepEqual(await ev(`[...document.querySelectorAll('.hd')].map(d => [d.querySelector('small').textContent,
+      getComputedStyle(d.querySelector('.fl')).backgroundColor, getComputedStyle(d.querySelector('.th')).backgroundImage.slice(0, 26)])`),
+      [['T1', 'rgb(193, 46, 31)', 'url("data:image/webp;base6'], ['T2', 'rgb(43, 108, 176)', 'url("data:image/webp;base6'],
+       ['T3', 'rgb(242, 242, 242)', 'url("data:image/webp;base6'], ['T4', 'rgba(0, 0, 0, 0)', 'url("data:image/webp;base6']]);
+    assert.match(await ev(`getComputedStyle(document.querySelector('.fl')).webkitMaskImage`), /^url\("data:image\/webp/);
+    if (process.env.WIZARD_SHOTS) writeShot(process.env.WIZARD_SHOTS + '/heads-dark.png', await p.screenshot());
+    await click('#next');
+    run = await lastRun();
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true, data: { heads: [{ colour: '#00FF00', label: 'T1' }], rows: [{ label: 'T1 PLA', ok: true }] } })`);
+    assert.equal(await ev(`getComputedStyle(document.querySelector('.fl')).backgroundColor`), 'rgb(0, 255, 0)');
+    writeFileSync(file, heads(true, 'light'));
+    await p.goto(pathToFileURL(file).href);
+    if (process.env.WIZARD_SHOTS) writeShot(process.env.WIZARD_SHOTS + '/heads-light.png', await p.screenshot());
+    writeFileSync(file, heads(false, 'light'));
+    await p.goto(pathToFileURL(file).href);
+    assert.deepEqual(await ev(`[document.querySelectorAll('.th').length, [...document.querySelectorAll('.dot')].map(d => getComputedStyle(d).backgroundColor)]`),
+      [0, ['rgb(193, 46, 31)', 'rgb(43, 108, 176)', 'rgb(242, 242, 242)', 'rgba(0, 0, 0, 0)']]);
 
     // theme "auto": the page follows prefers-color-scheme (Spooler has no host call for OrcaSlicer's dark mode).
     writeFileSync(file, page('en', 'auto'));
