@@ -1,4 +1,4 @@
-# Orca UI foundation 5.21.2 — Vue and PrimeVue
+# Orca UI foundation 5.21.3 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.21.2" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.21.3" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.21.3: in `python/mesh.py`, a legacy `presence.json` of another process reads as `other_process` ("running in another OrcaSlicer window") only when it is fresh and active. Before, the process id was checked first, so a file left by an earlier OrcaSlicer run, however old or stopped, made a long-gone Spooler look like it was running in another window. `companions()` counts a companion seen only in its file when that file is running or `other_process`; a stale or stopped file is `absent`. Plugins on 5.20 or 5.21 bump to 5.21.3.
 
 Version 5.21.2: `python/mesh.py` no longer reads OrcaSlicer's `.install_state.json` files. OrcaSlicer denies plugins every file of that name and shows that it blocked the plugin, so in OrcaSlicer the scan failed and every companion read as "not installed". A companion that is not loaded is now `absent` ("isn't running in this OrcaSlicer"), with its Orca Cloud listing for Get; `off`, `not_loaded` and `missing` are gone (a plugin can't know them), and `installed()` returns `{}`. `OuiCompanions` (`OuiCompanionState`, `COMPANION_TONE`, `companionAction`) and the wizard's companions step and words follow: `absent` replaces the three, and Get shows for `absent` and `update`. Plugins on 5.20 or 5.21 bump straight to 5.21.2; a plugin that words `off`, `not_loaded` or `missing` labels words `absent` instead.
 
