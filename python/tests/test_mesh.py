@@ -1,0 +1,586 @@
+"""python/mesh.py: the registry, the mailbox, the leader-written legacy presence, the installed scan, and the audit
+rules (no write before ready(), every file opened by path). Two OrcaSlicer windows are two real processes here."""
+
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import textwrap
+import time
+import unittest
+from unittest import mock
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PYTHON = os.path.dirname(HERE)
+sys.path.insert(0, PYTHON)
+
+import mesh  # noqa: E402
+
+
+class Clock:
+    def __init__(self, t=1000.0):
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+
+def fresh_registry(test):
+    """Each test gets an empty registry, as a new OrcaSlicer would."""
+    saved = sys.modules.pop(mesh.REGISTRY, None)
+
+    def restore():
+        sys.modules.pop(mesh.REGISTRY, None)
+        if saved is not None:
+            sys.modules[mesh.REGISTRY] = saved
+    test.addCleanup(restore)
+
+
+def tempdir(test):
+    path = tempfile.mkdtemp()
+    test.addCleanup(shutil.rmtree, path, True)
+    return path
+
+
+def run_child(code, *args, timeout=60):
+    """A second OrcaSlicer process: runs `code` with python/ on its path."""
+    out = subprocess.run([sys.executable, "-c", textwrap.dedent(code), PYTHON, *args], capture_output=True,
+                         text=True, timeout=timeout)
+    if out.returncode:
+        raise AssertionError(out.stderr)
+    return out.stdout
+
+
+class RegistryTest(unittest.TestCase):
+    def setUp(self):
+        fresh_registry(self)
+        self.clock = Clock()
+        self.spooler = mesh.Mesh("spooler", "Spooler", "0.40.0", clock=self.clock)
+        self.u1 = mesh.Mesh("u1control", "U1 Control", "0.32.0", clock=self.clock)
+
+    def test_ids_are_fixed_lower_case_names(self):
+        for bad in ("Spooler", "cloud_plugin-1a2b", "x", "", None, "a" * 40):
+            with self.assertRaises(ValueError):
+                mesh.Mesh(bad, "X", "1")
+
+    def test_a_joined_plugin_is_seen_exactly_with_its_data(self):
+        self.assertIsNone(self.u1.peer("spooler"))
+        self.spooler.join(caps={"spool_source": {"v": 1, "origin": "http://192.0.2.5:7912", "gen": 3}},
+                          page={"kind": "tab", "window": True}, wizard={"done": True, "version": 1})
+        peer = self.u1.peer("spooler")
+        self.assertEqual((peer.state, peer.source, peer.version, peer.name), ("running", "memory", "0.40.0", "Spooler"))
+        self.assertTrue(peer.running)
+        self.assertEqual(peer.cap("spool_source")["gen"], 3)
+        self.assertEqual(peer.text, "Spooler is running in this OrcaSlicer.")
+        self.assertEqual([p.id for p in self.u1.peers()], ["spooler"])
+        self.assertEqual(self.spooler.peers(), [])
+
+    def test_only_plain_data_is_published(self):
+        self.spooler.join()
+        for bad in ({"spool_source": {"v": 1, "read": lambda: 1}}, {"x": object()}, {"x": float("nan")}, {1: {"v": 1}}):
+            with self.assertRaises((TypeError, ValueError)):
+                self.spooler.update(caps=bad)
+        with self.assertRaises(ValueError):
+            self.spooler.update(caps={}, colour="red")
+        with self.assertRaises(RuntimeError):
+            self.u1.update(caps={})
+
+    def test_entries_are_snapshots(self):
+        caps = {"spool_source": {"v": 1, "rows": [{"id": 1}]}}
+        self.spooler.join(caps=caps)
+        caps["spool_source"]["rows"].append({"id": 2})   # the publisher's own dict changing later
+        table = sys.modules[mesh.REGISTRY].entries
+        got = self.u1.entry("spooler")
+        got["caps"]["spool_source"]["rows"].clear()        # a reader changing its copy
+        self.spooler.update(caps={"spool_source": {"v": 1, "rows": []}})
+        self.assertEqual(table["spooler"]["caps"]["spool_source"]["rows"], [{"id": 1}])   # the old table is untouched
+        self.assertEqual(self.u1.peer("spooler").cap("spool_source")["rows"], [])
+
+    def test_stale_then_touch_and_leave(self):
+        self.spooler.join()
+        self.clock.t += mesh.STALE + 1
+        self.assertEqual(self.u1.peer("spooler").state, "stale")
+        self.assertEqual(self.u1.peer("spooler").text, "Spooler stopped answering.")
+        self.spooler.touch()
+        self.assertEqual(self.u1.peer("spooler").state, "running")
+        self.spooler.leave()
+        self.assertIsNone(self.u1.peer("spooler"))
+        self.spooler.touch()   # after leaving: nothing comes back
+        self.assertIsNone(self.u1.entry("spooler"))
+
+    def test_a_reload_replaces_the_entry_and_the_old_handle_cannot_remove_it(self):
+        old = self.spooler
+        old.join()
+        new = mesh.Mesh("spooler", "Spooler", "0.40.1", clock=self.clock)
+        new.join()
+        self.assertNotEqual(old.session, new.session)
+        old.leave()   # an unload that comes late must not remove the new load's entry
+        self.assertEqual(self.u1.peer("spooler").version, "0.40.1")
+
+    def test_versions_and_capabilities(self):
+        self.spooler.join(caps={"spool_source": {"v": 2}, "spool_source@1": {"v": 1, "gen": 1}, "profiles": {"v": 1},
+                                "slot_links": {"v": 3}, "bad": "x"})
+        peer = self.u1.peer("spooler")
+        self.assertEqual(peer.cap("spool_source", 2), {"v": 2})
+        self.assertEqual(peer.cap("spool_source", 1)["gen"], 1)
+        self.assertEqual(peer.cap_state("profiles"), "ok")
+        self.assertEqual(peer.cap_state("slot_links"), "newer")
+        self.assertEqual(peer.cap_state("print_history"), "update")
+        self.assertEqual(peer.cap_state("bad"), "update")
+        self.assertIsNone(peer.cap("bad"))
+        reg = sys.modules[mesh.REGISTRY]
+        with reg.lock:
+            reg.entries = {**reg.entries, "future": {**reg.entries["spooler"], "id": "future", "mesh": 2},
+                           "broken": {**reg.entries["spooler"], "id": "broken", "mesh": "x"}}
+        self.assertEqual(self.u1.peer("future").state, "newer")
+        self.assertEqual(self.u1.peer("broken").state, "incompatible")
+
+    def test_the_registry_outlives_the_plugin_that_made_it(self):
+        """OrcaSlicer's unload sweep removes a plugin's modules; the registry (no __file__) and its data stay, and
+        another vendored copy of mesh.py, possibly older or newer, reads them."""
+        self.spooler.join(caps={"profiles": {"v": 1}})
+        reg = sys.modules[mesh.REGISTRY]
+        self.assertFalse(hasattr(reg, "__file__") or hasattr(reg, "__path__"))
+        spec = importlib.util.spec_from_file_location("kobracontrol_mesh_copy", os.path.join(PYTHON, "mesh.py"))
+        other = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(other)
+        self.assertIs(sys.modules[mesh.REGISTRY], reg)
+        kobra = other.Mesh("kobracontrol", "Kobra Control", "0.24.0")
+        self.assertEqual(kobra.peer("spooler").cap("profiles"), {"v": 1})
+        del other   # the creating copy "unloads"
+        self.assertEqual(self.u1.peer("spooler").cap("profiles"), {"v": 1})
+
+    def test_two_plugins_making_the_registry_at_once_share_one(self):
+        import threading
+        sys.modules.pop(mesh.REGISTRY, None)
+        regs = []
+        threads = [threading.Thread(target=lambda: regs.append(mesh._registry())) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(len({id(r) for r in regs}), 1)
+        self.assertEqual(len({id(r.lock) for r in regs}), 1)
+
+
+class MailboxTest(unittest.TestCase):
+    def setUp(self):
+        fresh_registry(self)
+        self.spooler = mesh.Mesh("spooler", "Spooler", "1")
+        self.u1 = mesh.Mesh("u1control", "U1 Control", "1")
+        self.spooler.join()
+
+    def test_requests_reach_the_owner_on_its_own_thread(self):
+        self.assertTrue(self.u1.send("spooler", "open_window"))
+        self.assertTrue(self.u1.send("spooler", "refresh", {"reason": "x" * 500, "n": 2, "on": True, "none": None}))
+        got = self.spooler.drain_inbox()
+        self.assertEqual([(m["from"], m["action"]) for m in got], [("u1control", "open_window"), ("u1control", "refresh")])
+        self.assertEqual(len(got[1]["args"]["reason"]), mesh.ARG_TEXT_MAX)
+        self.assertEqual(self.spooler.drain_inbox(), [])
+
+    def test_only_known_actions_and_small_plain_args(self):
+        for action in ("write", "run", "", None):
+            with self.assertRaises(ValueError):
+                self.u1.send("spooler", action)
+        for args in ({"path": "/x"}, {"file_name": "x"}, {"token": "t"}, {"password": "p"}, {"config": 1},
+                     {"api_key": "k"}, {"Bad": 1}, {1: 1}):
+            with self.assertRaises(ValueError):
+                self.u1.send("spooler", "refresh", args)
+        for args in ({"cb": print}, {"rows": [1]}, {"n": float("inf")}):
+            with self.assertRaises(TypeError):
+                self.u1.send("spooler", "refresh", args)
+        self.assertFalse(self.u1.send("kobracontrol", "open_window"))   # not loaded: nothing queued
+
+    def test_the_inbox_is_bounded_and_goes_with_its_owner(self):
+        for i in range(mesh.INBOX_MAX + 10):
+            self.u1.send("spooler", "refresh", {"n": i})
+        got = self.spooler.drain_inbox()
+        self.assertEqual((len(got), got[0]["args"]["n"]), (mesh.INBOX_MAX, 10))
+        self.u1.send("spooler", "wizard")
+        self.spooler.leave()
+        self.assertNotIn("spooler", sys.modules[mesh.REGISTRY].inbox)
+
+    def test_beat_touches_syncs_and_hands_requests_to_the_owner(self):
+        handled, logs = [], []
+        root = tempdir(self)
+        sp = mesh.Mesh("spooler", "Spooler", "1", root=root, log=logs.append)
+        sp.join()
+        sp.ready()
+        self.u1.send("spooler", "wizard")
+        sp.beat(handled.append, lambda: {"provides": {"stock": 1}})
+        self.assertEqual([m["action"] for m in handled], ["wizard"])
+        self.assertTrue(os.path.exists(os.path.join(root, "spooler", "presence.json")))
+
+        def boom(request):
+            raise RuntimeError("plugin bug")
+        self.u1.send("spooler", "refresh")
+        sp.beat(boom)
+        self.assertIn("plugin bug", logs[0])
+
+    def test_start_runs_the_beat_and_leave_stops_it(self):
+        handled = []
+        thread = self.spooler.start(handled.append, every=0.01)
+        self.u1.send("spooler", "open_window")
+        deadline = time.monotonic() + 5
+        while not handled and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(handled[0]["action"], "open_window")
+        self.spooler.leave()
+        thread.join(5)
+        self.assertFalse(thread.is_alive())
+
+
+class LegacyTest(unittest.TestCase):
+    def setUp(self):
+        fresh_registry(self)
+        self.root = tempdir(self)
+        self.clock = Clock()
+        self.a = mesh.Mesh("u1control", "U1 Control", "0.32.0", root=self.root, clock=self.clock, pid_of_process=101)
+        self.b = mesh.Mesh("u1control", "U1 Control", "0.32.0", root=self.root, clock=self.clock, pid_of_process=202)
+        self.path = os.path.join(self.root, "u1control", "presence.json")
+
+    def read(self):
+        with open(self.path, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_nothing_is_written_before_ready(self):
+        self.assertFalse(self.a.sync_legacy({}))
+        self.assertFalse(self.a.stop_legacy())
+        self.assertFalse(os.path.exists(os.path.join(self.root, "u1control")))
+        self.assertFalse(mesh.Mesh("u1control", "U1", "1").sync_legacy())   # no data folder: nothing to write
+
+    def test_one_window_writes_the_legacy_presence(self):
+        self.a.ready()
+        self.b.ready()
+        self.assertTrue(self.a.sync_legacy({"links": 5, "locations": [{"host": "192.0.2.10", "name": "U1"}]}))
+        doc = self.read()
+        self.assertEqual((doc["schema"], doc["version"], doc["plugin"], doc["pid"], doc["state"], doc["links"]),
+                         (mesh.LEGACY_SCHEMA, 1, "u1control", 101, "active", 5))
+        self.assertFalse(self.b.sync_legacy({}))       # the other window: the file is fresh and not its own
+        self.clock.t += 5
+        self.assertTrue(self.a.sync_legacy({}))        # the leader keeps writing
+        self.assertFalse(self.b.stop_legacy())         # and only the leader marks it stopped
+        self.assertTrue(self.a.stop_legacy())
+        self.assertEqual(self.read()["state"], "stopped")
+        self.assertTrue(self.b.sync_legacy({}))        # the follower takes over at its next beat
+        self.assertEqual(self.read()["pid"], 202)
+        self.clock.t += mesh.FRESH + 1                 # the leader is gone without a word (a crash)
+        self.assertTrue(self.a.sync_legacy({}))
+        self.assertEqual(self.read()["pid"], 101)
+
+    def test_bad_files_and_a_future_time_are_taken_over(self):
+        self.a.ready()
+        os.makedirs(os.path.dirname(self.path))
+        for content in ("not json", "[]", json.dumps({"pid": 202, "state": "active", "ts": "x"}),
+                        json.dumps({"pid": 202, "state": "active", "ts": self.clock.t + 60})):
+            with open(self.path, "w", encoding="utf-8") as f:
+                f.write(content)
+            self.assertTrue(self.a.sync_legacy({}), content)
+
+    def test_fields_cannot_overwrite_the_envelope(self):
+        self.a.ready()
+        self.a.sync_legacy({"pid": 999, "plugin": "spooler", "state": "stopped", "extra": 1})
+        doc = self.read()
+        self.assertEqual((doc["pid"], doc["plugin"], doc["state"], doc["extra"]), (101, "u1control", "active", 1))
+        with self.assertRaises(TypeError):
+            self.a.sync_legacy({"f": print})
+
+    def test_an_older_plugin_is_read_from_its_file(self):
+        root = os.path.join(self.root, "spooler")
+        os.makedirs(root)
+        doc = {"schema": mesh.LEGACY_SCHEMA, "version": 1, "plugin": "spooler", "plugin_version": "0.39.0",
+               "session": "s1", "pid": 101, "ts": self.clock.t, "state": "active", "provides": {"stock": 1}}
+        cases = [({}, "running"), ({"pid": 7}, "other_process"), ({"state": "stopped"}, "stopped"),
+                 ({"ts": self.clock.t - mesh.FRESH - 1}, "stale"), ({"ts": self.clock.t + 60}, "stale"),
+                 ({"version": 2}, "incompatible"), ({"session": ""}, "incompatible"), ({"state": "x"}, "incompatible"),
+                 ({"plugin": "other"}, "incompatible"), ({"ts": None}, "incompatible")]
+        for change, state in cases:
+            with open(os.path.join(root, "presence.json"), "w", encoding="utf-8") as f:
+                json.dump({**doc, **change}, f)
+            peer = self.a.peer("spooler")
+            self.assertEqual((peer.state, peer.source), (state, "file"), change)
+        self.assertEqual((peer.version, peer.session, peer.legacy["provides"]), ("0.39.0", "s1", {"stock": 1}))
+        self.assertIsNone(self.a.peer("spooler", legacy=False))
+        self.assertIsNone(self.a.peer("kobracontrol"))   # no file
+        self.assertIsNone(self.a.peer("secrets"))        # never a path OrcaSlicer refuses
+
+    def test_a_busy_lock_skips_the_beat(self):
+        self.a.ready()
+        with mock.patch.object(mesh, "LOCK_WAIT", 0.05):
+            with mesh._file_lock(self.path, 1):
+                held = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(0)"])
+                held.wait()
+            # held here by this process: another handle on the same lock file waits, then gives up
+            with mesh._file_lock(self.path, 1):
+                b = mesh.Mesh("u1control", "U1", "1", root=self.root, pid_of_process=303)
+                b.ready()
+                with mock.patch.object(mesh, "_file_lock", side_effect=TimeoutError("busy")):
+                    self.assertFalse(b.sync_legacy({}))
+                    self.assertFalse(b.stop_legacy())
+
+    def test_leave_logs_a_failed_stop(self):
+        logs = []
+        m = mesh.Mesh("u1control", "U1", "1", root=self.root, log=logs.append)
+        m.join()
+        with mock.patch.object(m, "stop_legacy", side_effect=OSError("read-only")):
+            m.leave()
+        self.assertIn("read-only", logs[0])
+
+
+TWO_WINDOWS = """
+import json, os, sys, time
+sys.path.insert(0, sys.argv[1])
+import mesh
+root, out, seconds = sys.argv[2], sys.argv[3], float(sys.argv[4])
+m = mesh.Mesh("u1control", "U1 Control", "1", root=root)
+m.ready()
+m.join()
+end = time.time() + seconds
+seen = []
+while time.time() < end:
+    m.sync_legacy({})
+    peer = m.peer("u1control", legacy=False)
+    try:
+        with open(os.path.join(root, "u1control", "presence.json"), encoding="utf-8") as f:
+            seen.append(json.load(f)["pid"])
+    except (OSError, ValueError):
+        pass
+    time.sleep(0.02)
+m.leave()
+with open(out, "w") as f:
+    json.dump({"pid": os.getpid(), "seen": seen, "self_running": peer.state}, f)
+"""
+
+
+class TwoWindowsTest(unittest.TestCase):
+    def test_two_processes_converge_on_one_writer(self):
+        root = tempdir(self)
+        outs = [os.path.join(root, "a.json"), os.path.join(root, "b.json")]
+        procs = [subprocess.Popen([sys.executable, "-c", TWO_WINDOWS, PYTHON, root, out, "1.5"]) for out in outs]
+        for p in procs:
+            self.assertEqual(p.wait(60), 0)
+        results = []
+        for out in outs:
+            with open(out, encoding="utf-8") as f:
+                results.append(json.load(f))
+        # Each process sees itself in its own registry; the file settles on one pid and stays there.
+        self.assertEqual([r["self_running"] for r in results], ["running", "running"])
+        for r in results:
+            tail = r["seen"][len(r["seen"]) // 3:]
+            self.assertEqual(len(set(tail)), 1, "the presence file alternated: %r" % (sorted(set(tail)),))
+        self.assertEqual(results[0]["seen"][-1], results[1]["seen"][-1])
+        self.assertEqual([n for n in os.listdir(os.path.join(root, "u1control")) if n.endswith(".tmp")], [])
+
+
+class InstalledTest(unittest.TestCase):
+    def setUp(self):
+        fresh_registry(self)
+        self.root = tempdir(self)
+        self.clock = Clock()
+        plugins = os.path.join(self.root, "orca_plugins")
+        self.state("_subscribed/user-1/1111/", {"plugin_name": "Spooler", "installed_version": "0.39.16", "enabled": True})
+        self.state("_subscribed/user-1/2222/", {"plugin_name": "Kobra Control", "installed_version": "0.23.12",
+                                                "enabled": False})
+        self.state("_subscribed/user-1/3333/", {"plugin_name": "SnapSend", "installed_version": "1", "enabled": True})
+        self.state("_subscribed/user-1/4444/", "{broken")
+        self.state("embedder_dev/", {"plugin_name": "Embedder", "installed_version": 5})
+        self.state("plugin_data/", {"plugin_name": "Organizer", "installed_version": "1", "enabled": True})
+        self.state("_subscribed/user-1/config-x/", {"plugin_name": "Organizer", "installed_version": "1"})
+        with open(os.path.join(plugins, "config.json"), "w") as f:
+            f.write("{}")
+        self.u1 = mesh.Mesh("u1control", "U1 Control", "1", root=self.root, clock=self.clock)
+
+    def state(self, rel, doc):
+        folder = os.path.join(self.root, "orca_plugins", rel)
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, ".install_state.json"), "w", encoding="utf-8") as f:
+            f.write(doc if isinstance(doc, str) else json.dumps(doc))
+
+    def test_the_scan_reads_orcas_install_state(self):
+        self.assertEqual(self.u1.installed(), {"spooler": {"version": "0.39.16", "enabled": True},
+                                               "kobracontrol": {"version": "0.23.12", "enabled": False},
+                                               "embedder": {"version": "", "enabled": True}})
+        self.assertEqual(mesh.scan_installed(""), {})
+        self.assertEqual(mesh.scan_installed(os.path.join(self.root, "nowhere")), {})
+
+    def test_the_scan_is_kept_a_minute(self):
+        first = self.u1.installed()
+        self.state("_subscribed/user-1/5555/", {"plugin_name": "Organizer", "installed_version": "0.17", "enabled": True})
+        self.assertEqual(self.u1.installed(), first)
+        self.assertIn("organizer", self.u1.installed(force=True))
+        self.clock.t += mesh.INSTALLED_TTL + 1
+        self.assertIn("organizer", self.u1.installed())
+
+    def test_companion_rows(self):
+        spooler = mesh.Mesh("spooler", "Spooler", "0.40.0", clock=self.clock)
+        spooler.join(caps={"spool_source": {"v": 1}}, page={"kind": "tab", "window": True}, wizard={"done": True})
+        rows = {r["id"]: r for r in self.u1.companions(needs={"spooler": {"spool_source": 1}})}
+        self.assertEqual(list(rows), ["spooler", "kobracontrol"])   # the catalog's relevant list for U1 Control
+        self.assertEqual((rows["spooler"]["state"], rows["spooler"]["open"], rows["spooler"]["version"],
+                          rows["spooler"]["wizard_done"]), ("running", "window", "0.40.0", True))
+        self.assertEqual((rows["kobracontrol"]["state"], rows["kobracontrol"]["open"]), ("off", None))
+        self.assertTrue(rows["kobracontrol"]["url"].startswith("https://cloud.orcaslicer.com/p/"))
+        self.assertEqual(rows["kobracontrol"]["text"], "Kobra Control is installed but turned off: turn it on in Plugins.")
+        rows = {r["id"]: r for r in self.u1.companions(["spooler", "embedder", "organizer"],
+                                                       needs={"spooler": {"slot_links": 1}})}
+        self.assertEqual(rows["spooler"]["state"], "update")
+        self.assertEqual(rows["embedder"]["state"], "not_loaded")
+        self.assertEqual(rows["organizer"]["state"], "missing")
+        spooler.update(caps={"slot_links": {"v": 2}}, page={"kind": "tab", "url": "http://127.0.0.1:7125/"})
+        row = self.u1.companions(["spooler"], needs={"spooler": {"slot_links": 1}})[0]
+        self.assertEqual(row["state"], "newer")
+        row = self.u1.companions(["spooler"])[0]
+        self.assertEqual((row["open"], row["page_url"]), ("url", "http://127.0.0.1:7125/"))
+        spooler.update(page={"kind": "tab"})
+        self.assertEqual(self.u1.companions(["spooler"])[0]["open"], "tab")
+        self.clock.t += mesh.STALE + 1
+        self.assertEqual(self.u1.companions(["spooler"])[0]["open"], None)   # not answering: nothing to open
+        self.assertEqual(mesh.Mesh("organizer", "Organizer", "1").companions(), [])
+        self.assertEqual(self.u1.companions(["unknown_plugin"])[0]["name"], "unknown_plugin")
+
+    def test_an_older_companion_from_its_file(self):
+        folder = os.path.join(self.root, "spooler")
+        os.makedirs(folder)
+        doc = {"schema": mesh.LEGACY_SCHEMA, "version": 1, "plugin": "spooler", "plugin_version": "0.39.0",
+               "session": "s", "pid": os.getpid(), "ts": self.clock.t, "state": "active"}
+        with open(os.path.join(folder, "presence.json"), "w", encoding="utf-8") as f:
+            json.dump(doc, f)
+        self.assertEqual(self.u1.companions(["spooler"])[0]["state"], "running")
+        self.assertEqual(self.u1.companions(["spooler"], needs={"spooler": {"spool_source": 1}})[0]["state"], "update")
+        with open(os.path.join(folder, "presence.json"), "w", encoding="utf-8") as f:
+            json.dump({**doc, "state": "stopped"}, f)
+        self.assertEqual(self.u1.companions(["spooler"])[0]["state"], "not_loaded")   # from the install scan
+
+
+class HelpersTest(unittest.TestCase):
+    def test_data_root(self):
+        root = tempdir(self)
+        storage = os.path.join(root, "orca_plugins", "plugin_data", "abc")
+        self.assertEqual(mesh.data_root(storage), root)
+        self.assertEqual(mesh.data_root(""), "")
+        self.assertEqual(mesh.data_root(None), "")
+
+    def test_plain_data_limits(self):
+        nested = []
+        for _ in range(40):
+            nested = [nested]
+        with self.assertRaises(ValueError):
+            mesh.plain(nested)
+        self.assertEqual(mesh.plain((1, "a", None, True, 2.5)), [1, "a", None, True, 2.5])
+
+    def test_data_root_outside_orca(self):
+        root = tempdir(self)
+        self.assertEqual(mesh.data_root(os.path.join(root, "dev-install")), "")
+
+    def test_a_beat_without_a_handler_drops_requests(self):
+        fresh_registry(self)
+        sp = mesh.Mesh("spooler", "Spooler", "1")
+        sp.join()
+        mesh.Mesh("u1control", "U1", "1").send("spooler", "refresh")
+        sp.beat()
+        self.assertEqual(sp.drain_inbox(), [])
+
+    def test_windows_lock_without_fcntl(self):
+        calls = []
+
+        class Msvcrt:
+            LK_NBLCK, LK_UNLCK = 2, 0
+            busy = 1
+
+            def locking(self, fd, mode, size):
+                calls.append(mode)
+                if mode == self.LK_NBLCK and self.busy:
+                    self.busy -= 1
+                    raise OSError("locked")
+        root = tempdir(self)
+        with mock.patch.object(mesh, "fcntl", None), mock.patch.object(mesh, "msvcrt", Msvcrt(), create=True):
+            with mesh._file_lock(os.path.join(root, "x.json"), 1):
+                pass
+        self.assertEqual(calls, [2, 2, 0])
+
+    def test_write_failure_leaves_no_temporary_file(self):
+        root = tempdir(self)
+        path = os.path.join(root, "p", "presence.json")
+        with mock.patch.object(mesh.os, "replace", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                mesh._write_json(path, {})
+            with mock.patch.object(mesh.os, "remove", side_effect=OSError("busy")):
+                with self.assertRaises(OSError):
+                    mesh._write_json(path, {})
+        self.assertFalse(os.path.exists(path))
+
+    def test_lock_timeout_against_another_process(self):
+        root = tempdir(self)
+        path = os.path.join(root, "presence.json")
+        ready = os.path.join(root, "ready")
+        holder = subprocess.Popen([sys.executable, "-c", textwrap.dedent("""
+            import sys, time
+            sys.path.insert(0, sys.argv[1])
+            import mesh
+            with mesh._file_lock(sys.argv[2], 5):
+                open(sys.argv[3], "w").close()
+                time.sleep(1.0)
+            """), PYTHON, path, ready])
+        self.addCleanup(holder.wait, 30)
+        deadline = time.monotonic() + 20
+        while not os.path.exists(ready):
+            self.assertIsNone(holder.poll())
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.01)
+        with self.assertRaises(TimeoutError):
+            with mesh._file_lock(path, 0.1):
+                pass
+
+
+AUDIT = """
+import json, os, sys
+sys.path.insert(0, sys.argv[1])
+root = sys.argv[2]
+events = []
+def hook(event, args):
+    if event == "open":
+        events.append([event, args[0] if isinstance(args[0], str) else type(args[0]).__name__, str(args[1]), args[2]])
+    elif event in ("os.remove", "os.rename", "os.replace", "os.mkdir", "tempfile.mkstemp", "os.fdopen",
+                   "subprocess.Popen", "socket.connect"):
+        events.append([event, str(args[0]), "", 0])
+import mesh
+sys.addaudithook(hook)
+m = mesh.Mesh("u1control", "U1 Control", "1", root=root)
+m.join(caps={"slot_links": {"v": 1}})
+m.peer("spooler"); m.companions(); m.sync_legacy({}); m.stop_legacy(); m.beat(None, lambda: {})
+before = list(events)
+m.ready()
+m.sync_legacy({}); m.peer("spooler"); m.installed(force=True); m.leave()
+print(json.dumps({"before": before, "after": events[len(before):]}))
+"""
+
+
+class AuditTest(unittest.TestCase):
+    """OrcaSlicer's audit hook refuses writes before request_permissions and shows a targetless prompt for an open
+    without a path. mesh.py does neither."""
+
+    def test_no_write_before_ready_and_every_open_by_path(self):
+        root = tempdir(self)
+        folder = os.path.join(root, "orca_plugins", "_subscribed", "u", "1")
+        os.makedirs(folder)
+        with open(os.path.join(folder, ".install_state.json"), "w") as f:
+            json.dump({"plugin_name": "Spooler", "installed_version": "1", "enabled": True}, f)
+        result = json.loads(run_child(AUDIT, root))
+
+        def writes(events):
+            return [e for e in events if e[0] != "open" or any(c in e[2] for c in "wa+x") or (e[3] or 0) & 0o3]
+        self.assertEqual(writes(result["before"]), [])
+        self.assertTrue(writes(result["after"]))   # after ready(): the presence file is written
+        for event in result["before"] + result["after"]:
+            self.assertNotIn(event[0], ("tempfile.mkstemp", "os.fdopen", "subprocess.Popen", "socket.connect"))
+            if event[0] == "open":
+                self.assertNotEqual(event[1], "int", "an open without a path: %r" % (event,))
+                self.assertTrue(event[1].startswith(root), event)
+                self.assertNotRegex(event[1][len(root):], r"(?i)conf|secret|cert")
+
+
+if __name__ == "__main__":
+    unittest.main()
