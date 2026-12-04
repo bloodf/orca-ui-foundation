@@ -208,5 +208,36 @@ class FilledMaterialBugs(unittest.TestCase):
         self.assertEqual(fm.pick_filament_preset(["Generic PLA @U1"], {"type": "PLA"}), "Generic PLA @U1")
 
 
+class Xrev2FillerBugs(unittest.TestCase):
+    """Outside review round 2 (5.19.8)."""
+
+    def test_same_polymer_same_filler_is_a_variant(self):
+        for candidate, material in (("PA-CF", "PA6-CF"), ("PA-CF", "PA12-CF"), ("PA-GF", "PA6-GF"), ("PA6-CF", "PA-CF"),
+                                    ("PA-CF", "PA6 CF")):
+            self.assertEqual(fm.type_score(candidate, material), 1, (candidate, material))
+        for candidate, material in (("PA-GF", "PA6-CF"), ("PETG-CF", "PET-CF"), ("PPA-CF", "PA-CF"), ("PE", "PETG")):
+            self.assertEqual(fm.type_score(candidate, material), -1, (candidate, material))
+        parents = [{"name": "Generic PA @System", "vendor": "Generic", "type": "PA", "printers": []},
+                   {"name": "Generic PA-CF @System", "vendor": "Generic", "type": "PA-CF", "printers": []}]
+        for material in ("PA6-CF", "PA12-CF"):
+            filament = {"name": "Fiberon " + material, "material": material, "vendor": {"name": "Polymaker"}}
+            self.assertEqual(fm.best_parent(filament, "U1", parents), "Generic PA-CF @System", material)
+        ofd = [{"brand": "eSUN", "material": "PA-CF", "filament": "x", "profile_name": "eSUN PA-CF (OFD)", "id": "1",
+                "path": "a.json", "inherits": "Generic PA-CF @System"}]
+        self.assertEqual([r["name"] for r in fm.rank_ofd(ofd, "eSUN", "PA6-CF")], ["eSUN PA-CF (OFD)"])
+
+    def test_a_parent_without_the_spools_filler_ranks_below_a_filled_one(self):
+        parents = [{"name": "Bambu PA @U1", "vendor": "Bambu Lab", "type": "PA", "printers": ["U1"]},
+                   {"name": "Generic PA-CF @System", "vendor": "Generic", "type": "PA-CF", "printers": []}]
+        filament = {"name": "PA-CF", "material": "PA-CF", "vendor": {"name": "Bambu Lab"}}
+        ranked = fm.rank_parents(filament, "U1", parents)
+        self.assertEqual([r["name"] for r in ranked], ["Generic PA-CF @System", "Bambu PA @U1"])
+        self.assertIn(["no_filler", "CF"], ranked[1]["reasons"])
+        self.assertEqual(fm.best_parent(filament, "U1", parents[:1]), "Bambu PA @U1")   # nothing filled: the plain one
+        # A filled preset whose filament_type is the plain polymer (OrcaSlicer's "Snapmaker PA-CF @U1" is type PA).
+        named = {"name": "Snapmaker PA-CF @U1", "vendor": "Generic", "type": "PA", "printers": ["U1"]}
+        self.assertEqual(fm.best_parent({"material": "PA6-CF"}, "U1", [named, parents[0]]), "Snapmaker PA-CF @U1")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,4 +1,4 @@
-# Orca UI foundation 5.19.8 — Vue and PrimeVue
+# Orca UI foundation 5.19.9 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.19.8" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.19.9" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.19.9 fixes three findings of a second outside review. In `python/filmatch.py`, the same polymer with the same filler is a variant whatever the grade between (`PA-CF` for a `PA6-CF` or `PA12-CF` spool; before, those took plain `Generic PA` and `rank_ofd` offered nothing for them), and Spooler's parent choice now applies `FILLER_MISSING` too: a parent without the spool's filler (CF, GF, from its filament_type or its name, as OrcaSlicer's "Snapmaker PA-CF" is type PA) ranks below every filled one, with the reason `no_filler`. Against Spooler's parity fixture this changes 11 recorded picks, each a filled spool that took a plain parent by its name words and now takes a filled one. `scripts/trim-prime-css.mjs` no longer ends a quoted CSS string at an escaped quote. Plugins bump the tag and rebuild, which copies the new `filmatch.py`.
 
 Version 5.19.8 fixes a regression of 5.19.6 in `python/filmatch.py`: a PET-CF spool took a plain PETG parent (Generic PETG, eSUN PETG) over the PET-CF presets, because `type_score` called any type of the same OrcaFilamentLibrary family a variant, and PET-CF's family is PETG. A variant now has to extend the material's name as well as share its polymer or family (`PETG` for `PET`, `PLA-CF` for `PLA`; not `PE` for `PETG`, not `PETG` or `PETG-CF` for `PET-CF`). Spooler's parity fixture (2054 recorded `best_parent` picks) gives the same picks as before 5.19.6 except the 22 PET and PET-CF spools that took "Generic PE". A toolhead's filler (CF, GF) now counts in `rank_filament_presets`: a preset without it loses 50 points (`FILLER_MISSING`), more than vendor and printer give, so `Generic PA-CF` beats `Bambu PA` for a Bambu PA-CF spool, and the plain one is still offered when nothing filled fits. `fillers()` is new. Plugins bump the tag and rebuild, which copies the new `filmatch.py`.
 
