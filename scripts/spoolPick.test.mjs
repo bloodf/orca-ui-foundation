@@ -62,3 +62,15 @@ test('2000 spools in 13 colours make 13 groups', () => {
   assert.equal(groups.length, 13);
   assert.equal(groups.reduce((n, g) => n + g.spools.length, 0), 2000);
 });
+
+test('a colour\'s name: the page\'s, else its fullest spool\'s name or material, never the spool id', async () => {
+  const { colourGroupName } = await import('../src/components/spoolPick.ts');
+  const labels = { unknown: 'Unknown', noColour: 'No colour' };
+  const group = spools => groupByColour(spools)[0];
+  assert.equal(colourGroupName(group([{ id: 42, colour: '#ff0000' }]), labels), 'Unknown');
+  assert.equal(colourGroupName(group([{ id: 42, colour: '#ff0000', material: 'PLA' }]), labels), 'PLA');
+  assert.equal(colourGroupName(group([{ id: 42, colour: '#ff0000', name: 'Red', material: 'PLA' }]), labels), 'Red');
+  assert.equal(colourGroupName(group([{ id: 42 }]), labels), 'No colour');
+  assert.equal(colourGroupName(group([{ id: 42, colour: '#ff0000' }]), labels, () => 'Rot'), 'Rot');
+  assert.equal(colourGroupName(group([{ id: 42, colour: '#ff0000' }]), labels, () => ''), 'Unknown');
+});

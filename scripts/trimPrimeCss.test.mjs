@@ -52,3 +52,9 @@ test('the Vite plugin only touches PrimeVue style modules', () => {
   assert.equal(transform(code, '/app/node_modules/@primeuix/styles/dist/button/index.mjs').code, 'var s=" .p-a{color: red;}";');
   assert.equal(transform(code, '/app/node_modules/.pnpm/primevue@5.0.6/node_modules/primevue/button/style/index.mjs?v=1').code, 'var s=" .p-a{color: red;}";');
 });
+
+test('a comment inside a quoted CSS string is content and stays; a quote inside a comment does not start a string', () => {
+  assert.equal(trimCssLiteral('"\\n.a { content: \'/* keep */\'; }\\n"'), '" .a{content: \'/* keep */\';}"');
+  assert.equal(trimCssLiteral('"\\n.a { content: \\"/* keep */\\"; }\\n"'), '" .a{content: \\"/* keep */\\";}"');
+  assert.equal(trimCssLiteral('"\\n/* don\'t */\\n.a { color: red; }\\n"'), '" .a{color: red;}"');
+});

@@ -114,5 +114,39 @@ class NonceBugs(unittest.TestCase):
         self.assertEqual(html.count('nonce="%s"' % nonce), 2)
 
 
+class XrevMatchingBugs(unittest.TestCase):
+    """Outside review 2026-12: polymers that share a prefix are other materials, not variants."""
+
+    def test_type_score_needs_the_same_polymer(self):
+        for candidate, material in (("PE", "PETG"), ("PC", "PCTG"), ("PP", "PPA-CF"), ("PETG", "PE"), ("", ""), ("PLA", "")):
+            self.assertEqual(fm.type_score(candidate, material), -1, (candidate, material))
+        for candidate, material in (("PLA-CF", "PLA"), ("PLA", "PLA Glow"), ("PA", "PA12-CF"), ("PETG", "PET"), ("PPA-GF", "PPA-CF")):
+            self.assertEqual(fm.type_score(candidate, material), 1, (candidate, material))
+        self.assertEqual(fm.type_score("PLA", "pla+"), 6)
+        self.assertEqual(fm.type_score("PA", "Nylon"), 6)
+        self.assertEqual(fm.type_score("PLA", "PLA Matte"), 6)   # Spoolman's spelling, an alias of PLA
+
+    def test_parents_and_ofd_of_another_polymer_are_not_offered(self):
+        parents = [{"name": "Generic PETG @System", "vendor": "Generic", "type": "PETG", "printers": []}]
+        self.assertEqual(fm.best_parent({"material": "PE"}, "P1", parents), "")
+        ofd = [{"brand": "eSUN", "material": "PCTG", "filament": "x", "profile_name": "eSUN PCTG (OFD)", "id": "1",
+                "path": "a.json", "inherits": "Generic PCTG @System"}]
+        self.assertEqual(fm.rank_ofd(ofd, "eSUN", "PC"), [])
+
+    def test_preset_material_filter_needs_the_whole_polymer(self):
+        for ftype, preset in (("PE", "Generic PETG @U1"), ("PC", "Generic PCTG @U1"), ("PP", "Generic PPA-CF @U1"),
+                              ("PA", "Pastel PLA @U1")):
+            self.assertEqual(fm.pick_filament_preset([preset], {"type": ftype}), "", (ftype, preset))
+        for ftype, preset in (("PLA", "Generic PLA-CF @U1"), ("PLA", "Generic PLA+ @U1"), ("PA", "Generic PA12 @U1")):
+            self.assertEqual(fm.pick_filament_preset([preset], {"type": ftype}), preset, (ftype, preset))
+
+    def test_a_type_with_a_space_matches_its_own_preset(self):
+        ranked = fm.rank_filament_presets(["Generic PLA @U1", "Generic PLA Matte @U1"], {"type": "PLA Matte"})
+        self.assertEqual(ranked[0]["name"], "Generic PLA Matte @U1")
+        self.assertIn(["material", "PLA MATTE"], ranked[0]["reasons"])
+        silk = fm.rank_filament_presets(["Generic PLA @U1", "Generic PLA Silk @U1", "Generic PLA Matte @U1"], {"type": "PLA Silk"})
+        self.assertEqual(silk[0]["name"], "Generic PLA Silk @U1")
+
+
 if __name__ == "__main__":
     unittest.main()

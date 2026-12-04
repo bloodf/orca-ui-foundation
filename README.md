@@ -1,4 +1,4 @@
-# Orca UI foundation 5.19.5 — Vue and PrimeVue
+# Orca UI foundation 5.19.6 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.19.5" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.19.6" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.19.6 fixes five findings of an outside review. In `python/filmatch.py`, polymers that share a prefix are no longer taken for one another: `type_score` calls a type a variant only for the same polymer or OrcaFilamentLibrary family (`PLA-CF` for `PLA`, `PET` for `PETG`), not `PE` for `PETG`, `PC` for `PCTG` or `PP` for `PPA-CF`, and an empty type matches nothing; a toolhead's preset must name the whole polymer (`PA` no longer finds `Pastel PLA`); and a type with a space (`PLA Matte`) gets its own preset first. `OuiSpoolPick` no longer shows a spool id as a colour's name (`labels.unknown` instead; the rule is `colourGroupName` in `spoolPick.ts`). `scripts/trim-prime-css.mjs` keeps `/* ... */` inside a quoted CSS string. Plugins bump the tag and rebuild, which copies the new `filmatch.py`.
 
 Version 5.19.5: `install_bundle()` in `python/filmatch.py` holds a lock file per bundle (`<data folder>/user/<account>/.<bundle id>.install.lock`, outside `_local`, so OrcaSlicer never reads it as part of a bundle). Before, when OrcaSlicer refused a bundle in one window, that window's rollback could remove a preset another window had just installed into the same bundle. Plugins bump the tag and rebuild, which copies the new `filmatch.py`.
 

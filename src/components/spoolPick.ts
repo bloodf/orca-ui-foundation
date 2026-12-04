@@ -75,3 +75,12 @@ export function groupByColour<T extends OuiPickSpool>(spools: readonly T[]): Oui
 export function materialsOf(spools: readonly OuiPickSpool[]): string[] {
   return [...new Set(spools.map(s => (s.material ?? '').trim()).filter(Boolean))];
 }
+
+/** A colour group's name for its swatch, tooltip and dialog: the page's own name for the colour, else its fullest
+ *  spool's name or material, else `labels.unknown`; `labels.noColour` for the spools without a colour. Never the spool
+ *  id: it is the inventory's own number, not a name people know. */
+export function colourGroupName<T extends OuiPickSpool>(g: OuiColourGroup<T>, labels: { unknown: string; noColour: string },
+  colourName?: (group: OuiColourGroup<T>) => string | null | undefined): string {
+  const lead = g.spools[0];
+  return colourName?.(g) || (g.key ? lead?.name || lead?.material || labels.unknown : labels.noColour);
+}

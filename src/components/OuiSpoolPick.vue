@@ -5,7 +5,7 @@ import InputText from 'primevue/inputtext';
 import OuiLevel from './OuiLevel.vue';
 import OuiSwatch from './OuiSwatch.vue';
 import { fuzzyFilter } from './fuzzy';
-import { groupByColour, materialsOf, type OuiColourGroup, type OuiPickSpool } from './spoolPick';
+import { colourGroupName, groupByColour, materialsOf, type OuiColourGroup, type OuiPickSpool } from './spoolPick';
 
 /*
  * Pick a spool colour first. The picker draws one swatch per colour (spoolPick.ts groups them), with a count when more
@@ -59,8 +59,7 @@ const groups = computed(() => groupByColour(shown.value));
 const selectedKey = computed(() => (props.selected == null ? null : groups.value.find(g => g.spools.some(s => s.id === props.selected))?.key ?? null));
 
 const count = (n: number) => props.labels.spools.replace('{n}', String(n));
-const lead = (g: OuiColourGroup<T>) => g.spools[0];
-const nameOf = (g: OuiColourGroup<T>) => props.colourName?.(g) || (g.key ? lead(g).name || lead(g).material || `#${lead(g).id}` : props.labels.noColour);
+const nameOf = (g: OuiColourGroup<T>) => colourGroupName(g, props.labels, props.colourName);
 const groupLabel = (g: OuiColourGroup<T>) => (g.spools.length > 1 ? `${nameOf(g)} · ${count(g.spools.length)}` : nameOf(g));
 const named = computed(() => groups.value.length <= NAMED_MAX);
 const gramsText = (g: number | null | undefined) => (typeof g !== 'number' ? props.labels.unknown
