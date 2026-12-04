@@ -1,4 +1,4 @@
-# Orca UI foundation 5.21.3 — Vue and PrimeVue
+# Orca UI foundation 5.21.4 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.21.3" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.21.4" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.21.4: `wizard.Wizard(..., theme="auto")` (and `wizard.html_for(spec, lang, "auto")`) makes the guide follow the system's `prefers-color-scheme`, for a plugin with no host call for OrcaSlicer's dark mode (Spooler). `light` and `dark` are unchanged. The slim copy has it too. Plugins bump the tag and rebuild.
 
 Version 5.21.3: in `python/mesh.py`, a legacy `presence.json` of another process reads as `other_process` ("running in another OrcaSlicer window") only when it is fresh and active. Before, the process id was checked first, so a file left by an earlier OrcaSlicer run, however old or stopped, made a long-gone Spooler look like it was running in another window. `companions()` counts a companion seen only in its file when that file is running or `other_process`; a stale or stopped file is `absent`. Plugins on 5.20 or 5.21 bump to 5.21.3.
 
@@ -69,7 +71,7 @@ guide.ready()                                                # with mesh.ready()
 - **Actions** are the plugin's own functions, named in the spec and passed in `actions`. Each runs on a thread the wizard starts (never on OrcaSlicer's UI thread, never in another plugin) and returns `{"ok", "text", "data"}`; an exception or an answer that is not plain data reads as `ok: false` with its message. The page can only run actions its spec names.
 - **When it shows.** `activate(needs_setup=None)` starts a thread that waits for `ready()` (up to 5 minutes), waits one more second for OrcaSlicer to finish loading the plugin, and opens the guide when this guide version was neither finished nor skipped and `needs_setup()` is true. Use `needs_setup` so that people who already set the plugin up never see it. `open()` shows it at any time (Plugins > Run entry, a Settings button); it returns False when the guide is already open. Finish writes `{"done": true, "version"}`, Skip or closing the window writes `{"skipped": true, "version"}`; either way it opens by itself again only when `"version"` in the spec goes up. With a joined mesh, Finish and Skip also publish `wizard: {"done", "version"}`.
 - **Files and permissions.** The state file is written by path, through a temporary named for the process and thread, and never before `ready()`. Call `ready()` after `orca.request_permissions`. The window is `orca.host.ui.create_window(..., style=WINDOW_MODELESS)` (no style on a host without it), 640 x 560.
-- **Page.** No network, no other script (`default-src 'none'`), text set with `textContent` only. A listing link must start with `https://cloud.orcaslicer.com/p/`, and a companion's own page must be on `127.0.0.1` or `localhost`. The theme is `light` or `dark` from the plugin.
+- **Page.** No network, no other script (`default-src 'none'`), text set with `textContent` only. A listing link must start with `https://cloud.orcaslicer.com/p/`, and a companion's own page must be on `127.0.0.1` or `localhost`. The theme is `light` or `dark` from the plugin, or `auto` to follow the system (since 5.21.4).
 - **Size.** `wizard.py` is about 11 KB deflated in a wheel and `mesh.py` 8 KB. Since 5.21.1 the foundation ships slim copies without docstrings and comments (`python/slim/`, about 9.8 KB and 5.4 KB): vendor those when the wheel is tight.
 
 Version 5.20.0 adds `python/mesh.py`, the plugin mesh: which companion plugins are loaded, installed or turned off in this OrcaSlicer, what they offer, and a mailbox to ask them for something. Standard library only, no `orca` import; each plugin's build copies it like `filmatch.py`. See "The plugin mesh (python/mesh.py)" below. Nothing else changes.

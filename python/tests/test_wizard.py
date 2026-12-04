@@ -149,6 +149,9 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(json.loads(boot)["text"]["next"], "Weiter")
         self.assertIn("default-src 'none'", html)
         self.assertIn('class="light"', wizard.html_for(spec, "xx", "anything"))
+        auto = wizard.html_for(spec, "en", "auto")   # OrcaSlicer's dark mode followed through prefers-color-scheme
+        self.assertIn('class="auto"', auto)
+        self.assertIn("@media (prefers-color-scheme:dark){.auto{", auto)
 
 
 class WizardTest(unittest.TestCase):
