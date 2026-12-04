@@ -1,4 +1,4 @@
-# Orca UI foundation 5.21.1 — Vue and PrimeVue
+# Orca UI foundation 5.21.2 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.21.1" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.21.2" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.21.2: `python/mesh.py` no longer reads OrcaSlicer's `.install_state.json` files. OrcaSlicer denies plugins every file of that name and shows that it blocked the plugin, so in OrcaSlicer the scan failed and every companion read as "not installed". A companion that is not loaded is now `absent` ("isn't running in this OrcaSlicer"), with its Orca Cloud listing for Get; `off`, `not_loaded` and `missing` are gone (a plugin can't know them), and `installed()` returns `{}`. `OuiCompanions` (`OuiCompanionState`, `COMPANION_TONE`, `companionAction`) and the wizard's companions step and words follow: `absent` replaces the three, and Get shows for `absent` and `update`. Plugins on 5.20 or 5.21 bump straight to 5.21.2; a plugin that words `off`, `not_loaded` or `missing` labels words `absent` instead.
 
 Version 5.21.1 adds three things for adopting the mesh and the wizard:
 
@@ -72,11 +74,11 @@ Version 5.20.0 adds `python/mesh.py`, the plugin mesh: which companion plugins a
 
 ## The plugin mesh (python/mesh.py)
 
-OrcaSlicer runs every plugin in one Python interpreter, so a module in `sys.modules` (`orca_plugin_mesh`) is shared by all plugins of one OrcaSlicer. It holds plain data only. Three layers answer through one `Peer` object:
+OrcaSlicer runs every plugin in one Python interpreter, so a module in `sys.modules` (`orca_plugin_mesh`) is shared by all plugins of one OrcaSlicer. It holds plain data only. Two layers answer through one `Peer` object:
 
 - **Registry** (exact, in memory): each plugin publishes a snapshot of itself; `peer(id)` is `running`, or `stale` after 60 s without a beat.
 - **Legacy files**: `<data folder>/<id>/presence.json` in the format older plugin versions read and write. Only the leader window writes it: the process whose pid the file holds, or anyone when it is absent, stopped, more than 20 s old or unreadable. Two OrcaSlicer windows no longer alternate the file. A plugin that is only in a file (an older version) reads as `Peer.source == "file"`.
-- **Installed**: OrcaSlicer's own `.install_state.json` beside each installed plugin, read only and kept for 60 s: installed version and whether it is turned on, also for plugins that are not loaded.
+- **Not used since 5.21.2: installed plugins.** OrcaSlicer refuses plugins every file named `.install_state.json` (its audit hook's denied file names) and tells the user it blocked the plugin, so mesh never opens one. Whether a companion that is not loaded is installed, turned off or missing can't be known; `installed()` returns `{}`.
 
 ```python
 import mesh
@@ -96,12 +98,12 @@ m.leave()                              # on_unload
 
 Rules:
 
-- **Ids** are fixed lower-case names (`spooler`, `u1control`, `kobracontrol`, `embedder`, `organizer`, `print_calculator`), never a module name. `CATALOG` holds each plugin's display name, the `plugin_name` OrcaSlicer writes in `.install_state.json`, its Orca Cloud listing (`/p/<token>`), the companions that matter to it (`relevant`) and printer preset words that suggest it (`suggest_when`).
+- **Ids** are fixed lower-case names (`spooler`, `u1control`, `kobracontrol`, `embedder`, `organizer`, `print_calculator`), never a module name. `CATALOG` holds each plugin's display name, its name in OrcaSlicer's Plugins dialog (`plugin_name`), its Orca Cloud listing (`/p/<token>`), the companions that matter to it (`relevant`) and printer preset words that suggest it (`suggest_when`).
 - **Plain data only.** `join`/`update`/`sync_legacy` accept dicts with text keys, lists, text, finite numbers, booleans and None (`plain()`); a function or object raises `TypeError`. OrcaSlicer's audit hook judges a file or network event by the plugin whose callback is running, so a function of plugin B run on plugin A's thread is judged as A. Never pass behaviour between plugins: publish data, and ask through the mailbox.
 - **Mailbox.** `send(to, action, args)` queues `{from, action, args, ts}` for a loaded plugin (False when it isn't); `args` are small text, numbers, booleans or None, and names suggesting a path, file, directory, password, token, key or auth are refused. The receiver drains it on its own thread: `start(handle=...)` calls `handle(request)` each beat (or call `drain_inbox()` yourself). At most 50 requests wait per plugin.
 - **Versions.** The registry module has `API = 1` (a v2 would be another module). An entry has `"mesh": 1`; a reader shows a higher value as `newer` and anything else as `incompatible`. A capability is `caps[name] = {"v": n, ...}`; `peer.cap(name, v)` returns it when `v` matches, else `caps["name@v"]`, which a provider that moved to a new version publishes for one release. `peer.cap_state(name, v)` is `ok`, `update` (the peer is older) or `newer`. Unknown fields are ignored; never give an old field a new meaning.
 - **Files and permissions.** The registry touches no file. Nothing is written before `ready()`: call it after `orca.request_permissions`. Every file is opened by path inside the data folder (no `os.fdopen`, `tempfile`, `subprocess`), temporary files carry the process and thread id, the legacy write holds `.presence.json.lock` next to the file (skipped for that beat when the other window holds it), and no path part is named `conf`, `config`, `secret` or `cert`. `leave()` marks the legacy presence stopped only when the file still names this process and session.
-- **Companions.** `companions(ids=None, needs=None)` gives one row per companion (default: the catalog's `relevant` list) with `state`: `running`, `stale`, `other_process`, `update`, `newer`, `off` (installed, turned off), `not_loaded` (installed and on, not loaded: restart or check Plugins) or `missing`; `text` (English, `STATE_TEXT`; word it through your own `tr()` by state), `version`, `url` (listing, for "Get"), `open` (`window`: send `open_window`; `url`: a link to the companion's local page in `page_url`; `tab`: name the tab, OrcaSlicer 2.5.3 cannot bring a tab forward) and `wizard_done`.
+- **Companions.** `companions(ids=None, needs=None)` gives one row per companion (default: the catalog's `relevant` list) with `state`: `running`, `stale`, `other_process`, `update`, `newer` or `absent` (not running in this OrcaSlicer: not installed, turned off or not loaded, which a plugin can't tell apart; offer Get, never say "not installed"); `text` (English, `STATE_TEXT`; word it through your own `tr()` by state), `version`, `url` (listing, for "Get"), `open` (`window`: send `open_window`; `url`: a link to the companion's local page in `page_url`; `tab`: name the tab, OrcaSlicer 2.5.3 cannot bring a tab forward) and `wizard_done`.
 
 Version 5.19.9 fixes three findings of a second outside review. In `python/filmatch.py`, the same polymer with the same filler is a variant whatever the grade between (`PA-CF` for a `PA6-CF` or `PA12-CF` spool; before, those took plain `Generic PA` and `rank_ofd` offered nothing for them), and Spooler's parent choice now applies `FILLER_MISSING` too: a parent without the spool's filler (CF, GF, from its filament_type or its name, as OrcaSlicer's "Snapmaker PA-CF" is type PA) ranks below every filled one, with the reason `no_filler`. Against Spooler's parity fixture this changes 11 recorded picks, each a filled spool that took a plain parent by its name words and now takes a filled one. `scripts/trim-prime-css.mjs` no longer ends a quoted CSS string at an escaped quote. Plugins bump the tag and rebuild, which copies the new `filmatch.py`.
 

@@ -15,7 +15,6 @@ ACTIONS = ("open_window", "refresh", "wizard")
 INBOX_MAX = 50
 ARG_TEXT_MAX = 200
 STALE = 60.0
-INSTALLED_TTL = 60.0
 
 LEGACY_SCHEMA = "orca-plugin-presence"
 LEGACY_VERSION = 1
@@ -51,9 +50,6 @@ STATE_TEXT = {
     "incompatible": "This version of %s can't share its data.",
     "newer": "%s is newer than this plugin understands: update this plugin.",
     "update": "Update %s to use it here.",
-    "off": "%s is installed but turned off: turn it on in Plugins.",
-    "not_loaded": "%s is installed but not loaded: restart OrcaSlicer or check the Plugins dialog.",
-    "missing": "%s isn't installed.",
     "absent": "%s isn't running in this OrcaSlicer.",
 }
 
@@ -151,7 +147,6 @@ class Mesh:
         self._writes = False
         self._joined = False
         self._fields = {}
-        self._installed = (None, 0.0)
         self._beat = None
         self._stop = threading.Event()
 
@@ -322,24 +317,16 @@ class Mesh:
             return False
         return True
 
-
     def installed(self, force=False):
-        cached, at = self._installed
-        if cached is not None and not force and self.clock() - at < INSTALLED_TTL:
-            return dict(cached)
-        found = scan_installed(self.root)
-        self._installed = (found, self.clock())
-        return dict(found)
+        return {}
 
     def companions(self, ids=None, needs=None):
         ids = CATALOG.get(self.id, {}).get("relevant", []) if ids is None else ids
         needs = needs or {}
-        installed = self.installed()
         rows = []
         for pid in ids:
             info = CATALOG.get(pid, {"name": pid})
             peer = self.peer(pid)
-            have = installed.get(pid)
             version = ""
             if peer is not None and peer.source == "memory":
                 state, version = peer.state, peer.version
@@ -350,11 +337,8 @@ class Mesh:
                 state, version = peer.state, peer.version
                 if (needs.get(pid) or {}) and state == "running":
                     state = "update"
-            elif have is not None:
-                state = "not_loaded" if have["enabled"] else "off"
-                version = have["version"]
             else:
-                state = "missing"
+                state = "absent"
             page = peer.page if peer is not None else {}
             opener = "window" if state == "running" and page.get("window") else \
                 "url" if state == "running" and page.get("url") else "tab" if state == "running" else None
@@ -380,39 +364,6 @@ def legacy_state(doc, plugin, now, pid):
     if ts > now + FUTURE_SLACK or now - ts > FRESH:
         return "stale"
     return "running"
-
-
-def scan_installed(root):
-    base = os.path.join(root, "orca_plugins") if root else ""
-    by_name = {v["plugin_name"]: k for k, v in CATALOG.items()}
-    found = {}
-    for folder in _install_folders(base):
-        doc = _read_json(os.path.join(folder, ".install_state.json"))
-        if not isinstance(doc, dict) or doc.get("plugin_name") not in by_name:
-            continue
-        version = doc.get("installed_version")
-        found[by_name[doc["plugin_name"]]] = {"version": version if isinstance(version, str) else "",
-                                              "enabled": doc.get("enabled") is not False}
-    return found
-
-
-def _install_folders(base):
-    out = []
-    for name in _listdir(base):
-        path = os.path.join(base, name)
-        if name == "_subscribed":
-            for user in _listdir(path):
-                out += [os.path.join(path, user, n) for n in _listdir(os.path.join(path, user))]
-        elif not name.startswith(".") and name != "plugin_data":
-            out.append(path)
-    return out
-
-
-def _listdir(path):
-    try:
-        return sorted(n for n in os.listdir(path) if not UNSAFE_PART.search(n) and os.path.isdir(os.path.join(path, n)))
-    except OSError:
-        return []
 
 
 def _read_json(path):

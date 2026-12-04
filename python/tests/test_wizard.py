@@ -302,7 +302,7 @@ class CompanionStepTest(unittest.TestCase):
         win.send({"op": "companions", "step": "friends"})
         rows = win.wait_posts(1)[0]["rows"]
         self.assertEqual([(r["id"], r["state"], r["open"]) for r in rows],
-                         [("spooler", "running", "window"), ("kobracontrol", "missing", None)])
+                         [("spooler", "running", "window"), ("kobracontrol", "absent", None)])
         win.send({"op": "open_companion", "id": "spooler"})
         self.assertEqual(win.posts[-1]["wizard"], {"op": "opened", "id": "spooler", "ok": True})
         self.assertEqual(self.spooler.drain_inbox()[0]["action"], "open_window")

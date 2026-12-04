@@ -53,23 +53,23 @@ TEXT = {
            "open": "Open", "get": "Get", "sent": "Asked {name} to open.", "tab": "Open the {name} tab.",
            "working": "Working…", "none": "Nothing found. Type it in instead.", "required": "Fill this in.",
            "running": "Running", "stale": "Not answering", "other_process": "In another window",
-           "update": "Update needed", "newer": "Newer", "off": "Turned off", "not_loaded": "Not loaded",
-           "missing": "Not installed", "on": "On"},
+           "update": "Update needed", "newer": "Newer",
+           "absent": "Not running here", "on": "On"},
     "pt-BR": {"close": "Fechar", "back": "Voltar", "next": "Avançar", "skip": "Pular configuração", "finish": "Concluir",
               "step": "Etapa {n} de {m}", "again": "Verificar de novo", "anyway": "Continuar sem verificar",
               "allow": "Permitir", "allowed": "Permitido", "open": "Abrir", "get": "Obter",
               "sent": "{name} foi chamado para abrir.", "tab": "Abra a aba {name}.", "working": "Trabalhando…",
               "none": "Nada encontrado. Digite em vez disso.", "required": "Preencha este campo.",
               "running": "Em execução", "stale": "Sem resposta", "other_process": "Em outra janela",
-              "update": "Precisa atualizar", "newer": "Mais novo", "off": "Desativado", "not_loaded": "Não carregado",
-              "missing": "Não instalado", "on": "Ligado"},
+              "update": "Precisa atualizar", "newer": "Mais novo",
+              "absent": "Não está em execução aqui", "on": "Ligado"},
     "es": {"close": "Cerrar", "back": "Atrás", "next": "Siguiente", "skip": "Omitir configuración", "finish": "Terminar",
            "step": "Paso {n} de {m}", "again": "Comprobar de nuevo", "anyway": "Continuar sin comprobar",
            "allow": "Permitir", "allowed": "Permitido", "open": "Abrir", "get": "Obtener",
            "sent": "Se pidió a {name} que se abra.", "tab": "Abre la pestaña {name}.", "working": "Trabajando…",
            "none": "No se encontró nada. Escríbelo.", "required": "Rellena este campo.", "running": "En marcha",
            "stale": "No responde", "other_process": "En otra ventana", "update": "Hay que actualizar",
-           "newer": "Más reciente", "off": "Desactivado", "not_loaded": "No cargado", "missing": "No instalado",
+           "newer": "Más reciente", "absent": "No está en marcha aquí",
            "on": "Activado"},
     "de": {"close": "Schließen", "back": "Zurück", "next": "Weiter", "skip": "Einrichtung überspringen", "finish": "Fertig",
            "step": "Schritt {n} von {m}", "again": "Erneut prüfen", "anyway": "Ohne Prüfung fortfahren",
@@ -77,29 +77,27 @@ TEXT = {
            "sent": "{name} wurde gebeten, sich zu öffnen.", "tab": "Öffne den Tab {name}.", "working": "Läuft…",
            "none": "Nichts gefunden. Gib es stattdessen ein.", "required": "Bitte ausfüllen.", "running": "Läuft",
            "stale": "Antwortet nicht", "other_process": "In einem anderen Fenster", "update": "Update nötig",
-           "newer": "Neuer", "off": "Ausgeschaltet", "not_loaded": "Nicht geladen", "missing": "Nicht installiert",
+           "newer": "Neuer", "absent": "Läuft hier nicht",
            "on": "An"},
     "zh-CN": {"close": "关闭", "back": "上一步", "next": "下一步", "skip": "跳过设置", "finish": "完成", "step": "第 {n} 步，共 {m} 步",
               "again": "重新检查", "anyway": "不检查直接继续", "allow": "允许", "allowed": "已允许", "open": "打开",
               "get": "获取", "sent": "已请求 {name} 打开。", "tab": "请打开 {name} 标签页。", "working": "处理中…",
               "none": "未找到。请直接输入。", "required": "请填写此项。", "running": "运行中", "stale": "无响应",
-              "other_process": "在另一个窗口中", "update": "需要更新", "newer": "版本较新", "off": "已关闭",
-              "not_loaded": "未加载", "missing": "未安装", "on": "开"},
+              "other_process": "在另一个窗口中", "update": "需要更新", "newer": "版本较新", "absent": "未在此运行", "on": "开"},
     "pl": {"close": "Zamknij", "back": "Wstecz", "next": "Dalej", "skip": "Pomiń konfigurację", "finish": "Zakończ",
            "step": "Krok {n} z {m}", "again": "Sprawdź ponownie", "anyway": "Kontynuuj bez sprawdzania",
            "allow": "Zezwól", "allowed": "Dozwolone", "open": "Otwórz", "get": "Pobierz",
            "sent": "Poproszono {name} o otwarcie.", "tab": "Otwórz kartę {name}.", "working": "Trwa…",
            "none": "Nic nie znaleziono. Wpisz ręcznie.", "required": "Uzupełnij to pole.", "running": "Działa",
            "stale": "Nie odpowiada", "other_process": "W innym oknie", "update": "Wymaga aktualizacji",
-           "newer": "Nowsza", "off": "Wyłączona", "not_loaded": "Niezaładowana", "missing": "Niezainstalowana",
+           "newer": "Nowsza", "absent": "Nie działa tutaj",
            "on": "Wł."},
     "cs": {"close": "Zavřít", "back": "Zpět", "next": "Další", "skip": "Přeskočit nastavení", "finish": "Dokončit",
            "step": "Krok {n} z {m}", "again": "Zkontrolovat znovu", "anyway": "Pokračovat bez kontroly",
            "allow": "Povolit", "allowed": "Povoleno", "open": "Otevřít", "get": "Získat",
            "sent": "{name} byl požádán o otevření.", "tab": "Otevřete kartu {name}.", "working": "Pracuji…",
            "none": "Nic nenalezeno. Zadejte to ručně.", "required": "Vyplňte toto pole.", "running": "Běží",
-           "stale": "Neodpovídá", "other_process": "V jiném okně", "update": "Nutná aktualizace", "newer": "Novější",
-           "off": "Vypnuto", "not_loaded": "Nenačteno", "missing": "Nenainstalováno", "on": "Zap."},
+           "stale": "Neodpovídá", "other_process": "V jiném okně", "update": "Nutná aktualizace", "newer": "Novější", "absent": "Zde neběží", "on": "Zap."},
 }
 
 
@@ -494,11 +492,11 @@ function show(){var s=step(),o=ok[s.id]||{};m.textContent="";$("t").textContent=
  paint()}
 function companion(x){var r=el("div","row"),g=el("span","g",x.name),st=x.state;
  if(x.version)g.appendChild(el("small",null,x.version));r.appendChild(g);
- r.appendChild(el("span","chip "+(st==="running"?"ok":st==="missing"?"":"wa"),T[st]||st));
+ r.appendChild(el("span","chip "+(st==="running"?"ok":st==="absent"?"":"wa"),T[st]||st));
  if(x.open==="window"){var b=el("button",null,T.open);b.onclick=function(){post({op:"open_companion",id:x.id})};r.appendChild(b)}
  else if(x.open==="url"&&/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?\\//.test(x.page_url)){var a=el("a",null,T.open);a.href=x.page_url;a.target="_blank";r.appendChild(a)}
  else if(x.open==="tab")r.appendChild(el("span","mu",fmt(T.tab,{name:x.name})));
- else if(st==="missing"&&x.url&&x.url.indexOf(B.listing)===0){var a=el("a",null,T.get);a.href=x.url;a.target="_blank";a.rel="noopener";r.appendChild(a)}
+ else if((st==="absent"||st==="update")&&x.url&&x.url.indexOf(B.listing)===0){var a=el("a",null,T.get);a.href=x.url;a.target="_blank";a.rel="noopener";r.appendChild(a)}
  return r}
 function check(s){var o=ok[s.id]=ok[s.id]||{};run(s.action,{},function(r){o.rows=(r.data||{}).rows||[];
  o.pass=r.ok&&o.rows.every(function(x){return x.ok});o.err=r.ok?"":r.text;show()})}

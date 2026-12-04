@@ -1,4 +1,4 @@
-"""python/mesh.py: the registry, the mailbox, the leader-written legacy presence, the installed scan, and the audit
+"""python/mesh.py: the registry, the mailbox, the leader-written legacy presence, and the audit
 rules (no write before ready(), every file opened by path). Two OrcaSlicer windows are two real processes here."""
 
 import importlib.util
@@ -376,44 +376,16 @@ class TwoWindowsTest(unittest.TestCase):
         self.assertEqual([n for n in os.listdir(os.path.join(root, "u1control")) if n.endswith(".tmp")], [])
 
 
-class InstalledTest(unittest.TestCase):
+class CompanionsTest(unittest.TestCase):
     def setUp(self):
         fresh_registry(self)
         self.root = tempdir(self)
         self.clock = Clock()
-        plugins = os.path.join(self.root, "orca_plugins")
-        self.state("_subscribed/user-1/1111/", {"plugin_name": "Spooler", "installed_version": "0.39.16", "enabled": True})
-        self.state("_subscribed/user-1/2222/", {"plugin_name": "Kobra Control", "installed_version": "0.23.12",
-                                                "enabled": False})
-        self.state("_subscribed/user-1/3333/", {"plugin_name": "SnapSend", "installed_version": "1", "enabled": True})
-        self.state("_subscribed/user-1/4444/", "{broken")
-        self.state("embedder_dev/", {"plugin_name": "Embedder", "installed_version": 5})
-        self.state("plugin_data/", {"plugin_name": "Organizer", "installed_version": "1", "enabled": True})
-        self.state("_subscribed/user-1/config-x/", {"plugin_name": "Organizer", "installed_version": "1"})
-        with open(os.path.join(plugins, "config.json"), "w") as f:
-            f.write("{}")
         self.u1 = mesh.Mesh("u1control", "U1 Control", "1", root=self.root, clock=self.clock)
 
-    def state(self, rel, doc):
-        folder = os.path.join(self.root, "orca_plugins", rel)
-        os.makedirs(folder, exist_ok=True)
-        with open(os.path.join(folder, ".install_state.json"), "w", encoding="utf-8") as f:
-            f.write(doc if isinstance(doc, str) else json.dumps(doc))
-
-    def test_the_scan_reads_orcas_install_state(self):
-        self.assertEqual(self.u1.installed(), {"spooler": {"version": "0.39.16", "enabled": True},
-                                               "kobracontrol": {"version": "0.23.12", "enabled": False},
-                                               "embedder": {"version": "", "enabled": True}})
-        self.assertEqual(mesh.scan_installed(""), {})
-        self.assertEqual(mesh.scan_installed(os.path.join(self.root, "nowhere")), {})
-
-    def test_the_scan_is_kept_a_minute(self):
-        first = self.u1.installed()
-        self.state("_subscribed/user-1/5555/", {"plugin_name": "Organizer", "installed_version": "0.17", "enabled": True})
-        self.assertEqual(self.u1.installed(), first)
-        self.assertIn("organizer", self.u1.installed(force=True))
-        self.clock.t += mesh.INSTALLED_TTL + 1
-        self.assertIn("organizer", self.u1.installed())
+    def test_installed_is_unknown(self):
+        self.assertEqual(self.u1.installed(), {})
+        self.assertEqual(self.u1.installed(force=True), {})
 
     def test_companion_rows(self):
         spooler = mesh.Mesh("spooler", "Spooler", "0.40.0", clock=self.clock)
@@ -422,14 +394,11 @@ class InstalledTest(unittest.TestCase):
         self.assertEqual(list(rows), ["spooler", "kobracontrol"])   # the catalog's relevant list for U1 Control
         self.assertEqual((rows["spooler"]["state"], rows["spooler"]["open"], rows["spooler"]["version"],
                           rows["spooler"]["wizard_done"]), ("running", "window", "0.40.0", True))
-        self.assertEqual((rows["kobracontrol"]["state"], rows["kobracontrol"]["open"]), ("off", None))
+        self.assertEqual((rows["kobracontrol"]["state"], rows["kobracontrol"]["open"]), ("absent", None))
         self.assertTrue(rows["kobracontrol"]["url"].startswith("https://cloud.orcaslicer.com/p/"))
-        self.assertEqual(rows["kobracontrol"]["text"], "Kobra Control is installed but turned off: turn it on in Plugins.")
-        rows = {r["id"]: r for r in self.u1.companions(["spooler", "embedder", "organizer"],
-                                                       needs={"spooler": {"slot_links": 1}})}
-        self.assertEqual(rows["spooler"]["state"], "update")
-        self.assertEqual(rows["embedder"]["state"], "not_loaded")
-        self.assertEqual(rows["organizer"]["state"], "missing")
+        self.assertEqual(rows["kobracontrol"]["text"], "Kobra Control isn't running in this OrcaSlicer.")
+        rows = {r["id"]: r for r in self.u1.companions(["spooler", "organizer"], needs={"spooler": {"slot_links": 1}})}
+        self.assertEqual((rows["spooler"]["state"], rows["organizer"]["state"]), ("update", "absent"))
         spooler.update(caps={"slot_links": {"v": 2}}, page={"kind": "tab", "url": "http://127.0.0.1:7125/"})
         row = self.u1.companions(["spooler"], needs={"spooler": {"slot_links": 1}})[0]
         self.assertEqual(row["state"], "newer")
@@ -453,7 +422,7 @@ class InstalledTest(unittest.TestCase):
         self.assertEqual(self.u1.companions(["spooler"], needs={"spooler": {"spool_source": 1}})[0]["state"], "update")
         with open(os.path.join(folder, "presence.json"), "w", encoding="utf-8") as f:
             json.dump({**doc, "state": "stopped"}, f)
-        self.assertEqual(self.u1.companions(["spooler"])[0]["state"], "not_loaded")   # from the install scan
+        self.assertEqual(self.u1.companions(["spooler"])[0]["state"], "absent")
 
 
 class HelpersTest(unittest.TestCase):
@@ -581,6 +550,47 @@ class AuditTest(unittest.TestCase):
                 self.assertNotEqual(event[1], "int", "an open without a path: %r" % (event,))
                 self.assertTrue(event[1].startswith(root), event)
                 self.assertNotRegex(event[1][len(root):], r"(?i)conf|secret|cert")
+
+
+DENIED = """
+import json, os, sys
+sys.path.insert(0, sys.argv[1])
+root = sys.argv[2]
+touched = []
+def hook(event, args):
+    # OrcaSlicer's audit hook refuses any plugin access to a file named .install_state.json (PluginAuditManager.cpp,
+    # default_denied_filenames) and shows the user that it blocked the plugin.
+    if event == "open" and isinstance(args[0], str) and os.path.basename(args[0]).startswith(".install_state.json"):
+        touched.append(args[0])
+        raise PermissionError("denied filename")
+import mesh
+sys.addaudithook(hook)
+m = mesh.Mesh("u1control", "U1 Control", "1", root=root)
+m.ready()
+m.join()
+rows = m.companions()
+installed = m.installed(force=True)
+print(json.dumps({"touched": touched, "rows": rows, "installed": installed}))
+"""
+
+
+class DeniedInstallStateTest(unittest.TestCase):
+    """OrcaSlicer 2.5 denies plugins every .install_state.json: mesh never opens one, and an absent companion reads as
+    not running here (with its listing), never as not installed."""
+
+    def test_install_state_is_never_opened_and_absent_is_not_missing(self):
+        root = tempdir(self)
+        for name, uuid in (("Spooler", "1111"), ("Kobra Control", "2222")):
+            folder = os.path.join(root, "orca_plugins", "_subscribed", "user-1", uuid)
+            os.makedirs(folder)
+            with open(os.path.join(folder, ".install_state.json"), "w") as f:
+                json.dump({"plugin_name": name, "installed_version": "1", "enabled": True}, f)
+        result = json.loads(run_child(DENIED, root))
+        self.assertEqual(result["touched"], [])
+        self.assertEqual(result["installed"], {})
+        self.assertEqual([(r["id"], r["state"]) for r in result["rows"]], [("spooler", "absent"), ("kobracontrol", "absent")])
+        self.assertEqual(result["rows"][0]["text"], "Spooler isn't running in this OrcaSlicer.")
+        self.assertTrue(result["rows"][0]["url"].startswith("https://cloud.orcaslicer.com/p/"))
 
 
 if __name__ == "__main__":
