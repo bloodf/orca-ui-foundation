@@ -1,12 +1,12 @@
 {
-  "version": "5.19.9",
+  "version": "5.20.0",
   "dependencies": {
     "@primeuix/themes": "^3.1.1",
     "primevue": "^5.0.5",
     "vue": "^3.5.46"
   },
   "files": {
-    "src/index.ts": "65a4798be91007dc53d985466b2ed8f8fbacbf78265daedafdc4cf165da0b36f",
+    "src/index.ts": "f42dc685b43cd247b73c0993a95a467f0b1d8e5b4d38db547fe8c1e9b72a9c80",
     "src/license.ts": "f2c83aeec15ac664d478bf5258bc1864ccf2dfe6d2bd4ab826596b118b630f89",
     "src/theme.ts": "285d0b66e3b238cc25f24b76208ec2ee15bf6968f3bb2910a9f220371f1c4829",
     "src/palette.json": "3cd24ad437b8937db36b0201674e3c54f7b30d0dd751ba587b69918fb20b522c",
@@ -88,12 +88,13 @@
     "python/filmatch.py": "6c2c0117c7eb309725f8d9e888cdc44d3e3f517690ee75e967108064b42967d3",
     "python/projectsync.py": "739b56d8b4fc7c6e13c07448747e19083f572cdc13669e2e0a9ee7e828ceee01",
     "python/pagehost.py": "aded9610ba1baf728741e73b5dc02d45357ea1e9a1d629c42078744e4e0d0e87",
+    "python/mesh.py": "c6a8ea6a5263f1eb83da235f9b1e29816f08e3254552bc01d4cb76753146a047",
     "testing/chrome.mjs": "512a4eae66aabbdc6dfb7aa00fbade934de928ec70b9b8724c7f08ae83771aac",
-    "package.json": "efe61ecba7e65cad411cfe021dadccb01678be935e65d5d43dc886a1fb04f94c",
-    "package-lock.json": "973bc1a2328f726bddc8dd62bca9102ba966075cafa388322bcc942b0594f7d9",
+    "package.json": "05d43b9a2257a10ea5fed16524162d569afa271fbe77bb1a1119889e9c4c473b",
+    "package-lock.json": "8de2fc6fe15a23b7980b6d8b11e697a376ae4c050b5aa255511ca389d1493930",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
-    "README.md": "213f8b9e50fc90143288ae7b790f1f23523bd6a418a6608a3317b7049f8d5f64",
+    "README.md": "510e662adaa07dd6701360466a1e9e83cc6615c2ee94567b6bc57d080579d9d6",
     "DESIGN.md": "5c5eed6afc7df85d6261bb848b87358bdd4d4e07c26c48eafb07ea2c4bda4314",
     "MIGRATION-5.0.md": "a58ec6eb7f9bc0faaac5003633691fce399a4ff543c479b7758463dfa8541e0d",
     "licenses/PrimeVue.txt": "0aa69c559104023e51ce6244bb9f4f605b6dad819af8fb1b317d8d853db98761",
