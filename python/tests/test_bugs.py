@@ -118,9 +118,10 @@ class XrevMatchingBugs(unittest.TestCase):
     """Outside review 2026-12: polymers that share a prefix are other materials, not variants."""
 
     def test_type_score_needs_the_same_polymer(self):
-        for candidate, material in (("PE", "PETG"), ("PC", "PCTG"), ("PP", "PPA-CF"), ("PETG", "PE"), ("", ""), ("PLA", "")):
+        for candidate, material in (("PE", "PETG"), ("PC", "PCTG"), ("PP", "PPA-CF"), ("PETG", "PE"), ("", ""), ("PLA", ""),
+                                    ("PPA-GF", "PPA-CF")):   # another filler: since 5.19.8
             self.assertEqual(fm.type_score(candidate, material), -1, (candidate, material))
-        for candidate, material in (("PLA-CF", "PLA"), ("PLA", "PLA Glow"), ("PA", "PA12-CF"), ("PETG", "PET"), ("PPA-GF", "PPA-CF")):
+        for candidate, material in (("PLA-CF", "PLA"), ("PLA", "PLA Glow"), ("PA", "PA12-CF"), ("PETG", "PET")):
             self.assertEqual(fm.type_score(candidate, material), 1, (candidate, material))
         self.assertEqual(fm.type_score("PLA", "pla+"), 6)
         self.assertEqual(fm.type_score("PA", "Nylon"), 6)
@@ -163,6 +164,48 @@ class SyncSummaryBugs(unittest.TestCase):
             failed = ps.summary([], [["slot_failed", 3]], lang)
             self.assertEqual((failed["text"], failed["severity"]), (words["slot_failed"].format(value="3"), "error"))
             self.assertEqual(ps.summary([], [], lang)["text"], words["same"])   # nothing to do at all: it matches
+
+
+class FilledMaterialBugs(unittest.TestCase):
+    """5.19.6 regression: a filled spool (PET-CF) took a plain preset (PETG) over its own filled ones. Spooler's parity
+    fixture (2054 recorded best_parent picks) is the oracle for best_parent; these are the cases it is built on."""
+
+    def test_type_score_of_filled_materials(self):
+        for candidate, material in (("PETG", "PET-CF"), ("PETG-CF", "PET-CF"), ("PE", "PET-CF"), ("PA-GF", "PA-CF"),
+                                    ("PC", "PCTG-CF"), ("PE", "PET")):
+            self.assertEqual(fm.type_score(candidate, material), -1, (candidate, material))
+        for candidate, material in (("PETG", "PET"), ("PLA-CF", "PLA"), ("PLA", "PLA-CF"), ("PET", "PET-CF")):
+            self.assertEqual(fm.type_score(candidate, material), 1, (candidate, material))
+        for material in ("PET-CF", "PA-CF", "PLA-CF", "PETG-CF", "PC-CF"):
+            self.assertEqual(fm.type_score(material, material.lower()), 6)
+        self.assertEqual(fm.fillers("PA6 cf"), {"CF"})
+        self.assertEqual(fm.fillers("PLA"), set())
+
+    def test_best_parent_keeps_the_filler(self):
+        def parent(name, vendor, ftype, printers=()):
+            return {"name": name, "vendor": vendor, "type": ftype, "printers": list(printers)}
+        u1 = "Snapmaker U1 (0.4 nozzle)"
+        for material, plain in (("PET-CF", "PETG"), ("PA-CF", "PA"), ("PLA-CF", "PLA"), ("PETG-CF", "PETG"), ("PC-CF", "PC")):
+            parents = [parent("Generic %s @U1" % plain, "Generic", plain, [u1]), parent("eSUN %s @System" % plain, "eSUN", plain),
+                       parent("Generic %s @U1" % material, "Generic", material, [u1])]
+            for vendor in (None, "eSUN", "Generic"):
+                filament = {"name": "", "material": material, "vendor": {"name": vendor} if vendor else None}
+                self.assertEqual(fm.best_parent(filament, u1, parents), "Generic %s @U1" % material, (material, vendor))
+        # The regression itself: an exact PET-CF of another vendor over Generic PETG made for this printer.
+        parents = [parent("Generic PETG @U1", "Generic", "PETG", [u1]), parent("Bambu PET-CF @System", "Bambu Lab", "PET-CF")]
+        self.assertEqual(fm.best_parent({"material": "PET-CF"}, u1, parents), "Bambu PET-CF @System")
+
+    def test_a_toolhead_filler_outranks_vendor_and_printer(self):
+        for ftype, vendor, filled, plain in (("PA-CF", "Bambu", "Generic PA-CF", "Bambu PA @U1"),
+                                             ("PETG-CF", "Bambu", "Generic PETG-CF @Other", "Bambu PETG HF @U1"),
+                                             ("PLA-CF", "eSUN", "Generic PLA-CF", "eSUN PLA+ @U1"),
+                                             ("PC-CF", "Bambu", "Generic PC-CF", "Bambu PC @U1"),
+                                             ("PET-CF", "Bambu", "Fiberon PET-CF", "Bambu PETG @U1")):
+            ranked = fm.rank_filament_presets([plain, filled], {"type": ftype, "vendor": vendor})
+            self.assertEqual([r["name"] for r in ranked][0], filled, ftype)
+            self.assertEqual(fm.pick_filament_preset([plain], {"type": ftype, "vendor": vendor}),
+                             plain if ftype != "PET-CF" else "", ftype)   # nothing filled: the plain one still serves
+        self.assertEqual(fm.pick_filament_preset(["Generic PLA @U1"], {"type": "PLA"}), "Generic PLA @U1")
 
 
 if __name__ == "__main__":

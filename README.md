@@ -1,4 +1,4 @@
-# Orca UI foundation 5.19.7 — Vue and PrimeVue
+# Orca UI foundation 5.19.8 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.19.7" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.19.8" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.19.8 fixes a regression of 5.19.6 in `python/filmatch.py`: a PET-CF spool took a plain PETG parent (Generic PETG, eSUN PETG) over the PET-CF presets, because `type_score` called any type of the same OrcaFilamentLibrary family a variant, and PET-CF's family is PETG. A variant now has to extend the material's name as well as share its polymer or family (`PETG` for `PET`, `PLA-CF` for `PLA`; not `PE` for `PETG`, not `PETG` or `PETG-CF` for `PET-CF`). Spooler's parity fixture (2054 recorded `best_parent` picks) gives the same picks as before 5.19.6 except the 22 PET and PET-CF spools that took "Generic PE". A toolhead's filler (CF, GF) now counts in `rank_filament_presets`: a preset without it loses 50 points (`FILLER_MISSING`), more than vendor and printer give, so `Generic PA-CF` beats `Bambu PA` for a Bambu PA-CF spool, and the plain one is still offered when nothing filled fits. `fillers()` is new. Plugins bump the tag and rebuild, which copies the new `filmatch.py`.
 
 Version 5.19.7: `summary()` in `python/projectsync.py` no longer says "Project filaments already match the printer." next to a note or a failed slot when nothing changed ("already match" and "add 2 slots" read as a contradiction). The line is then the note or the failure alone; with nothing changed and nothing left to do it still says they match. Plugins bump the tag and rebuild, which copies the new `projectsync.py`.
 
