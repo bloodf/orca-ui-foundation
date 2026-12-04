@@ -1,4 +1,4 @@
-# Orca UI foundation 5.19.2 — Vue and PrimeVue
+# Orca UI foundation 5.19.3 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.19.2" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.19.3" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.19.3: `python/pagehost.py` answers a channel request with 503 when the plugin can't read its own key (`key()` returns ""), instead of 403 counted as a wrong key: a transient read error no longer locks the page out for a minute. Plugins bump the tag and rebuild, which copies the new `pagehost.py`.
 
 Version 5.19.2 fixes two more. `python/pagehost.py` puts the CSP nonce on script start tags only: before, every `<script` in the page got one, including text inside a script (a printer's name in the boot JSON, a string in the bundle), which changed that text. `testing/chrome.mjs` kills the Chrome a dead run left behind only while that pid is still one of its Chromes (its profile is in the command line); a pid since reused by another program is left alone and the slot is just reclaimed. Plugins bump the tag and rebuild, which copies the new `pagehost.py`.
 
