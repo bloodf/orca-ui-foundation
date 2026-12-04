@@ -1,4 +1,4 @@
-# Orca UI foundation 5.19.4 — Vue and PrimeVue
+# Orca UI foundation 5.19.5 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.19.4" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.19.5" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.19.5: `install_bundle()` in `python/filmatch.py` holds a lock file per bundle (`<data folder>/user/<account>/.<bundle id>.install.lock`, outside `_local`, so OrcaSlicer never reads it as part of a bundle). Before, when OrcaSlicer refused a bundle in one window, that window's rollback could remove a preset another window had just installed into the same bundle. Plugins bump the tag and rebuild, which copies the new `filmatch.py`.
 
 Version 5.19.4 makes `python/filmatch.py` safe with two OrcaSlicer windows open (two processes). Temporary files were named for the thread id alone, which two processes can share, so their writes collided; they are now named for the process and the thread. `remember()` reads, changes and writes `matches.json` under a lock file next to it (`.matches.json.lock`: `flock`, or `msvcrt.locking` on Windows, released by the system when a process ends), so a match saved in one window is no longer lost to one saved in another at the same moment; it waits up to 10 s and then raises `TimeoutError` (an `OSError`). `ofd_index()` fetches under the index's lock and reads the index again first. Plugins bump the tag and rebuild, which copies the new `filmatch.py`.
 
