@@ -24,12 +24,12 @@ const checking = ref(false);
 // 5.21.1: the family's other plugins (python/mesh.py Mesh.companions()), as a Settings block.
 const companions: OuiCompanionRow[] = [
   { id: 'spooler', name: 'Spooler', state: 'running', version: '0.40.0', open: 'window', text: t('Your Spoolman spools as filament presets; stock in the Stock tab.', 'Suas bobinas do Spoolman como presets de filamento; estoque na aba Estoque.') },
-  { id: 'u1control', name: 'U1 Control', state: 'off', version: '0.32.0', text: t('Installed but turned off: turn it on in Plugins.', 'Instalado, mas desligado: ligue em Plugins.') },
-  { id: 'print_calculator', name: 'Print Calculator', state: 'missing', url: 'https://cloud.orcaslicer.com/p/521c07cf6de2', text: t('Prices a print from its filament, time and power.', 'Calcula o preço de uma impressão pelo filamento, tempo e energia.') },
+  { id: 'u1control', name: 'U1 Control', state: 'update', version: '0.30.3', url: 'https://cloud.orcaslicer.com/p/55b8c347d443', text: t('Update U1 Control to see its printers here.', 'Atualize o U1 Control para ver as impressoras dele aqui.') },
+  { id: 'print_calculator', name: 'Print Calculator', state: 'absent', url: 'https://cloud.orcaslicer.com/p/521c07cf6de2', text: t('Not running in this OrcaSlicer. Prices a print from its filament, time and power.', 'Não está em execução neste OrcaSlicer. Calcula o preço de uma impressão pelo filamento, tempo e energia.') },
 ];
 const companionLabels = { open: t('Open', 'Abrir'), get: t('Get', 'Obter'), tab: t('Open the {name} tab.', 'Abra a aba {name}.'), check: t('Check again', 'Verificar de novo'),
-  states: { running: t('Running', 'Em execução'), off: t('Turned off', 'Desligado'), missing: t('Not installed', 'Não instalado'), update: t('Update needed', 'Precisa atualizar'),
-    stale: t('Not answering', 'Sem resposta'), other_process: t('In another window', 'Em outra janela'), newer: t('Newer', 'Mais novo'), not_loaded: t('Not loaded', 'Não carregado') } };
+  states: { running: t('Running', 'Em execução'), absent: t('Not running here', 'Não está em execução aqui'), update: t('Update needed', 'Precisa atualizar'),
+    stale: t('Not answering', 'Sem resposta'), other_process: t('In another window', 'Em outra janela'), newer: t('Newer', 'Mais novo') } };
 function again() { checking.value = true; setTimeout(() => { checking.value = false; }, 600); }
 onMounted(() => {
   // timeout 0: the gallery keeps them on screen for the screenshot; real pages use the defaults (5 s / 8 s / until closed).

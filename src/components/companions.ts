@@ -4,7 +4,8 @@
  */
 import type { OuiState } from './OuiStatus.vue';
 
-export type OuiCompanionState = 'running' | 'stale' | 'other_process' | 'update' | 'newer' | 'off' | 'not_loaded' | 'missing';
+/** `absent`: not loaded in this OrcaSlicer. Whether it is installed can't be known (OrcaSlicer denies plugins its install records). */
+export type OuiCompanionState = 'running' | 'stale' | 'other_process' | 'update' | 'newer' | 'absent';
 export interface OuiCompanionRow {
   id: string; name: string; state: OuiCompanionState | string;
   /** One line about it, in the page's language (the plugin words mesh's state text). */ text?: string;
@@ -14,7 +15,7 @@ export interface OuiCompanionRow {
 }
 
 export const COMPANION_TONE: Record<OuiCompanionState, OuiState> = {
-  running: 'ok', stale: 'stale', other_process: 'idle', update: 'warn', newer: 'warn', off: 'idle', not_loaded: 'warn', missing: 'idle',
+  running: 'ok', stale: 'stale', other_process: 'idle', update: 'warn', newer: 'warn', absent: 'idle',
 };
 export const LISTING = 'https://cloud.orcaslicer.com/p/';
 const LOCAL_PAGE = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//;
@@ -25,7 +26,7 @@ export function companionAction(row: OuiCompanionRow): 'open' | 'page' | 'tab' |
   if (row.state === 'running' && row.open === 'window') return 'open';
   if (row.state === 'running' && row.open === 'url' && LOCAL_PAGE.test(row.page_url ?? '')) return 'page';
   if (row.state === 'running' && row.open === 'tab') return 'tab';
-  if ((row.state === 'missing' || row.state === 'update') && (row.url ?? '').startsWith(LISTING)) return 'get';
+  if ((row.state === 'absent' || row.state === 'update') && (row.url ?? '').startsWith(LISTING)) return 'get';
   return null;
 }
 export const companionTone = (row: OuiCompanionRow): OuiState => COMPANION_TONE[row.state as OuiCompanionState] ?? 'idle';

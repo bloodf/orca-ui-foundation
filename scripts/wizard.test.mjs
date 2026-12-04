@@ -121,14 +121,15 @@ test('every step kind, with the plugin answering through window.orca', { skip: !
     assert.deepEqual(asked, [{ op: 'companions', step: 'friends' }]);
     await ev(`__reply({ op: 'companions', step: 'friends', rows: [
       { id: 'spooler', name: 'Spooler', state: 'running', version: '0.40.0', open: 'window' },
-      { id: 'kobracontrol', name: 'Kobra Control', state: 'missing', url: 'https://cloud.orcaslicer.com/p/59c786285255' },
-      { id: 'x', name: '<img src=x onerror=alert(1)>', state: 'missing', url: 'https://evil.example/' },
+      { id: 'kobracontrol', name: 'Kobra Control', state: 'absent', url: 'https://cloud.orcaslicer.com/p/59c786285255' },
+      { id: 'x', name: '<img src=x onerror=alert(1)>', state: 'absent', url: 'https://evil.example/' },
       { id: 'y', name: 'Bridge', state: 'running', open: 'url', page_url: 'http://127.0.0.1:7125/' },
       { id: 'z', name: 'Far', state: 'running', open: 'url', page_url: 'https://evil.example/' },
-      { id: 'w', name: 'Tabbed', state: 'off', open: 'tab' }] })`);
+      { id: 'w', name: 'Tabbed', state: 'running', open: 'tab' }] })`);
     s = await state();
     assert.match(s.text, /Spooler\s+0\.40\.0\s+Running/);
-    assert.match(s.text, /Turned off\s+Open the Tabbed tab\./);
+    assert.match(s.text, /Open the Tabbed tab\./);
+    assert.match(s.text, /Kobra Control\s+Not running here\s+Get/);
     assert.equal(await ev(`document.querySelectorAll('main img').length`), 0);
     assert.deepEqual(await ev(`[...document.querySelectorAll('main a')].map(a => a.getAttribute('href'))`),
       ['https://cloud.orcaslicer.com/p/59c786285255', 'http://127.0.0.1:7125/']);

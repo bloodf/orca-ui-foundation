@@ -16,15 +16,15 @@ test('what a row offers, by state and how the companion opens', () => {
   assert.equal(row('running', { open: 'tab' }), 'tab');
   assert.equal(row('running'), null);
   assert.equal(row('stale', { open: 'window' }), null);
-  assert.equal(row('missing', { url: LISTING }), 'get');
+  assert.equal(row('absent', { url: LISTING }), 'get');
   assert.equal(row('update', { url: LISTING }), 'get');
-  assert.equal(row('missing', { url: 'https://evil.example/p/x' }), null);
-  assert.equal(row('missing'), null);
-  assert.equal(row('off', { url: LISTING }), null);
+  assert.equal(row('absent', { url: 'https://evil.example/p/x' }), null);
+  assert.equal(row('absent'), null);
+  assert.equal(row('stale', { url: LISTING }), null);
 });
 
 test('every mesh state has a tone; an unknown one is neutral', () => {
-  for (const state of ['running', 'stale', 'other_process', 'update', 'newer', 'off', 'not_loaded', 'missing']) assert.ok(COMPANION_TONE[state], state);
+  for (const state of ['running', 'stale', 'other_process', 'update', 'newer', 'absent']) assert.ok(COMPANION_TONE[state], state);
   assert.equal(companionTone({ id: 'x', name: 'X', state: 'running' }), 'ok');
   assert.equal(companionTone({ id: 'x', name: 'X', state: 'later' }), 'idle');
 });
