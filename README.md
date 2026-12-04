@@ -1,4 +1,4 @@
-# Orca UI foundation 5.20.0 — Vue and PrimeVue
+# Orca UI foundation 5.21.0 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.20.0" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.21.0" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,37 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.21.0 adds `python/wizard.py`, the start wizard: a short setup guide in a window of its own, opened once right after a plugin is installed and again from Plugins > Run or Settings. Each plugin describes its steps as data; the page is plain HTML, CSS and JavaScript inside the Python file, so it adds nothing to the plugin's page. See "The start wizard (python/wizard.py)" below. Nothing else changes.
+
+## The start wizard (python/wizard.py)
+
+```python
+import wizard
+GUIDE = {"id": "u1control", "version": 1, "title": tr("Set up U1 Control"), "steps": [
+    {"id": "welcome", "kind": "info", "title": tr("Welcome"), "body": [tr("..."), tr("...")]},
+    {"id": "find", "kind": "scan", "title": tr("Find your U1"), "action": "find_printers", "save": "use_printer",
+     "manual": {"label": tr("Address"), "placeholder": "192.0.2.10"}},
+    {"id": "test", "kind": "check", "title": tr("Connection"), "action": "check_printer", "optional": True},
+    {"id": "allow", "kind": "permission", "title": tr("Network access"), "action": "allow_printer"},
+    {"id": "presets", "kind": "form", "title": tr("Presets"), "load": "preset_values", "save": "save_presets",
+     "fields": [{"key": "pipeline", "kind": "switch", "label": tr("Add U1 print setup"), "value": True}]},
+    {"id": "companions", "kind": "companions", "title": tr("Works with"), "needs": {"spooler": {"spool_source": 1}}},
+    {"id": "done", "kind": "done", "title": tr("All set"), "body": tr("Change these later in Settings.")}]}
+guide = wizard.Wizard(GUIDE, orca.host.ui, os.path.join(_storage(), "wizard.json"), actions={
+    "find_printers": find_printers, "use_printer": use_printer, ...}, mesh=m, lang=ui_language(), theme=theme())
+guide.activate(needs_setup=lambda: not store.printers())   # at activation: opens after ready(), once
+...
+orca.request_permissions(...)
+guide.ready()                                                # with mesh.ready(): from here on it may write and open
+```
+
+- **Steps** (`validate(spec, actions)` raises `SpecError` naming the step): `info`; `form` (`fields` of kind `text`, `number`, `select` with `options`, `switch`; `load` gives `{"values"}`; `save` gets `{"values"}` on Next, and Next waits for `ok`); `scan` (`action` gives `{"items": [{"id", "label", "detail"}]}`; `save` gets `{"item"}` or `{"typed"}`; `manual` adds a typed field); `check` (`action` gives `{"rows": [{"label", "ok", "detail"}]}`, Check again, `optional` adds "Continue without checking"); `permission` (`action` causes OrcaSlicer's own prompt; Next waits for `ok`); `companions` (rows from `mesh.companions(ids, needs)`, Open sends `open_window`, Get links the Orca Cloud listing); `done`. Every title, body, label and text comes from the plugin, already in the page's language; the guide's own words (Back, Next, Skip setup, Finish, Step n of m, Check again, states) are in `TEXT` for en, pt-BR, es, de, zh-CN, pl and cs.
+- **Actions** are the plugin's own functions, named in the spec and passed in `actions`. Each runs on a thread the wizard starts (never on OrcaSlicer's UI thread, never in another plugin) and returns `{"ok", "text", "data"}`; an exception or an answer that is not plain data reads as `ok: false` with its message. The page can only run actions its spec names.
+- **When it shows.** `activate(needs_setup=None)` starts a thread that waits for `ready()` (up to 5 minutes), waits one more second for OrcaSlicer to finish loading the plugin, and opens the guide when this guide version was neither finished nor skipped and `needs_setup()` is true. Use `needs_setup` so that people who already set the plugin up never see it. `open()` shows it at any time (Plugins > Run entry, a Settings button); it returns False when the guide is already open. Finish writes `{"done": true, "version"}`, Skip or closing the window writes `{"skipped": true, "version"}`; either way it opens by itself again only when `"version"` in the spec goes up. With a joined mesh, Finish and Skip also publish `wizard: {"done", "version"}`.
+- **Files and permissions.** The state file is written by path, through a temporary named for the process and thread, and never before `ready()`. Call `ready()` after `orca.request_permissions`. The window is `orca.host.ui.create_window(..., style=WINDOW_MODELESS)` (no style on a host without it), 640 x 560.
+- **Page.** No network, no other script (`default-src 'none'`), text set with `textContent` only. A listing link must start with `https://cloud.orcaslicer.com/p/`, and a companion's own page must be on `127.0.0.1` or `localhost`. The theme is `light` or `dark` from the plugin.
+- **Size.** `wizard.py` is about 11 KB deflated in a wheel and `mesh.py` 8 KB, or 9.4 KB and 5.3 KB when the build strips docstrings.
 
 Version 5.20.0 adds `python/mesh.py`, the plugin mesh: which companion plugins are loaded, installed or turned off in this OrcaSlicer, what they offer, and a mailbox to ask them for something. Standard library only, no `orca` import; each plugin's build copies it like `filmatch.py`. See "The plugin mesh (python/mesh.py)" below. Nothing else changes.
 
