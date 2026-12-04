@@ -33,6 +33,13 @@ Tags are releases: never move or delete a pushed tag; fix forward with a new ver
 
 Version 5.22.0 adds CIEDE2000 to `python/filmatch.py`: `delta_e(a, b)` says how different two hex colours look (0 the same, about 1 barely visible, 100 white against black; `DELTA_E_UNKNOWN = 1000` when one is not a colour), from `to_lab(hex)` (sRGB to CIELAB, D65) and `ciede2000(lab1, lab2)` (Sharma, Wu and Dalal 2005, checked against their 34 reference pairs). Two calibrated cut-offs come with it (`python/calibrate_colour.py`): `DELTA_E_NEAR = 15.0`, two colours that count as the same (it accepts as many nearby pairs as the plugins' redmean cap of 120 did), and `DELTA_E_FAR = 22.0`, a slot whose colour differs from the filament's (Kobra Control's plain RGB 0.25; U1 Control's page redmean 150 calibrates to the same value). **`colour_distance` does not change** (still redmean, 0 to 765; deprecated in its docstring), so a plugin that bumps keeps its `COLOUR_CAP = 120` and golden numbers until it moves to `delta_e` in its own PR. filmatch's own tie-break between equally scored toolhead presets (`rank_filament_presets`, `pick_filament_preset` with `colours`) now uses `delta_e`: 19 of U1 Control's 2940 recorded picks change, all a pure red head choosing between a black and a white preset (both far from red), which now goes to white; Spooler's 2054 recorded `best_parent` picks do not change.
 
+Moving a plugin to ΔE (in the plugin's own PR, after it bumps to 5.22.0):
+
+- Use `delta_e(a, b)` with `DELTA_E_NEAR` / `DELTA_E_FAR` together, never `colour_distance` with them: the two scales differ (`colour_distance` stays redmean, 0 to 765, unknown `COLOUR_UNKNOWN = 765`; `delta_e` is 0 to about 100, unknown `DELTA_E_UNKNOWN = 1000`). Mixing them is the 5.19.6 kind of regression: a cap of 120 on the ΔE scale matches every colour.
+- `COLOUR_CAP = 120` (redmean) becomes `DELTA_E_NEAR`; Kobra's `printsetup.COLOUR_FAR = 0.25` (plain RGB) becomes `DELTA_E_FAR`; another redmean value maps through `python3 python/calibrate_colour.py <values>` (150 → 22.0, 50 → 4.4, 25 → 1.8).
+- Offsets added to a colour distance in a score (U1 and Kobra `spoolman.match_score`: `+50` for another material spelling, `+25` for another vendor) scale by 15/120 (`+6.25`, `+3.1`), or material and vendor outweigh colour about eight times more than before.
+- Golden `colour_distance` numbers in a plugin's tests stay; numbers it records for `delta_e` are new.
+
 Version 5.21.5 adds the U1 toolhead art (`assets/toolhead/`): an inline SVG for pages and shaded WebP images for the start wizard's window, each drawn with its filament in a slot's colour. See "Toolhead art" below. Nothing else changes, and a page that does not import it pays nothing.
 
 ## Toolhead art

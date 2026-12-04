@@ -77,6 +77,7 @@ class Ciede2000Test(unittest.TestCase):
     def test_colour_distance_stays_redmean(self):
         """Plugins compare colour_distance with redmean thresholds (COLOUR_CAP 120) and pin its numbers in tests."""
         self.assertEqual(fm.colour_distance(None, "#000000"), 765.0)
+        self.assertEqual(fm.COLOUR_UNKNOWN, 765.0)
         self.assertAlmostEqual(fm.colour_distance("#000000", "#FFFFFF"), 764.83, places=2)
         self.assertIn("eprecated", fm.colour_distance.__doc__)
 

@@ -36,6 +36,7 @@ def norm_colour(value):
     return "#" + m.group(1).upper() if m else None
 
 
+COLOUR_UNKNOWN = 765.0     # colour_distance (redmean, 0 to 765) of an unknown colour
 DELTA_E_UNKNOWN = 1000.0   # delta_e of an unknown colour: further than any two colours (white-black is 100)
 # Calibrated by python/calibrate_colour.py: the CIEDE2000 values that accept as many nearby colour pairs as the
 # plugins' old cut-offs did. NEAR: two colours count as the same (redmean 120, the spool and preset matches). FAR:
@@ -116,7 +117,7 @@ def colour_distance(a, b):
     redmean thresholds."""
     a, b = norm_colour(a), norm_colour(b)
     if not a or not b:
-        return 765.0
+        return COLOUR_UNKNOWN
     r1, g1, b1 = (int(a[i:i + 2], 16) for i in (1, 3, 5))
     r2, g2, b2 = (int(b[i:i + 2], 16) for i in (1, 3, 5))
     rm = (r1 + r2) / 2
