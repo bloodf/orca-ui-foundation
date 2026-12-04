@@ -15,12 +15,15 @@ const MULTILINE_STRING = /"(?:[^"\\\n]|\\.)*\\n(?:[^"\\\n]|\\.)*"/g;
 // A CSS string inside the JS literal ('…' or \"…\", escaped since the literal is double-quoted) or a /*! licence note.
 // Kept as written.
 const CSS_QUOTED = /('(?:[^'\\]|\\.)*'|\\"(?:[^"\\]|\\[^"])*\\"|\/\*![^]*?\*\/)/;
+// A quoted CSS string or any comment, in the order they come: a comment inside a string is content, and a quote inside a
+// comment ("don't") starts no string. Comments go, but /*! licence notes.
+const CSS_TOKEN = /'(?:[^'\\]|\\.)*'|\\"(?:[^"\\]|\\[^"])*\\"|\/\*[^]*?\*\//g;
 const squeeze = css => css.replace(/(?:\\[nrt]|[ \t\r\n])+/g, ' ').replace(/ ?([{};,>]) ?/g, '$1');
 
 /** A JavaScript double-quoted string literal (source text) with its CSS whitespace collapsed; any other literal as given. */
 export function trimCssLiteral(literal) {
   if (!/[{}]/.test(literal) || !/[;:]/.test(literal)) return literal;
-  const body = literal.slice(1, -1).replace(/\/\*(?!!).*?\*\//g, '').split(CSS_QUOTED).map((part, i) => (i % 2 ? part : squeeze(part))).join('');
+  const body = literal.slice(1, -1).replace(CSS_TOKEN, t => (t.startsWith('/*') && !t.startsWith('/*!') ? '' : t)).split(CSS_QUOTED).map((part, i) => (i % 2 ? part : squeeze(part))).join('');
   return '"' + body + '"';   // a space at either end stays: the literal may be concatenated to another
 }
 
