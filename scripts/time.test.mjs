@@ -24,3 +24,17 @@ test('the page language, a broken language tag, and times that are not times', (
   assert.equal(relativeTime(null, 'en', NOW), '');
   assert.equal(relativeTime(NaN, 'en', NOW), '');
 });
+
+test('without a locale: the page\'s <html lang>, else the default; a broken page lang does not throw', () => {
+  const NOW2 = Date.UTC(2026, 10, 28, 12, 0, 0);
+  try {
+    globalThis.document = { documentElement: { lang: 'pt-BR' } };
+    assert.equal(relativeTime(NOW2 - 24 * 3600_000, undefined, NOW2), 'ontem');
+    globalThis.document = { documentElement: { lang: 'not a tag!' } };
+    assert.equal(typeof relativeTime(NOW2 - 3600_000, undefined, NOW2), 'string');
+    globalThis.document = { documentElement: { lang: '' } };
+    assert.equal(typeof relativeTime(NOW2, undefined, NOW2), 'string');
+  } finally { delete globalThis.document; }
+  assert.equal(typeof relativeTime(NOW2), 'string');   // now defaults to the clock
+  assert.equal(relativeTime(Infinity, 'en', NOW2), '');
+});

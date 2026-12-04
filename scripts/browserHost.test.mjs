@@ -127,3 +127,48 @@ test('an offlineText that throws does not stop later messages from being sent', 
   for (let i = 0; i < 5; i++) await flush();
   assert.deepEqual(calls.filter(c => c.path === '/orca/message').map(c => c.body.id), [1, 2]);
 });
+
+test('edges: second install, throwing handlers and listeners, odd messages and answers', async () => {
+  let n = 0, sent = 0;
+  const { mod, win, calls } = await setup({
+    answer: async path => {
+      if (path === '/orca/message') return sent++ ? { status: 500, ok: false } : { status: 204, ok: true };
+      if (++n === 1) return { status: 503, ok: false };
+      if (n === 2) return { status: 200, ok: true, json: async () => ({ messages: 'not a list' }) };
+      if (n === 3) return { status: 200, ok: true, json: async () => null };
+      if (n === 4) return ok([{ type: 'status' }]);
+      return new Promise(() => {});
+    },
+  });
+  const states = [];
+  const stop = mod.onBrowserHostState(() => { throw new Error('a listener\'s own problem'); });
+  mod.onBrowserHostState(s => states.push(s));
+  assert.equal(mod.installBrowserHost({}, win), true);
+  assert.equal(mod.installBrowserHost({}, win), true);   // already installed
+  const got = [];
+  win.orca.onMessage('not a function');
+  win.orca.onMessage(() => { throw new Error('the page\'s own problem'); });
+  win.orca.onMessage(m => got.push(m));
+  win.orca.postMessage(undefined);            // sent as null
+  win.orca.postMessage({ type: 'cmd', id: null });   // no id: no reply when it fails
+  win.orca.postMessage('text');
+  win.orca.postMessage({ type: 'cmd', id: 0 });       // id 0 is an id
+  for (let i = 0; i < 30 && mod.browserHostState() !== 'connected'; i++) await new Promise(r => setTimeout(r, 5));
+  stop();
+  await flush(); await flush();
+  assert.equal(calls.filter(c => c.path === '/orca/message')[0].init.body, 'null');
+  assert.deepEqual(got, [{ type: 'reply', id: 0, error: 'offline' }, { type: 'status' }]);
+  assert.equal(states.at(-1), 'connected');
+});
+
+test('a refused message (403) or a locked plugin (429) gives the waiting reply and the state', async () => {
+  for (const [status, state] of [[403, 'refused'], [429, 'offline']]) {
+    const { mod, win } = await setup({ answer: async path => (path === '/orca/poll' ? new Promise(() => {}) : { status, ok: false }) });
+    mod.installBrowserHost({ offlineText: () => 'gone' }, win);
+    const got = [];
+    win.orca.onMessage(m => got.push(m));
+    win.orca.postMessage({ id: 'x' });
+    for (let i = 0; i < 5; i++) await flush();
+    assert.deepEqual([mod.browserHostState(), got], [state, [{ type: 'reply', id: 'x', error: 'gone' }]]);
+  }
+});

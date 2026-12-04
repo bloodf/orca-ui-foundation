@@ -41,3 +41,26 @@ test('no component falls back to a hard-coded English label', () => {
     assert.doesNotMatch(src, /(Label|labels\.\w+|label) \?\? '[A-Z][a-z]/, file);
   }
 });
+
+test('followPageLocale: the page\'s <html lang> when the plugin says plain English, then every change of it', async () => {
+  const { followPageLocale, ouiLocale: current } = await import(`../src/components/locale.ts?${Math.random()}`);
+  followPageLocale('de');                      // no document: just the language given
+  assert.equal(current.value, 'de');
+  let observed;
+  const html = { lang: 'pt-BR' };
+  globalThis.document = { documentElement: html };
+  globalThis.MutationObserver = class { constructor(fn) { observed = fn; } observe(target, opts) { assert.equal(target, html); assert.deepEqual(opts.attributeFilter, ['lang']); } };
+  try {
+    followPageLocale('en');
+    assert.equal(current.value, 'pt-BR');
+    followPageLocale('es');                    // the plugin's own language wins over the page's
+    assert.equal(current.value, 'es');
+    html.lang = 'de-AT'; observed();
+    assert.equal(current.value, 'de');
+    html.lang = 'xx'; observed();              // no such family: kept
+    assert.equal(current.value, 'de');
+    html.lang = '';
+    followPageLocale('en');
+    assert.equal(current.value, 'en');
+  } finally { delete globalThis.document; delete globalThis.MutationObserver; }
+});
