@@ -160,6 +160,56 @@
       "usedIn": [
         "gallery/marks.ts"
       ]
+    },
+    {
+      "file": "toolhead/toolhead-dark-256.webp",
+      "bytes": 5370,
+      "source": "1024 x 1024 master toolhead-dark.png (kept outside the repository, like generated/)",
+      "sourceBytes": 353904,
+      "tool": "image_gen.imagegen (gpt-image, software agent ChatGPT) for the shaded art; Pillow for resizing and the WebP export; the mask is a geometric stencil and the SVG a hand-authored vector, not a trace of photo pixels",
+      "date": "2026-12-04",
+      "provenance": "Original illustration made for this project; the owner's own photo of the printer's toolheads was the reference for shape and proportions only. No photo pixels, caption, QR code, label, logo or branding copied; not Snapmaker's or SnapSend's art. Prompts and checks: assets/toolhead/NOTES.md.",
+      "review": "Accepted by the owner (2026-12-04).",
+      "usedIn": [
+        "python/wizard.py toolhead_art()"
+      ]
+    },
+    {
+      "file": "toolhead/toolhead-light-256.webp",
+      "bytes": 5008,
+      "source": "1024 x 1024 master toolhead-light.png (kept outside the repository, like generated/)",
+      "sourceBytes": 370760,
+      "tool": "image_gen.imagegen (gpt-image, software agent ChatGPT) for the shaded art; Pillow for resizing and the WebP export; the mask is a geometric stencil and the SVG a hand-authored vector, not a trace of photo pixels",
+      "date": "2026-12-04",
+      "provenance": "Original illustration made for this project; the owner's own photo of the printer's toolheads was the reference for shape and proportions only. No photo pixels, caption, QR code, label, logo or branding copied; not Snapmaker's or SnapSend's art. Prompts and checks: assets/toolhead/NOTES.md.",
+      "review": "Accepted by the owner (2026-12-04).",
+      "usedIn": [
+        "python/wizard.py toolhead_art()"
+      ]
+    },
+    {
+      "file": "toolhead/toolhead-filament-mask-256.webp",
+      "bytes": 276,
+      "source": "1024 x 1024 master toolhead-filament-mask.png (kept outside the repository, like generated/)",
+      "sourceBytes": 6624,
+      "tool": "image_gen.imagegen (gpt-image, software agent ChatGPT) for the shaded art; Pillow for resizing and the WebP export; the mask is a geometric stencil and the SVG a hand-authored vector, not a trace of photo pixels",
+      "date": "2026-12-04",
+      "provenance": "Original illustration made for this project; the owner's own photo of the printer's toolheads was the reference for shape and proportions only. No photo pixels, caption, QR code, label, logo or branding copied; not Snapmaker's or SnapSend's art. Prompts and checks: assets/toolhead/NOTES.md.",
+      "review": "Accepted by the owner (2026-12-04).",
+      "usedIn": [
+        "python/wizard.py toolhead_art()"
+      ]
+    },
+    {
+      "file": "toolhead/toolhead.svg",
+      "bytes": 2930,
+      "tool": "image_gen.imagegen (gpt-image, software agent ChatGPT) for the shaded art; Pillow for resizing and the WebP export; the mask is a geometric stencil and the SVG a hand-authored vector, not a trace of photo pixels",
+      "date": "2026-12-04",
+      "provenance": "Original illustration made for this project; the owner's own photo of the printer's toolheads was the reference for shape and proportions only. No photo pixels, caption, QR code, label, logo or branding copied; not Snapmaker's or SnapSend's art. Prompts and checks: assets/toolhead/NOTES.md.",
+      "review": "Accepted by the owner (2026-12-04).",
+      "usedIn": [
+        "src/toolhead.ts (toolhead.svg)"
+      ]
     }
   ]
 }

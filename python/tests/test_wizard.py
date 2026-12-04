@@ -411,5 +411,43 @@ class AuditTest(unittest.TestCase):
                 self.assertTrue(e[1].startswith(d), e)
 
 
+ART = os.path.join(os.path.dirname(PYTHON) if os.path.basename(PYTHON) == "slim" else PYTHON, "..", "assets", "toolhead")
+
+
+class ToolheadArtTest(unittest.TestCase):
+    """The toolhead art in the guide's window: heads on a step, or from a check or scan action's answer."""
+
+    def test_art_is_read_by_path_and_missing_art_is_none(self):
+        art = wizard.toolhead_art(ART)
+        self.assertEqual(sorted(art), ["dark", "light", "mask"])
+        self.assertTrue(all(v.startswith("data:image/webp;base64,") for v in art.values()))
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        self.assertIsNone(wizard.toolhead_art(d))
+        self.assertIsNone(wizard.toolhead_art(""))
+
+    def test_heads_on_a_step(self):
+        spec = {"id": "x", "version": 1, "steps": [
+            {"id": "a", "kind": "info", "heads": [{"colour": "#C12E1F", "label": "T1"}, {"colour": None, "label": "T2"}]}]}
+        out = wizard.validate(spec)
+        self.assertEqual(out["steps"][0]["heads"], [{"colour": "#C12E1F", "label": "T1"}, {"colour": "", "label": "T2"}])
+        for bad in ("x", [{"colour": 5}], [{"label": "x" * 3000}], [{}] * 33):
+            with self.assertRaises(wizard.SpecError):
+                wizard.validate({**spec, "steps": [{**spec["steps"][0], "heads": bad}]})
+        html = wizard.html_for(out, "en", "light", wizard.toolhead_art(ART))
+        self.assertIn("data:image/webp;base64,", html)
+        self.assertIn(".th{background-image:url(data:image/webp", html)
+        self.assertNotIn("data:image/webp", wizard.html_for(out, "en", "light"))   # no art given: none in the page
+
+    def test_the_wizard_passes_its_art_to_the_page(self):
+        ui = FakeUI()
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        w = wizard.Wizard(SPEC, ui, os.path.join(d, "w.json"), ACTIONS, art=wizard.toolhead_art(ART), theme="auto")
+        w.open()
+        self.assertIn("data:image/webp;base64,", ui.windows[0].html)
+        self.assertIn("@media (prefers-color-scheme:dark){.auto .th{", ui.windows[0].html)
+
+
 if __name__ == "__main__":
     unittest.main()

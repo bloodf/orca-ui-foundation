@@ -1,6 +1,6 @@
 {
   "name": "@orca-plugins/ui-foundation",
-  "version": "5.21.4",
+  "version": "5.21.5",
   "private": true,
   "type": "module",
   "description": "Shared Vue 3 and PrimeVue 5 visual foundation for Orca plugins",
@@ -20,6 +20,7 @@
     "python/wizard.py",
     "python/slim/mesh.py",
     "python/slim/wizard.py",
+    "assets/toolhead",
     "licenses",
     "manifest.json",
     "DESIGN.md",
