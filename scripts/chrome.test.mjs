@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readdirSync, existsSync, mkdirSync, readFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { acquireSlot, alive, findChrome, sweepProfiles, workers } from '../testing/chrome.mjs';
@@ -74,4 +74,22 @@ test('SIGTERM to the test process leaves no Chrome and no profile', { skip: !chr
   assert.ok(!alive(pid), 'Chrome is gone');
   assert.ok(!existsSync(profile), 'profile removed');
   assert.equal(spawnSync('pgrep', ['-f', profile]).status, 1, 'no Chrome helper left with that profile');
+});
+
+test('a slot file still being written (empty: opened, not yet written) is not taken from its owner', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'chrome-slots-test-'));
+  writeFileSync(join(dir, 'slot-0'), '');
+  const s = await Promise.race([acquireSlot({ dir, max: 1, poll: 20, log: quiet }), delay(150).then(() => null)]);
+  assert.equal(s, null, 'waits instead of stealing the slot');
+  assert.equal(readFileSync(join(dir, 'slot-0'), 'utf8'), '');
+});
+
+test('an empty slot file left by a crash long ago is reclaimed', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'chrome-slots-test-'));
+  writeFileSync(join(dir, 'slot-0'), '');
+  const old = new Date(Date.now() - 60_000);
+  utimesSync(join(dir, 'slot-0'), old, old);
+  const s = await acquireSlot({ dir, max: 1, poll: 20, log: quiet });
+  assert.equal(readFileSync(s.file, 'utf8'), `${process.pid} 0`);
+  s.release();
 });

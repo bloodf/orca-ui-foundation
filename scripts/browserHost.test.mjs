@@ -109,3 +109,21 @@ test('locked (429) or busy (503): the poll waits and tries again', async () => {
   assert.equal(mod.browserHostState(), 'connected');
   assert.deepEqual(got, [{ type: 'status' }]);
 });
+
+test('an offlineText that throws does not stop later messages from being sent', async () => {
+  let down = true;
+  const { mod, win, calls } = await setup({
+    answer: async path => {
+      if (path === '/orca/poll') return new Promise(() => {});
+      if (down) throw new Error('down');
+      return { status: 204, ok: true };
+    },
+  });
+  mod.installBrowserHost({ offlineText: () => { throw new Error('no translation'); } }, win);
+  win.orca.postMessage({ type: 'cmd', id: 1 });
+  for (let i = 0; i < 5; i++) await flush();
+  down = false;
+  win.orca.postMessage({ type: 'cmd', id: 2 });
+  for (let i = 0; i < 5; i++) await flush();
+  assert.deepEqual(calls.filter(c => c.path === '/orca/message').map(c => c.body.id), [1, 2]);
+});
