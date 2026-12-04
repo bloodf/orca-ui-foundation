@@ -166,6 +166,15 @@ print(wizard.html_for({**spec, "panel": True, "steps": [step]}, "en", "light"))`
     await click('#next');
     assert.deepEqual(await sent(), [{ op: 'close' }]);
 
+    // theme "auto": the page follows prefers-color-scheme (Spooler has no host call for OrcaSlicer's dark mode).
+    writeFileSync(file, page('en', 'auto'));
+    for (const [scheme, colour] of [['dark', 'rgb(36, 36, 40)'], ['light', 'rgb(240, 240, 240)']]) {
+      await p.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+      await p.goto(pathToFileURL(file).href);
+      assert.equal(await ev(`getComputedStyle(document.body).backgroundColor`), colour, scheme);
+    }
+    await p.call('Emulation.setEmulatedMedia', { features: [] });
+
     // Dark theme and another language.
     writeFileSync(file, page('pt_BR', 'dark'));
     await p.goto(pathToFileURL(file).href);
