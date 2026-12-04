@@ -152,3 +152,33 @@ test('one browser: pages, scripts, errors, trusted input, screenshots, attaching
   assert.ok(!alive(b.pid), 'Chrome stopped');
   assert.ok(!existsSync(b.profile), 'profile removed');
 });
+
+// A detached process (its own group, like the Chrome a launch starts) with these arguments; killed after the test.
+function detached(t, args) {
+  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', '--', ...args], { detached: true, stdio: 'ignore' });
+  child.unref();
+  t.after(() => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } });
+  // Our own child stays a zombie until reaped, so alive() can't tell: watch its exit instead.
+  child.ended = new Promise(r => child.once('exit', () => r(true)));
+  return child;
+}
+const endsWithin = (child, ms) => Promise.race([child.ended, delay(ms).then(() => false)]);
+
+test('a dead run\'s Chrome pid now used by another program: the slot is reclaimed, the program is not killed', { skip: process.platform === 'win32' && 'POSIX groups' }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'chrome-slots-test-'));
+  const other = detached(t, ['--not-chrome']);
+  writeFileSync(join(dir, 'slot-0'), `${deadPid()} ${other.pid}`);
+  const s = await acquireSlot({ dir, max: 1, poll: 20, log: quiet });
+  assert.equal(s.file, join(dir, 'slot-0'));
+  assert.equal(await endsWithin(other, 300), false, 'the unrelated program still runs');
+  s.release();
+});
+
+test('a dead run\'s own Chrome (its profile in the command line) is killed with its group', { skip: process.platform === 'win32' && 'POSIX groups' }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'chrome-slots-test-'));
+  const left = detached(t, [`--user-data-dir=${join(tmpdir(), 'orca-page-test-abc123')}`]);
+  writeFileSync(join(dir, 'slot-0'), `${deadPid()} ${left.pid}`);
+  const s = await acquireSlot({ dir, max: 1, poll: 20, log: quiet });
+  assert.equal(await endsWithin(left, 2000), true, 'the left-behind Chrome is gone');
+  s.release();
+});
