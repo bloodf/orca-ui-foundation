@@ -20,6 +20,8 @@ Each step has an "id", a "kind" and a "title" (in the page's language: the plugi
   permission  "action": asks for the permission (OrcaSlicer's own prompt), "button"?: its label
   companions  "ids"?: companion ids (default: the catalog's), "needs"?: {id: {capability: version}}
   done        nothing else; the last step's Finish marks the guide done
+open_companions() shows the companions step alone, as a panel with Close (for a plugin whose page has no room for the
+OuiCompanions component); it records nothing.
 An action is a function of the plugin, named in the spec and given in `actions`; it runs on a thread the wizard starts
 (the plugin's own thread, never another plugin's) and returns {"ok": bool, "text": str, "data": {...}} or raises.
 
@@ -46,14 +48,14 @@ LISTING = "https://cloud.orcaslicer.com/p/"
 # The guide's own words, in the plugins' languages (the steps come worded from the plugin).
 LANGUAGES = {"en": "en", "pt": "pt-BR", "es": "es", "de": "de", "zh": "zh-CN", "pl": "pl", "cs": "cs"}
 TEXT = {
-    "en": {"back": "Back", "next": "Next", "skip": "Skip setup", "finish": "Finish", "step": "Step {n} of {m}",
+    "en": {"close": "Close", "back": "Back", "next": "Next", "skip": "Skip setup", "finish": "Finish", "step": "Step {n} of {m}",
            "again": "Check again", "anyway": "Continue without checking", "allow": "Allow", "allowed": "Allowed",
            "open": "Open", "get": "Get", "sent": "Asked {name} to open.", "tab": "Open the {name} tab.",
            "working": "Working…", "none": "Nothing found. Type it in instead.", "required": "Fill this in.",
            "running": "Running", "stale": "Not answering", "other_process": "In another window",
            "update": "Update needed", "newer": "Newer", "off": "Turned off", "not_loaded": "Not loaded",
            "missing": "Not installed", "on": "On"},
-    "pt-BR": {"back": "Voltar", "next": "Avançar", "skip": "Pular configuração", "finish": "Concluir",
+    "pt-BR": {"close": "Fechar", "back": "Voltar", "next": "Avançar", "skip": "Pular configuração", "finish": "Concluir",
               "step": "Etapa {n} de {m}", "again": "Verificar de novo", "anyway": "Continuar sem verificar",
               "allow": "Permitir", "allowed": "Permitido", "open": "Abrir", "get": "Obter",
               "sent": "{name} foi chamado para abrir.", "tab": "Abra a aba {name}.", "working": "Trabalhando…",
@@ -61,7 +63,7 @@ TEXT = {
               "running": "Em execução", "stale": "Sem resposta", "other_process": "Em outra janela",
               "update": "Precisa atualizar", "newer": "Mais novo", "off": "Desativado", "not_loaded": "Não carregado",
               "missing": "Não instalado", "on": "Ligado"},
-    "es": {"back": "Atrás", "next": "Siguiente", "skip": "Omitir configuración", "finish": "Terminar",
+    "es": {"close": "Cerrar", "back": "Atrás", "next": "Siguiente", "skip": "Omitir configuración", "finish": "Terminar",
            "step": "Paso {n} de {m}", "again": "Comprobar de nuevo", "anyway": "Continuar sin comprobar",
            "allow": "Permitir", "allowed": "Permitido", "open": "Abrir", "get": "Obtener",
            "sent": "Se pidió a {name} que se abra.", "tab": "Abre la pestaña {name}.", "working": "Trabajando…",
@@ -69,7 +71,7 @@ TEXT = {
            "stale": "No responde", "other_process": "En otra ventana", "update": "Hay que actualizar",
            "newer": "Más reciente", "off": "Desactivado", "not_loaded": "No cargado", "missing": "No instalado",
            "on": "Activado"},
-    "de": {"back": "Zurück", "next": "Weiter", "skip": "Einrichtung überspringen", "finish": "Fertig",
+    "de": {"close": "Schließen", "back": "Zurück", "next": "Weiter", "skip": "Einrichtung überspringen", "finish": "Fertig",
            "step": "Schritt {n} von {m}", "again": "Erneut prüfen", "anyway": "Ohne Prüfung fortfahren",
            "allow": "Erlauben", "allowed": "Erlaubt", "open": "Öffnen", "get": "Holen",
            "sent": "{name} wurde gebeten, sich zu öffnen.", "tab": "Öffne den Tab {name}.", "working": "Läuft…",
@@ -77,13 +79,13 @@ TEXT = {
            "stale": "Antwortet nicht", "other_process": "In einem anderen Fenster", "update": "Update nötig",
            "newer": "Neuer", "off": "Ausgeschaltet", "not_loaded": "Nicht geladen", "missing": "Nicht installiert",
            "on": "An"},
-    "zh-CN": {"back": "上一步", "next": "下一步", "skip": "跳过设置", "finish": "完成", "step": "第 {n} 步，共 {m} 步",
+    "zh-CN": {"close": "关闭", "back": "上一步", "next": "下一步", "skip": "跳过设置", "finish": "完成", "step": "第 {n} 步，共 {m} 步",
               "again": "重新检查", "anyway": "不检查直接继续", "allow": "允许", "allowed": "已允许", "open": "打开",
               "get": "获取", "sent": "已请求 {name} 打开。", "tab": "请打开 {name} 标签页。", "working": "处理中…",
               "none": "未找到。请直接输入。", "required": "请填写此项。", "running": "运行中", "stale": "无响应",
               "other_process": "在另一个窗口中", "update": "需要更新", "newer": "版本较新", "off": "已关闭",
               "not_loaded": "未加载", "missing": "未安装", "on": "开"},
-    "pl": {"back": "Wstecz", "next": "Dalej", "skip": "Pomiń konfigurację", "finish": "Zakończ",
+    "pl": {"close": "Zamknij", "back": "Wstecz", "next": "Dalej", "skip": "Pomiń konfigurację", "finish": "Zakończ",
            "step": "Krok {n} z {m}", "again": "Sprawdź ponownie", "anyway": "Kontynuuj bez sprawdzania",
            "allow": "Zezwól", "allowed": "Dozwolone", "open": "Otwórz", "get": "Pobierz",
            "sent": "Poproszono {name} o otwarcie.", "tab": "Otwórz kartę {name}.", "working": "Trwa…",
@@ -91,7 +93,7 @@ TEXT = {
            "stale": "Nie odpowiada", "other_process": "W innym oknie", "update": "Wymaga aktualizacji",
            "newer": "Nowsza", "off": "Wyłączona", "not_loaded": "Niezaładowana", "missing": "Niezainstalowana",
            "on": "Wł."},
-    "cs": {"back": "Zpět", "next": "Další", "skip": "Přeskočit nastavení", "finish": "Dokončit",
+    "cs": {"close": "Zavřít", "back": "Zpět", "next": "Další", "skip": "Přeskočit nastavení", "finish": "Dokončit",
            "step": "Krok {n} z {m}", "again": "Zkontrolovat znovu", "anyway": "Pokračovat bez kontroly",
            "allow": "Povolit", "allowed": "Povoleno", "open": "Otevřít", "get": "Získat",
            "sent": "{name} byl požádán o otevření.", "tab": "Otevřete kartu {name}.", "working": "Pracuji…",
@@ -296,13 +298,31 @@ class Wizard:
             if self.window is not None and _is_open(self.window):
                 return False
             self._ended = False
-            style = getattr(self.ui, "WINDOW_MODELESS", None)
-            kwargs = {"title": self.title, "width": self.size[0], "height": self.size[1],
-                      "on_message": self._on_message, "on_close": self._on_close}
-            if style is not None:
-                kwargs["style"] = style
-            self.window = self.ui.create_window(html_for(self.spec, self.lang, self.theme), **kwargs)
+            self.window = self._create(self.spec, self.title)
             return True
+
+    def open_companions(self, title=""):
+        """Show only the guide's companions step, as a panel with a Close button (a plugin whose page has no room for
+        OuiCompanions: a Plugins > Run entry or a page button). Opening and closing it changes nothing in the state.
+        False when the guide or a panel is already open, or the spec has no companions step."""
+        step = next((s for s in self.spec["steps"] if s["kind"] == "companions"), None)
+        if step is None:
+            return False
+        with self._lock:
+            if self.window is not None and _is_open(self.window):
+                return False
+            self._ended = True   # closing a panel is not a skip
+            spec = {**self.spec, "panel": True, "title": title or step["title"] or self.spec["title"], "steps": [step]}
+            self.window = self._create(spec, title or step["title"] or self.title)
+            return True
+
+    def _create(self, spec, title):
+        style = getattr(self.ui, "WINDOW_MODELESS", None)
+        kwargs = {"title": title, "width": self.size[0], "height": self.size[1],
+                  "on_message": self._on_message, "on_close": self._on_close}
+        if style is not None:
+            kwargs["style"] = style
+        return self.ui.create_window(html_for(spec, self.lang, self.theme), **kwargs)
 
     def close(self):
         window = self.window
@@ -335,6 +355,8 @@ class Wizard:
         if op == "run" and msg.get("name") in self._named:
             threading.Thread(target=self._run, args=(msg.get("name"), msg.get("args"), msg.get("id")),
                              name="wizard-action", daemon=True).start()
+        elif op == "close":   # the companions panel
+            self.close()
         elif op in ("finish", "skip"):
             self._ended = True
             self._record(**({"done": True} if op == "finish" else {"skipped": True}))
@@ -428,14 +450,14 @@ function next(){var s=step();if(busy)return;
   return run(s.save,{values:vals[s.id]},function(r){if(r.ok){go(1)}else{ok[s.id]={err:r.text};show()}})}
  if(s.kind==="scan"){var p=pick[s.id]||{};var a=p.item?{item:p.item}:{typed:p.typed||""};
   return run(s.save,a,function(r){if(r.ok){go(1)}else{ok[s.id]={err:r.text,items:(ok[s.id]||{}).items};show()}})}
- if(i===S.length-1){post({op:"finish"});return}
+ if(i===S.length-1){post({op:B.spec.panel?"close":"finish"});return}
  go(1)}
 function go(d){i=Math.max(0,Math.min(S.length-1,i+d));show()}
 function can(){var s=step(),o=ok[s.id]||{};if(busy)return false;
  if(s.kind==="check")return !!(o.pass||o.anyway);if(s.kind==="permission")return !!o.pass;
  if(s.kind==="scan")return !!((pick[s.id]||{}).item||((pick[s.id]||{}).typed||"").trim());return true}
 function paint(){$("back").disabled=i===0||busy;$("next").disabled=!can();
- $("next").textContent=i===S.length-1?T.finish:T.next}
+ $("next").textContent=B.spec.panel?T.close:i===S.length-1?T.finish:T.next}
 function field(s,f){var v=vals[s.id],w;
  if(f.kind==="switch"){w=el("label","sw");var c=el("input");c.type="checkbox";c.checked=!!v[f.key];
   c.onchange=function(){v[f.key]=c.checked};w.appendChild(c);w.appendChild(el("span",null,f.label));}
@@ -447,7 +469,7 @@ function field(s,f){var v=vals[s.id],w;
  if(f.help)w.appendChild(el("div","hint",f.help));return w}
 function rows(list,mk){var l=el("div","list");list.forEach(function(r){l.appendChild(mk(r))});m.appendChild(l)}
 function show(){var s=step(),o=ok[s.id]||{};m.textContent="";$("t").textContent=s.title||B.spec.title;
- $("n").textContent=fmt(T.step,{n:i+1,m:S.length});body(s);
+ $("n").textContent=B.spec.panel?"":fmt(T.step,{n:i+1,m:S.length});body(s);
  if(s.kind==="form"){if(!vals[s.id]){vals[s.id]={};s.fields.forEach(function(f){vals[s.id][f.key]=f.value==null?(f.kind==="switch"?false:""):f.value});
    if(s.load){return run(s.load,{},function(r){var x=(r.data||{}).values||{};Object.keys(x).forEach(function(k){if(k in vals[s.id])vals[s.id][k]=x[k]});show()})}}
   s.fields.forEach(function(f){m.appendChild(field(s,f))});msg("er",o.err)}
@@ -486,6 +508,6 @@ window.orca&&window.orca.onMessage(function(d){var x=d&&d.wizard;if(!x)return;
  else if(x.op==="opened"){var s=step();if(cmp[s.id]){var n=(cmp[s.id].rows||[]).filter(function(r){return r.id===x.id})[0];
   cmp[s.id].note=x.ok&&n?fmt(T.sent,{name:n.name}):"";show()}}});
 $("skip").textContent=T.skip;$("back").textContent=T.back;$("skip").onclick=function(){post({op:"skip"})};
-$("back").onclick=function(){go(-1)};$("next").onclick=next;document.title=B.spec.title;show();post({op:"shown"});
+$("back").onclick=function(){go(-1)};if(B.spec.panel){$("skip").hidden=true;$("back").hidden=true}$("next").onclick=next;document.title=B.spec.title;show();post({op:"shown"});
 })();
 </script></body></html>"""

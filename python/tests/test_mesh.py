@@ -14,7 +14,8 @@ import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PYTHON = os.path.dirname(HERE)
+# OUI_PYTHON: run against another copy of the module (python/slim, see test_slim.py).
+PYTHON = os.environ.get("OUI_PYTHON") or os.path.dirname(HERE)
 sys.path.insert(0, PYTHON)
 
 import mesh  # noqa: E402

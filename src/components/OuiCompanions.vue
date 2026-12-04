@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import OuiIcon from './OuiIcon.vue';
+import OuiStatus from './OuiStatus.vue';
+import { link, refresh } from '../icons';
+import { companionAction, companionTone, type OuiCompanionRow, type OuiCompanionState } from './companions';
+
+/*
+ * The family's other plugins, for a Settings page: one row each with its state, one line about what it does here, and
+ * Open (its own window, or its local page), Get (its Orca Cloud listing) or the name of its tab. Optional: a plugin
+ * whose page has no room shows the same list in the start wizard's window (python/wizard.py) instead.
+ * Rows come from python/mesh.py's Mesh.companions(), sent by the plugin; all text comes from the plugin, in the page's
+ * language (`labels.states` words each state; a row's own `text` is its line). `open` asks the plugin to send the
+ * companion "open_window" through the mesh; `get` the listing address (without a listener the link opens itself).
+ */
+const props = defineProps<{ rows: OuiCompanionRow[];
+  labels: { open: string; get: string; /** "Open the {name} tab." */ tab: string; check?: string;
+    states: Partial<Record<OuiCompanionState, string>> };
+  checking?: boolean }>();
+const emit = defineEmits<{ open: [id: string]; get: [url: string]; check: [] }>();
+const tab = (name: string) => props.labels.tab.replace('{name}', name);
+</script>
+<template>
+  <div class="oui-companions">
+    <div v-for="row in rows" :key="row.id" class="oui-companion" :data-state="row.state">
+      <div class="oui-companion-id">
+        <p class="oui-companion-name">{{ row.name }}<span v-if="row.version" class="oui-meta oui-companion-version">{{ row.version }}</span></p>
+        <p v-if="row.text" class="oui-meta">{{ row.text }}</p>
+      </div>
+      <div class="oui-companion-side">
+        <OuiStatus :state="companionTone(row)">{{ labels.states[row.state as OuiCompanionState] ?? row.state }}</OuiStatus>
+        <button v-if="companionAction(row) === 'open'" type="button" class="oui-companion-btn" @click="emit('open', row.id)">{{ labels.open }}</button>
+        <a v-else-if="companionAction(row) === 'page'" :href="row.page_url" target="_blank" rel="noopener noreferrer" class="oui-companion-link"><OuiIcon :icon="link" :size="13" />{{ labels.open }}</a>
+        <a v-else-if="companionAction(row) === 'get'" :href="row.url" target="_blank" rel="noopener noreferrer" class="oui-companion-link"
+          @click="($event: MouseEvent) => { $event.preventDefault(); emit('get', row.url!); }"><OuiIcon :icon="link" :size="13" />{{ labels.get }}</a>
+        <span v-else-if="companionAction(row) === 'tab'" class="oui-meta">{{ tab(row.name) }}</span>
+      </div>
+    </div>
+    <button v-if="labels.check" type="button" class="oui-companion-btn oui-companions-check" :disabled="checking" @click="emit('check')">
+      <OuiIcon :icon="refresh" :size="14" /><span>{{ labels.check }}</span>
+    </button>
+  </div>
+</template>
+<style>
+.oui-companions { display: grid; }
+.oui-companion { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--oui-s2) var(--oui-s4); padding: var(--oui-s3) var(--oui-s4); border-top: 1px solid var(--oui-border); }
+.oui-companion:first-child { border-top: 0; }
+.oui-companion-id { flex: 1 1 220px; display: grid; gap: 2px; min-width: 0; }
+.oui-companion-name { font-weight: 650; }
+.oui-companion-version { margin-inline-start: .5em; font-weight: 400; }
+.oui-companion-side { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2); margin-inline-start: auto; }
+.oui-companion-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.oui-companion-btn { display: inline-flex; align-items: center; gap: 6px; height: var(--oui-control-sm); padding: 0 10px; border: 1px solid var(--oui-control-border);
+  border-radius: var(--oui-radius); font-weight: 600; color: var(--oui-text); background: var(--oui-surface); cursor: pointer; }
+.oui-companion-btn:hover:not(:disabled) { background: var(--oui-raised); }
+.oui-companion-btn:disabled { opacity: .55; cursor: not-allowed; }
+.oui-companions-check { justify-self: end; margin: var(--oui-s2) var(--oui-s4) var(--oui-s3); }
+</style>
