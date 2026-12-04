@@ -12,7 +12,7 @@
 // Chrome always gets --use-mock-keychain --password-store=basic.
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, readdir, rm, stat, readlink } from 'node:fs/promises';
-import { existsSync, mkdirSync, openSync, writeSync, closeSync, readFileSync, unlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, writeSync, closeSync, readFileSync, unlinkSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -68,9 +68,13 @@ function tryTake(file) {
     writeSync(fd, `${process.pid} 0`); closeSync(fd);
     return true;
   } catch (e) { if (e.code !== 'EEXIST') throw e; }
-  let owner, chrome;
-  try { [owner, chrome] = readFileSync(file, 'utf8').split(' ').map(Number); } catch { return false; }
-  if (alive(owner)) return false;
+  let owner, chrome, age;
+  try {
+    [owner, chrome] = readFileSync(file, 'utf8').split(' ').map(Number);
+    age = Date.now() - statSync(file).mtimeMs;
+  } catch { return false; }
+  // No owner yet: another process opened the slot and is writing its pid. Only an old one was left by a crash.
+  if (alive(owner) || (!(owner > 0) && age < 10_000)) return false;
   // ponytail: read-then-unlink can race another process reclaiming the same dead slot within microseconds; worst case
   // one slot is briefly double-booked (5 browsers). Use a lock directory if that ever shows up.
   killGroup(chrome);
