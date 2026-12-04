@@ -1,12 +1,12 @@
 {
-  "version": "5.19.6",
+  "version": "5.19.7",
   "dependencies": {
     "@primeuix/themes": "^3.1.1",
     "primevue": "^5.0.5",
     "vue": "^3.5.46"
   },
   "files": {
-    "src/index.ts": "b30be219185352d7fec53b1082ececafe6dbb6133c4f859fa38fe1b453e30113",
+    "src/index.ts": "ba608d8c20217829910183e9697c6f46a027e406324726979244186b0611543e",
     "src/license.ts": "f2c83aeec15ac664d478bf5258bc1864ccf2dfe6d2bd4ab826596b118b630f89",
     "src/theme.ts": "285d0b66e3b238cc25f24b76208ec2ee15bf6968f3bb2910a9f220371f1c4829",
     "src/palette.json": "3cd24ad437b8937db36b0201674e3c54f7b30d0dd751ba587b69918fb20b522c",
@@ -86,14 +86,14 @@
     "src/assets/spool/n7-fio.webp": "ded28c578f6db79dabcaad74d66d9fd87d29357365e6029c6df70b782817d1a9",
     "src/assets/spool/n8-corpo.webp": "b0653853a32d321e34611171d81e1cc9f437efb542f06c2da7361d8dc7f88eaf",
     "python/filmatch.py": "bedd56fe78fc6606d3239bcdc6885dae7cf851613fbd9149a4ee2799bf0ec24c",
-    "python/projectsync.py": "de33d11a04f12b5d5ae237875e0ef072e4e7439d1aca201943289187e06d6eb5",
+    "python/projectsync.py": "739b56d8b4fc7c6e13c07448747e19083f572cdc13669e2e0a9ee7e828ceee01",
     "python/pagehost.py": "aded9610ba1baf728741e73b5dc02d45357ea1e9a1d629c42078744e4e0d0e87",
     "testing/chrome.mjs": "512a4eae66aabbdc6dfb7aa00fbade934de928ec70b9b8724c7f08ae83771aac",
-    "package.json": "8190cbbe6925cfabe9fd1f0a47df6fa4734c5704edfc6afc7acb86707df1b152",
-    "package-lock.json": "a33b5ba669d872e6ef844ae44fc54673adfc26600d49d841b2ce2288a2a2f80f",
+    "package.json": "7b1eeae5030cf5912fa42edd0cb05baca9cf2eb1e68df392e975986af17e1cfa",
+    "package-lock.json": "6b2338da392899154fa76b46b90f896304ceb8f4579fae8174d2ce69b0ab9e96",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
-    "README.md": "c2f27dada434169ecd0fab404cc78443bb638acef2296415207282095d6b1acb",
+    "README.md": "a085d95905df635cdeac02c549a57890a9464917d7298ec0c3f03e6d94b8a9fc",
     "DESIGN.md": "5c5eed6afc7df85d6261bb848b87358bdd4d4e07c26c48eafb07ea2c4bda4314",
     "MIGRATION-5.0.md": "a58ec6eb7f9bc0faaac5003633691fce399a4ff543c479b7758463dfa8541e0d",
     "licenses/PrimeVue.txt": "0aa69c559104023e51ce6244bb9f4f605b6dad819af8fb1b317d8d853db98761",
