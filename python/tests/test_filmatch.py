@@ -23,8 +23,8 @@ class ColourTest(unittest.TestCase):
 
     def test_colour_distance(self):
         self.assertEqual(fm.colour_distance("#000000", "000000"), 0)
-        self.assertEqual(fm.colour_distance(None, "#000000"), 765.0)
-        self.assertAlmostEqual(fm.colour_distance("#000000", "#FFFFFF"), 764.83, places=2)
+        self.assertEqual(fm.colour_distance(None, "#000000"), fm.COLOUR_UNKNOWN)
+        self.assertAlmostEqual(fm.colour_distance("#000000", "#FFFFFF"), 100.0, places=3)   # CIEDE2000 since 5.22
         self.assertLess(fm.colour_distance("#FF0000", "#EE1111"), fm.colour_distance("#FF0000", "#00FF00"))
 
     def test_colour_diff(self):

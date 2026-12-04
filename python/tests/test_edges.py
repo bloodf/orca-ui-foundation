@@ -38,7 +38,7 @@ class ColourEdges(unittest.TestCase):
             self.assertIsNone(fm.norm_colour(value), value)
         self.assertEqual(fm.norm_colour(" #00ff00 "), "#00FF00")
         self.assertEqual(fm.norm_colour(123456), "#123456")   # a number reads as its digits
-        self.assertEqual(fm.colour_distance("#000000", None), 765.0)
+        self.assertEqual(fm.colour_distance("#000000", None), fm.COLOUR_UNKNOWN)
         self.assertEqual(fm.colour_distance("#ABCDEF", "abcdefff"), 0)
         self.assertIsNone(fm.colour_diff("#00000", "#000000"))
         self.assertIsNone(fm.colour_diff(None, "#000000"))

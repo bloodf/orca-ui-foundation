@@ -1,4 +1,4 @@
-# Orca UI foundation 5.21.3 — Vue and PrimeVue
+# Orca UI foundation 5.22.0 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.21.3" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.22.0" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -30,6 +30,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
+
+Version 5.22.0: `filmatch.colour_distance` is CIEDE2000 (how different two colours look) instead of the "redmean" RGB distance. New: `to_lab(hex)` (sRGB to CIELAB, D65), `ciede2000(lab1, lab2)` (Sharma, Wu and Dalal 2005, checked against their 34 reference pairs), `COLOUR_UNKNOWN = 1000.0` (an unknown colour; was 765) and `COLOUR_NEAR = 15.0`, the most two colours may differ and still count as the same, calibrated to accept as many nearby pairs as the plugins' redmean cap of 120 did (`python/calibrate_colour.py`). **The scale changes**: white against black was 765, it is now 100, and the colour part of a score is now roughly a twelfth of what it was. When bumping, a plugin moves every threshold or offset it adds to `colour_distance`: `COLOUR_CAP = 120` becomes `filmatch.COLOUR_NEAR`; for other values run `python3 python/calibrate_colour.py <redmean values>` (150 → 22.0, 50 → 4.4, 25 → 1.8); golden `colour_distance` numbers in a plugin's tests are re-recorded. `colour_diff` (plain RGB, used by Spooler's plate check) does not change. Spooler's 2054 recorded `best_parent` picks do not change (they use no colour); 19 of U1 Control's 2940 recorded `pick_filament_preset` picks change, all a tie between a black and a white preset for a pure red toolhead (both far from it), which now goes to white (ΔE 45.8 against 50.4).
 
 Version 5.21.3: in `python/mesh.py`, a legacy `presence.json` of another process reads as `other_process` ("running in another OrcaSlicer window") only when it is fresh and active. Before, the process id was checked first, so a file left by an earlier OrcaSlicer run, however old or stopped, made a long-gone Spooler look like it was running in another window. `companions()` counts a companion seen only in its file when that file is running or `other_process`; a stale or stopped file is `absent`. Plugins on 5.20 or 5.21 bump to 5.21.3.
 

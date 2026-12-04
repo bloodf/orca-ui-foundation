@@ -1,12 +1,12 @@
 {
-  "version": "5.21.3",
+  "version": "5.22.0",
   "dependencies": {
     "@primeuix/themes": "^3.1.1",
     "primevue": "^5.0.5",
     "vue": "^3.5.46"
   },
   "files": {
-    "src/index.ts": "99e33fbb079e4534c9868fa9d30d8838c121d3a7a815e5bab65b8e5f2808a2b4",
+    "src/index.ts": "5a83f2c7e8295840847ea870744abf503a64328fdb73378508035d269434997b",
     "src/license.ts": "f2c83aeec15ac664d478bf5258bc1864ccf2dfe6d2bd4ab826596b118b630f89",
     "src/theme.ts": "285d0b66e3b238cc25f24b76208ec2ee15bf6968f3bb2910a9f220371f1c4829",
     "src/palette.json": "3cd24ad437b8937db36b0201674e3c54f7b30d0dd751ba587b69918fb20b522c",
@@ -87,7 +87,7 @@
     "src/assets/spool/n7-corpo.webp": "f466ba5091636bcab177e2af28b8e05c544ebe0a0bc95f0cf7e4333e7e50938f",
     "src/assets/spool/n7-fio.webp": "ded28c578f6db79dabcaad74d66d9fd87d29357365e6029c6df70b782817d1a9",
     "src/assets/spool/n8-corpo.webp": "b0653853a32d321e34611171d81e1cc9f437efb542f06c2da7361d8dc7f88eaf",
-    "python/filmatch.py": "6c2c0117c7eb309725f8d9e888cdc44d3e3f517690ee75e967108064b42967d3",
+    "python/filmatch.py": "da0ffe15e8b7b56cdfc2614fc09a3c5a3ab4427db3c79edf8c643ff26d93647a",
     "python/projectsync.py": "739b56d8b4fc7c6e13c07448747e19083f572cdc13669e2e0a9ee7e828ceee01",
     "python/pagehost.py": "aded9610ba1baf728741e73b5dc02d45357ea1e9a1d629c42078744e4e0d0e87",
     "python/mesh.py": "69a0e9722cb1542ccebf8cbd46cdddc5a5cd5452756d3d069d6ec29ffdc8024f",
@@ -95,11 +95,11 @@
     "python/slim/mesh.py": "d3975d56a85c128bc3d51c139e4cea538f01f8914f33630e6e85b605bb6ef44b",
     "python/slim/wizard.py": "c035c13edefdfcedef097f6bbc2ef1527cb37d13e130244618dd721cc0bc99e0",
     "testing/chrome.mjs": "512a4eae66aabbdc6dfb7aa00fbade934de928ec70b9b8724c7f08ae83771aac",
-    "package.json": "1633c3d51e815523c837c600d3e429185d34416692875d1dbac66fbd825d1d0c",
-    "package-lock.json": "8de8faa43f6abc1d5a862a48fcb383d084a7a2596124bda786d8bddde323a8b2",
+    "package.json": "1897391a58a5e36ef19f7391ff883eb5d2d22bc9385b2483d1913cf71992e3bb",
+    "package-lock.json": "576a1d5fd85cd89ec62f3ad7a540c1bbdeb7df2017d3390cf62d761106ee1f64",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
-    "README.md": "ad17e6f684f36db94eb3e8689789171f706380d089e97d10ce377ae41b565116",
+    "README.md": "29bf71563c0f6ae7a7c939d50ce845d62e3f4bfe64a16507d458754c76cc3d51",
     "DESIGN.md": "5c5eed6afc7df85d6261bb848b87358bdd4d4e07c26c48eafb07ea2c4bda4314",
     "MIGRATION-5.0.md": "a58ec6eb7f9bc0faaac5003633691fce399a4ff543c479b7758463dfa8541e0d",
     "licenses/PrimeVue.txt": "0aa69c559104023e51ce6244bb9f4f605b6dad819af8fb1b317d8d853db98761",
