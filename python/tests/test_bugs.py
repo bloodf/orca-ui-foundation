@@ -69,5 +69,50 @@ class UserFoldersBugs(unittest.TestCase):
             shutil.rmtree(root, ignore_errors=True)
 
 
+class NonceBugs(unittest.TestCase):
+    NAME = 'Printer <script>alert(1)</script> "x" & <SCRIPT'
+
+    @staticmethod
+    def json_for_html(data):   # as Kobra Control and U1 Control embed their boot data
+        return json.dumps(data).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+
+    @staticmethod
+    def scripts(page):
+        """[(attrs, text)] of the page's script elements, as an HTML parser reads them."""
+        from html.parser import HTMLParser
+        out = []
+
+        class P(HTMLParser):
+            def handle_starttag(self, tag, attrs):
+                if tag == "script":
+                    out.append([dict(attrs), ""])
+
+            def handle_data(self, data):
+                if out and self.lasttag == "script":
+                    out[-1][1] += data
+        P().feed(page)
+        return out
+
+    def page(self, boot):
+        return ('<!doctype html><script type="application/json" id="boot">%s</script>'
+                '<script type="module">const s = "<script";</script><p>x</p>' % boot)
+
+    def test_only_real_script_tags_get_the_nonce(self):
+        for boot in (self.json_for_html({"printer": self.NAME}), json.dumps({"printer": "a <script b"})):
+            html, csp = pagehost.page_with_nonce(self.page(boot))
+            nonce = csp.split("'nonce-")[1].split("'")[0]
+            found = self.scripts(html)
+            self.assertEqual([a.get("nonce") for a, _ in found], [nonce, nonce])
+            self.assertEqual(found[0][1], boot)                        # the boot JSON untouched
+            self.assertEqual(found[1][1], 'const s = "<script";')      # and the script's own text
+        self.assertEqual(json.loads(self.scripts(pagehost.page_with_nonce(self.page(
+            self.json_for_html({"printer": self.NAME})))[0])[0][1])["printer"], self.NAME)
+
+    def test_upper_case_and_attribute_spellings(self):
+        html, csp = pagehost.page_with_nonce('<SCRIPT src="x"></SCRIPT><script\ttype="module">1</script >')
+        nonce = csp.split("'nonce-")[1].split("'")[0]
+        self.assertEqual(html.count('nonce="%s"' % nonce), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
