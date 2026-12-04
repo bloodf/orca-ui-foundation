@@ -3,7 +3,8 @@
 //
 // - At most 4 browsers on the machine, across repos and processes: launch() takes a slot file in
 //   ~/.cache/orca-plugins/chrome-slots/ (ORCA_CHROME_SLOTS lowers the cap) and waits while all are taken.
-//   A slot whose owner pid is dead is reclaimed, and the Chrome it left behind is killed.
+//   A slot whose owner pid is dead is reclaimed, and the Chrome it left behind is killed (only while that pid is still
+//   a Chrome with one of our profiles: a pid reused by another program is left alone).
 // - One browser per run: workers are pages (each in its own browser context and window), never more browsers.
 //   workers() reads WORKERS, default 2, at most 4.
 // - Chrome runs in its own process group. Exit, SIGINT, SIGTERM, SIGHUP, an uncaught exception or an unhandled
@@ -62,6 +63,25 @@ const killGroup = pid => killTree(pid, 'SIGKILL');
 
 // ---- Slots: one file per running browser, "<owner pid> <chrome pid>". ----
 
+const OUR_PROFILE = /--user-data-dir=\S*orca-page-test-/;
+/** Whether pid is still a Chrome launch() started (its profile is in the command line), not a program that got the
+ *  pid after it: on POSIX any process of its group (helpers can outlive the browser), on Windows the process itself.
+ *  Unknown (ps or PowerShell missing) counts as no. */
+export function ourChrome(pid) {
+  if (!(pid > 0)) return false;
+  if (process.platform === 'win32') {
+    const filter = `ProcessId=${Math.floor(pid)}`;
+    const out = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
+      `(Get-CimInstance Win32_Process -Filter '${filter}').CommandLine`], { encoding: 'utf8', windowsHide: true }).stdout;
+    return OUR_PROFILE.test(out ?? '');
+  }
+  const out = spawnSync('ps', ['-A', '-o', 'pgid=,args='], { encoding: 'utf8' }).stdout ?? '';
+  return out.split('\n').some(line => {
+    const [, group, args] = /^\s*(\d+)\s+(.*)$/.exec(line) ?? [];
+    return Number(group) === pid && OUR_PROFILE.test(args);
+  });
+}
+
 function tryTake(file) {
   try {
     const fd = openSync(file, 'wx');
@@ -77,7 +97,7 @@ function tryTake(file) {
   if (alive(owner) || (!(owner > 0) && age < 10_000)) return false;
   // ponytail: read-then-unlink can race another process reclaiming the same dead slot within microseconds; worst case
   // one slot is briefly double-booked (5 browsers). Use a lock directory if that ever shows up.
-  killGroup(chrome);
+  if (ourChrome(chrome)) killGroup(chrome);   // a pid reused by another program is left alone
   try { unlinkSync(file); } catch { /* another process reclaimed it */ }
   return false;   // retaken on the next pass with 'wx', so only one process wins it
 }
