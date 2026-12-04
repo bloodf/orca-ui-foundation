@@ -131,10 +131,15 @@ class Channel:
             self._cond.notify_all()
 
 
+# A script element, its text and its end tag: the nonce goes on the start tag only, never on "<script" inside a
+# script's own text (a boot JSON holding a printer's name, a string in the bundle).
+SCRIPT_RE = re.compile(r"(<script)(\b[^>]*>.*?(?:</script\s*>|\Z))", re.I | re.S)
+
+
 def page_with_nonce(html):
     """(html with a fresh nonce on each of its <script> tags, the CSP that allows exactly those)."""
     nonce = secrets.token_urlsafe(18)
-    return re.sub(r"<script\b", '<script nonce="%s"' % nonce, html), CSP % nonce
+    return SCRIPT_RE.sub(lambda m: '%s nonce="%s"%s' % (m.group(1), nonce, m.group(2)), html), CSP % nonce
 
 
 def refusal(headers, port, post=False):
