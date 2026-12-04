@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import Button from 'primevue/button';
-import { OuiAppBar, OuiBanner, OuiFormSection, OuiPanel, OuiRequirement, OuiRequirementList, OuiToastHost, useToast } from '../../src/components';
+import { OuiAppBar, OuiBanner, OuiCompanions, type OuiCompanionRow, OuiFormSection, OuiPanel, OuiRequirement, OuiRequirementList, OuiToastHost, useToast } from '../../src/components';
+import { link as linkIcon } from '../../src/icons';
 import { dashboard, info as infoIcon, settings, wrench } from '../../src/icons';
 import { t } from '../i18n';
 import { MARKS } from '../marks';
@@ -20,6 +21,15 @@ const tab = ref('settings');
 const trace = "Internal plugin error (KeyError: 'printable_area')\n  File \"plugin/kobracontrol/core.py\", line 212, in hello";
 const tabs = [{ value: 'dashboard', label: t('Dashboard', 'Painel'), icon: dashboard }, { value: 'settings', label: t('Settings', 'Ajustes'), icon: settings }];
 const checking = ref(false);
+// 5.21.1: the family's other plugins (python/mesh.py Mesh.companions()), as a Settings block.
+const companions: OuiCompanionRow[] = [
+  { id: 'spooler', name: 'Spooler', state: 'running', version: '0.40.0', open: 'window', text: t('Your Spoolman spools as filament presets; stock in the Stock tab.', 'Suas bobinas do Spoolman como presets de filamento; estoque na aba Estoque.') },
+  { id: 'u1control', name: 'U1 Control', state: 'off', version: '0.32.0', text: t('Installed but turned off: turn it on in Plugins.', 'Instalado, mas desligado: ligue em Plugins.') },
+  { id: 'print_calculator', name: 'Print Calculator', state: 'missing', url: 'https://cloud.orcaslicer.com/p/521c07cf6de2', text: t('Prices a print from its filament, time and power.', 'Calcula o preço de uma impressão pelo filamento, tempo e energia.') },
+];
+const companionLabels = { open: t('Open', 'Abrir'), get: t('Get', 'Obter'), tab: t('Open the {name} tab.', 'Abra a aba {name}.'), check: t('Check again', 'Verificar de novo'),
+  states: { running: t('Running', 'Em execução'), off: t('Turned off', 'Desligado'), missing: t('Not installed', 'Não instalado'), update: t('Update needed', 'Precisa atualizar'),
+    stale: t('Not answering', 'Sem resposta'), other_process: t('In another window', 'Em outra janela'), newer: t('Newer', 'Mais novo'), not_loaded: t('Not loaded', 'Não carregado') } };
 function again() { checking.value = true; setTimeout(() => { checking.value = false; }, 600); }
 onMounted(() => {
   // timeout 0: the gallery keeps them on screen for the screenshot; real pages use the defaults (5 s / 8 s / until closed).
@@ -59,6 +69,9 @@ onMounted(() => {
         <OuiRequirement name="Spooler" optional :why="t('Uses your Spoolman spools as OrcaSlicer filament presets.', 'Usa suas bobinas do Spoolman como presets de filamento do OrcaSlicer.')"
         status="missing" :status-label="t('Not connected', 'Não conectado')" :install-text="t('Get it from Orca Cloud.', 'Baixe no Orca Cloud.')" data-test="req-optional" />
       </OuiRequirementList>
+    </OuiFormSection>
+    <OuiFormSection id="companions" :icon="linkIcon" tone="teal" :title="t('Works with', 'Funciona com')">
+      <OuiCompanions :rows="companions" :labels="companionLabels" :checking="checking" data-test="companions" @check="again" />
     </OuiFormSection>
     <OuiPanel :title="t('Toasts', 'Avisos')" :icon="infoIcon">
       <p class="oui-meta" style="padding: 12px 16px">{{ t('Bottom-right, stacked, newest at the bottom. Each has a close button; info and success leave after 5 s, warnings after 8 s, errors stay until closed. Hover or focus holds the timer.', 'Embaixo à direita, empilhados, o mais novo embaixo. Todos têm botão de fechar; info e sucesso saem em 5 s, alertas em 8 s, erros ficam até fechar. Passar o mouse ou focar segura o tempo.') }}</p>

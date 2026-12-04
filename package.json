@@ -1,6 +1,6 @@
 {
   "name": "@orca-plugins/ui-foundation",
-  "version": "5.21.0",
+  "version": "5.21.1",
   "private": true,
   "type": "module",
   "description": "Shared Vue 3 and PrimeVue 5 visual foundation for Orca plugins",
@@ -18,13 +18,15 @@
     "python/pagehost.py",
     "python/mesh.py",
     "python/wizard.py",
+    "python/slim/mesh.py",
+    "python/slim/wizard.py",
     "licenses",
     "manifest.json",
     "DESIGN.md",
     "MIGRATION-5.0.md"
   ],
   "scripts": {
-    "build": "node scripts/icons.mjs && node scripts/vue-tsc.mjs --noEmit && vite build && node scripts/manifest.mjs",
+    "build": "python3 python/slim.py && node scripts/icons.mjs && node scripts/vue-tsc.mjs --noEmit && vite build && node scripts/manifest.mjs",
     "check": "node scripts/check.mjs && node --test scripts/*.test.mjs && python3 -m unittest discover -s python/tests"
   },
   "peerDependencies": {

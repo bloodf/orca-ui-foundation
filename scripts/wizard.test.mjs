@@ -150,6 +150,21 @@ test('every step kind, with the plugin answering through window.orca', { skip: !
     await click('#skip');
     assert.deepEqual(await sent(), [{ op: 'skip' }]);
 
+    // The companions panel alone (python: Wizard.open_companions): no step counter, no Skip or Back, Close.
+    writeFileSync(file, execFileSync('python3', ['-c', `
+import sys; sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[1] + "/tests")
+import wizard, test_wizard
+spec = wizard.validate(test_wizard.SPEC)
+step = [s for s in spec["steps"] if s["kind"] == "companions"][0]
+print(wizard.html_for({**spec, "panel": True, "steps": [step]}, "en", "light"))`, PY], { encoding: 'utf8' }));
+    await p.goto(pathToFileURL(file).href);
+    s = await state();
+    assert.deepEqual([s.n, s.t, s.label, s.next], ['', 'Companions', 'Close', false]);
+    assert.deepEqual(await ev(`[document.getElementById('skip').hidden, document.getElementById('back').hidden]`), [true, true]);
+    assert.deepEqual((await sent()).map(m => m.op).sort(), ['companions', 'shown']);
+    await click('#next');
+    assert.deepEqual(await sent(), [{ op: 'close' }]);
+
     // Dark theme and another language.
     writeFileSync(file, page('pt_BR', 'dark'));
     await p.goto(pathToFileURL(file).href);

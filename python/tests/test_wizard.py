@@ -15,7 +15,8 @@ import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PYTHON = os.path.dirname(HERE)
+# OUI_PYTHON: run against another copy of the module (python/slim, see test_slim.py).
+PYTHON = os.environ.get("OUI_PYTHON") or os.path.dirname(HERE)
 sys.path.insert(0, PYTHON)
 
 import mesh  # noqa: E402
@@ -309,6 +310,32 @@ class CompanionStepTest(unittest.TestCase):
         self.assertFalse(win.posts[-1]["wizard"]["ok"])
         win.send({"op": "finish"})
         self.assertEqual(self.spooler.peer("u1control").wizard, {"done": True, "version": 1})
+
+    def test_the_companions_panel_on_its_own(self):
+        """U1 Control's page has no room for OuiCompanions: the panel shows the companions step alone, records nothing."""
+        self.m.join()
+        self.w.ready()
+        self.assertTrue(self.w.open_companions("Works with"))
+        win = self.ui.windows[0]
+        self.assertEqual(win.kwargs["title"], "Works with")
+        boot = json.loads(re.search(r"var B=(.*?),S=B", win.html).group(1))
+        self.assertEqual((boot["spec"]["panel"], [s["id"] for s in boot["spec"]["steps"]]), (True, ["friends"]))
+        self.assertFalse(self.w.open_companions())   # already open
+        self.assertFalse(self.w.open())
+        win.send({"op": "companions", "step": "friends"})
+        self.assertEqual(win.wait_posts(1)[0]["rows"][0]["id"], "spooler")
+        win.send({"op": "close"})
+        self.assertFalse(win.open)
+        self.assertEqual(self.w.state(), {})          # neither done nor skipped
+        self.assertTrue(self.w.open_companions())
+        self.ui.windows[-1].close()                    # the window's own close button: still nothing recorded
+        self.assertEqual(self.w.state(), {})
+        self.assertTrue(self.w.open())                # the guide itself still opens and records
+        self.ui.windows[-1].close()
+        self.assertTrue(self.w.state()["skipped"])
+        plain = wizard.Wizard({"id": "x", "version": 1, "steps": [{"id": "a", "kind": "info"}]}, self.ui, "", {})
+        self.assertFalse(plain.open_companions())     # no companions step
+        self.assertEqual(self.ui.windows[-1].kwargs["title"], "Set up U1 Control")
 
     def test_without_a_mesh_or_a_join(self):
         self.w.ready()

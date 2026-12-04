@@ -35,6 +35,8 @@ export { presetDisplayName } from './presetName';
 export { default as OuiReadout } from './OuiReadout.vue';
 export { default as OuiRequirement } from './OuiRequirement.vue';
 export { default as OuiRequirementList } from './OuiRequirementList.vue';
+export { default as OuiCompanions } from './OuiCompanions.vue';
+export { companionAction, companionTone, COMPANION_TONE, type OuiCompanionRow, type OuiCompanionState } from './companions';
 export { default as OuiSaveBar, type OuiSaveBarLabels } from './OuiSaveBar.vue';
 export { default as OuiSavedCopy, type OuiSavedCopyLabels } from './OuiSavedCopy.vue';
 export { default as OuiSetpoint } from './OuiSetpoint.vue';
