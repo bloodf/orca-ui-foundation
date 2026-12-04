@@ -227,7 +227,7 @@ class PageHost:
             return None
         try:
             return json.loads(handler.rfile.read(length).decode("utf-8"))
-        except (ValueError, OSError):
+        except (ValueError, OSError, RecursionError):   # RecursionError: JSON nested too deep (Python < 3.15)
             return None
 
     @staticmethod
