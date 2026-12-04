@@ -409,8 +409,12 @@ class PageHostEdges(unittest.TestCase):
         self.assertEqual(h.status, 204)
         self.assertIn("plugin bug", logs[0])
 
-    def test_wrong_key_without_limiter_and_no_key_configured(self):
+    def test_no_key_configured_is_503_and_a_wrong_key_without_limiter_403(self):
         host = pagehost.PageHost(lambda: "", lambda m: None, lambda: None, None, lambda *a: None)
+        h = Handler()
+        host.handle(h, 8000)
+        self.assertEqual(h.status, 503)   # the plugin's own key is unreadable: not the client's fault
+        host.key = lambda: "other"
         h = Handler()
         host.handle(h, 8000)
         self.assertEqual(h.status, 403)

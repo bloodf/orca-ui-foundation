@@ -188,6 +188,12 @@ class Http(unittest.TestCase):
         self.assertEqual(self.request("POST", "/orca/message", {"type": "hello"})[0], 429)
         self.assertEqual(self.messages, [])
 
+    def test_an_unreadable_plugin_key_is_not_a_wrong_key(self):
+        self.host.key = lambda: ""
+        for _ in range(3):
+            self.assertEqual(self.request("POST", "/orca/message", {"type": "hello"})[0], 503)
+        self.assertEqual((self.limiter.wrong, self.messages), (0, []))
+
     def test_bad_session_and_bodies(self):
         self.assertEqual(self.request("POST", "/orca/message", {"type": "x"}, headers={"X-Orca-Session": "../x"})[0], 400)
         self.assertEqual(self.request("POST", "/orca/message", {"type": "x"}, headers={"Content-Type": "text/plain"})[0], 400)

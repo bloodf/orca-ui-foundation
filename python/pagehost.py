@@ -13,7 +13,8 @@ calls PageHost.handle(handler, port) for the paths in PATHS. What is refused:
   pages can send requests to 127.0.0.1, and only this page may use the channel;
 - channel requests without the plugin's key in X-Api-Key. OrcaSlicer's Device tab adds the preset's API key
   (printhost_apikey) to every fetch() of the page (PrinterWebView::SendAPIKey), so the page itself never holds it. A
-  missing key is a 401 and does not count as a wrong one: OrcaSlicer loads the page once before it adds the key, then
+  missing key is a 401 and does not count as a wrong one, and neither does a plugin key that can't be read (key()
+  returns "": 503): OrcaSlicer loads the page once before it adds the key, then
   reloads it. A wrong key counts with the plugin's limiter (wrong_key()), and a locked limiter refuses every request.
 - a message body that is not JSON (application/json, at most BODY_MAX bytes): a plain form can't send one.
 The page itself (GET /) needs no key: it holds no data, everything comes over the channel. Its scripts run under a
@@ -210,7 +211,9 @@ class PageHost:
         if not given:
             return 401
         expected = (self.key() or "").encode()
-        if not expected or not hmac.compare_digest(given, expected):
+        if not expected:   # the plugin can't read its own key right now: not the client's fault, not counted
+            return 503
+        if not hmac.compare_digest(given, expected):
             if limiter is not None:
                 limiter.wrong_key()
             return 403
