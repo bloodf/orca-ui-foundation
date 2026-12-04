@@ -407,7 +407,7 @@ class Mesh:
                 for cap, v in (needs.get(pid) or {}).items():
                     if state == "running" and peer.cap_state(cap, v) != "ok":
                         state = "newer" if peer.cap_state(cap, v) == "newer" else "update"
-            elif peer is not None and peer.state in ("running", "other_process", "stale"):
+            elif peer is not None and peer.state in ("running", "other_process"):   # an old or stopped file: gone
                 state, version = peer.state, peer.version
                 if (needs.get(pid) or {}) and state == "running":
                     state = "update"   # an older version, from its file only: it has none of the capabilities
@@ -424,21 +424,21 @@ class Mesh:
 
 
 def legacy_state(doc, plugin, now, pid):
-    """The state of a legacy presence file for this process: running, other_process, stopped, stale, incompatible."""
+    """The state of a legacy presence file for this process: running, other_process (fresh and active, another
+    process), stopped, stale, incompatible."""
     if doc.get("schema") != LEGACY_SCHEMA or doc.get("plugin") != plugin or doc.get("version") != LEGACY_VERSION:
         return "incompatible"
     ts, session = _num(doc.get("ts")), doc.get("session")
     if ts is None or not isinstance(session, str) or not session:
         return "incompatible"
-    if doc.get("pid") != pid:
-        return "other_process"
     if doc.get("state") == "stopped":
         return "stopped"
     if doc.get("state") != "active":
         return "incompatible"
     if ts > now + FUTURE_SLACK or now - ts > FRESH:
         return "stale"
-    return "running"
+    # Only a fresh, active file of another pid is another window: an old or stopped one is a run that is gone.
+    return "running" if doc.get("pid") == pid else "other_process"
 
 
 # --- Files (by path) -------------------------------------------------------------------------------

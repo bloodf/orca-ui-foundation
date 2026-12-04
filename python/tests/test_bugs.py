@@ -239,5 +239,39 @@ class Xrev2FillerBugs(unittest.TestCase):
         self.assertEqual(fm.best_parent({"material": "PA6-CF"}, "U1", [named, parents[0]]), "Snapmaker PA-CF @U1")
 
 
+class LegacyPresenceOrderBugs(unittest.TestCase):
+    """5.20.0: a presence file left by an earlier OrcaSlicer run (another pid) read as "other_process" however old or
+    stopped it was, so a long-gone Spooler looked like it ran in another window."""
+
+    def test_only_a_fresh_active_file_of_another_pid_is_another_window(self):
+        import mesh
+        now = 10_000_000.0
+        doc = {"schema": mesh.LEGACY_SCHEMA, "version": 1, "plugin": "spooler", "session": "s", "pid": 1, "ts": now,
+               "state": "active"}
+        cases = [({"ts": now - 30 * 86400, "state": "stopped"}, "stopped"), ({"state": "stopped"}, "stopped"),
+                 ({"ts": now - 30 * 86400}, "stale"), ({"ts": now + 3600}, "stale"), ({"state": "x"}, "incompatible"),
+                 ({}, "other_process"), ({"pid": 2}, "running")]
+        for change, want in cases:
+            self.assertEqual(mesh.legacy_state({**doc, **change}, "spooler", now, 2), want, change)
+
+
+    def test_an_old_file_is_an_absent_companion(self):
+        import mesh
+        sys.modules.pop(mesh.REGISTRY, None)
+        self.addCleanup(sys.modules.pop, mesh.REGISTRY, None)
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        os.makedirs(os.path.join(root, "spooler"))
+        now = 10_000_000.0
+        doc = {"schema": mesh.LEGACY_SCHEMA, "version": 1, "plugin": "spooler", "session": "s", "pid": 1, "ts": now,
+               "state": "active"}
+        m = mesh.Mesh("print_calculator", "Print Calculator", "1", root=root, clock=lambda: now, pid_of_process=2)
+        for change, want in (({"ts": now - 30 * 86400, "state": "stopped"}, "absent"), ({"ts": now - 600}, "absent"),
+                             ({}, "other_process"), ({"pid": 2}, "running")):
+            with open(os.path.join(root, "spooler", "presence.json"), "w") as f:
+                json.dump({**doc, **change}, f)
+            self.assertEqual(m.companions(["spooler"])[0]["state"], want, change)
+
+
 if __name__ == "__main__":
     unittest.main()
