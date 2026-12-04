@@ -61,8 +61,12 @@ export function installBrowserHost(options: BrowserHostOptions = {}, win: HostWi
   // never counted). 401/403: no key, or a wrong one.
   const refusedStatus = (status: number) => status === 401 || status === 403;
   // A message that never reached the plugin still gets its reply, so the page doesn't wait on it forever.
+  // It never throws: a throw here would reject the send queue below and no later message would be sent.
   const lost = (m: any) => {
-    if (m && typeof m === 'object' && m.id !== undefined && m.id !== null) dispatch({ type: 'reply', id: m.id, error: options.offlineText?.() ?? 'offline' });
+    if (!m || typeof m !== 'object' || m.id === undefined || m.id === null) return;
+    let error = 'offline';
+    try { error = options.offlineText?.() ?? error; } catch { /* the page's own problem; the reply still comes */ }
+    dispatch({ type: 'reply', id: m.id, error });
   };
   let sending: Promise<void> = Promise.resolve();
   win.orca = {

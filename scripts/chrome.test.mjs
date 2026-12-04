@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readdirSync, existsSync, mkdirSync, readFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { acquireSlot, alive, findChrome, sweepProfiles, workers } from '../testing/chrome.mjs';
@@ -74,4 +74,81 @@ test('SIGTERM to the test process leaves no Chrome and no profile', { skip: !chr
   assert.ok(!alive(pid), 'Chrome is gone');
   assert.ok(!existsSync(profile), 'profile removed');
   assert.equal(spawnSync('pgrep', ['-f', profile]).status, 1, 'no Chrome helper left with that profile');
+});
+
+test('a slot file still being written (empty: opened, not yet written) is not taken from its owner', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'chrome-slots-test-'));
+  writeFileSync(join(dir, 'slot-0'), '');
+  const s = await Promise.race([acquireSlot({ dir, max: 1, poll: 20, log: quiet }), delay(150).then(() => null)]);
+  assert.equal(s, null, 'waits instead of stealing the slot');
+  assert.equal(readFileSync(join(dir, 'slot-0'), 'utf8'), '');
+});
+
+test('an empty slot file left by a crash long ago is reclaimed', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'chrome-slots-test-'));
+  writeFileSync(join(dir, 'slot-0'), '');
+  const old = new Date(Date.now() - 60_000);
+  utimesSync(join(dir, 'slot-0'), old, old);
+  const s = await acquireSlot({ dir, max: 1, poll: 20, log: quiet });
+  assert.equal(readFileSync(s.file, 'utf8'), `${process.pid} 0`);
+  s.release();
+});
+
+test('a Chrome that exits at once: launch fails with its log, leaves no slot and no profile', { skip: process.platform === 'win32' && 'POSIX false' }, async () => {
+  const { launch } = await import('../testing/chrome.mjs');
+  const was = [process.env.CHROME, process.env.ORCA_CHROME_WS];
+  process.env.CHROME = '/usr/bin/false'; delete process.env.ORCA_CHROME_WS;
+  try { await assert.rejects(launch(), /did not start/); }
+  finally {
+    if (was[0] === undefined) delete process.env.CHROME; else process.env.CHROME = was[0];
+    if (was[1] !== undefined) process.env.ORCA_CHROME_WS = was[1];
+  }
+  assert.equal(readdirSync(tmpdir()).filter(n => n.startsWith('orca-page-test-') && existsSync(join(tmpdir(), n, 'orca-owner.pid'))
+    && readFileSync(join(tmpdir(), n, 'orca-owner.pid'), 'utf8') === String(process.pid)).length, 0);
+});
+
+test('one browser: pages, scripts, errors, trusted input, screenshots, attaching, and close', { skip: !chrome && 'no Chrome' }, async () => {
+  const { launch } = await import('../testing/chrome.mjs');
+  const was = process.env.ORCA_CHROME_WS;
+  delete process.env.ORCA_CHROME_WS;
+  const b = await launch({ args: ['--hide-scrollbars'] });
+  try {
+    const p = await b.newPage();
+    await p.init(`window.__t = { acks: new Set(), n: 0 };
+      window.ask = req => new Promise(r => { const id = ++__t.n; __cdp(JSON.stringify({ ...req, id }));
+        const t = setInterval(() => { if (__t.acks.has(id)) { clearInterval(t); r(); } }, 5); });`);
+    await p.goto('data:text/html,<input id=i><button id=b onclick="this.textContent=1">x</button><div id=k></div>'
+      + '<script>addEventListener("keydown",e=>k.textContent+=e.key+(e.shiftKey?"+":""))</script>');
+    assert.equal(await p.evaluate('1 + 1'), 2);
+    await assert.rejects(p.evaluate('throw new Error("boom")'), /boom/);
+    await assert.rejects(p.evaluate('throw 5'), /5|Uncaught/);
+    await p.evaluate('i.focus()');
+    await p.evaluate('ask({ op: "insert", text: "ab" })');
+    await p.evaluate('ask({ op: "type", text: "c" })');
+    assert.equal(await p.evaluate('i.value'), 'abc');
+    for (const key of ['Tab', 'Escape', 'ArrowDown', 'F2']) await p.evaluate(`ask({ op: "key", key: "${key}", shift: ${key === 'Tab'} })`);
+    assert.match(await p.evaluate('k.textContent'), /^.*Tab\+Escape.*ArrowDownF2$/);
+    const box = await p.evaluate('(r => ({ x: r.x + 2, y: r.y + 2 }))(b.getBoundingClientRect())');
+    await p.evaluate(`ask({ op: "clickAt", x: ${box.x}, y: ${box.y} })`);
+    assert.equal(await p.evaluate('b.textContent'), '1');
+    for (const type of ['mousePressed', 'mouseMoved', 'mouseReleased']) await p.evaluate(`ask({ op: "mouse", type: "${type}", x: 5, y: 5, held: ${type !== 'mouseMoved'} })`);
+    await p.size(320, 200, 2);
+    const png = await p.screenshot();
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+    assert.equal(png.readUInt32BE(16), 640);
+    process.env.ORCA_CHROME_WS = (await (await fetch(`http://127.0.0.1:${b.port}/json/version`)).json()).webSocketDebuggerUrl;
+    const other = await launch();   // attaches to this browser instead of launching one
+    const q = await other.newPage();
+    await q.goto('data:text/html,<p>hi');
+    assert.equal(await q.evaluate('document.querySelector("p").textContent'), 'hi');
+    await other.close();
+    assert.ok(alive(b.pid), 'attaching and closing does not stop the browser');
+    await p.close();
+  } finally {
+    if (was === undefined) delete process.env.ORCA_CHROME_WS; else process.env.ORCA_CHROME_WS = was;
+    await b.close();
+    await b.close();   // twice: the same close
+  }
+  assert.ok(!alive(b.pid), 'Chrome stopped');
+  assert.ok(!existsSync(b.profile), 'profile removed');
 });
