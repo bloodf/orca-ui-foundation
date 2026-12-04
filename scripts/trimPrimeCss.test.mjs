@@ -58,3 +58,8 @@ test('a comment inside a quoted CSS string is content and stays; a quote inside 
   assert.equal(trimCssLiteral('"\\n.a { content: \\"/* keep */\\"; }\\n"'), '" .a{content: \\"/* keep */\\";}"');
   assert.equal(trimCssLiteral('"\\n/* don\'t */\\n.a { color: red; }\\n"'), '" .a{color: red;}"');
 });
+
+test('an escaped double quote inside a double-quoted CSS string does not end it', () => {
+  assert.equal(trimCssLiteral('"\\n.a { content: \\"a\\\\\\" /* keep */ b\\"; }\\n"'), '" .a{content: \\"a\\\\\\" /* keep */ b\\";}"');
+  assert.equal(trimCssLiteral('"\\n.a { content: \'a\\\\\' /* keep */ b\'; }\\n"'), '" .a{content: \'a\\\\\' /* keep */ b\';}"');
+});

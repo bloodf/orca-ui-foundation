@@ -13,11 +13,12 @@ const PRIME = /[\\/]node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/]
 const MULTILINE_STRING = /"(?:[^"\\\n]|\\.)*\\n(?:[^"\\\n]|\\.)*"/g;
 
 // A CSS string inside the JS literal ('…' or \"…\", escaped since the literal is double-quoted) or a /*! licence note.
-// Kept as written.
-const CSS_QUOTED = /('(?:[^'\\]|\\.)*'|\\"(?:[^"\\]|\\[^"])*\\"|\/\*![^]*?\*\/)/;
+// Kept as written. A CSS escape is a JS-escaped backslash and the character after it (itself maybe JS-escaped): an
+// escaped quote does not end the string.
+const CSS_QUOTED = /('(?:[^'\\]|\\\\(?:\\.|[^\\])|\\.)*'|\\"(?:[^"\\]|\\\\(?:\\.|[^\\])|\\[^"])*\\"|\/\*![^]*?\*\/)/;
 // A quoted CSS string or any comment, in the order they come: a comment inside a string is content, and a quote inside a
 // comment ("don't") starts no string. Comments go, but /*! licence notes.
-const CSS_TOKEN = /'(?:[^'\\]|\\.)*'|\\"(?:[^"\\]|\\[^"])*\\"|\/\*[^]*?\*\//g;
+const CSS_TOKEN = /'(?:[^'\\]|\\\\(?:\\.|[^\\])|\\.)*'|\\"(?:[^"\\]|\\\\(?:\\.|[^\\])|\\[^"])*\\"|\/\*[^]*?\*\//g;
 const squeeze = css => css.replace(/(?:\\[nrt]|[ \t\r\n])+/g, ' ').replace(/ ?([{};,>]) ?/g, '$1');
 
 /** A JavaScript double-quoted string literal (source text) with its CSS whitespace collapsed; any other literal as given. */
