@@ -125,5 +125,38 @@ class WindowsLockTest(unittest.TestCase):
         self.assertEqual(calls, [(2, 1), (2, 1), (2, 1), (0, 1)])
 
 
+class InstallBundleTest(unittest.TestCase):
+    def test_a_refused_install_does_not_roll_back_another_windows_preset(self):
+        import threading
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        preset = os.path.join(root, "user", "123", "_local", "b", "filament", "A (OFD).json")
+        a_reloading, results = threading.Event(), {}
+
+        def refused(bundle):   # window A: OrcaSlicer takes a while, then refuses the bundle
+            a_reloading.set()
+            time.sleep(0.4)
+            raise ValueError("refused")
+
+        def window_a():
+            try:
+                fm.install_bundle(root, ["123"], "b", "B", "1", {"A (OFD).json": {"name": "from A"}}, refused)
+            except ValueError as e:
+                results["a"] = str(e)
+
+        a = threading.Thread(target=window_a)
+        a.start()
+        self.assertTrue(a_reloading.wait(10))
+        results["b"] = fm.install_bundle(root, ["123"], "b", "B", "1", {"A (OFD).json": {"name": "from B"}}, lambda b: None)
+        a.join(10)
+        self.assertEqual(results, {"a": "refused", "b": "123"})
+        with open(preset, encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"name": "from B"})   # B's install, done after A's rollback, stays
+        # The lock lives outside the bundle folder and outside _local: OrcaSlicer reads neither file as part of it.
+        self.assertEqual(sorted(os.listdir(os.path.join(root, "user", "123"))), [".b.install.lock", "_local"])
+        self.assertEqual(sorted(os.listdir(os.path.join(root, "user", "123", "_local"))), ["b"])
+        self.assertEqual(sorted(os.listdir(os.path.join(root, "user", "123", "_local", "b"))), ["bundle_metadata.json", "filament"])
+
+
 if __name__ == "__main__":
     unittest.main()

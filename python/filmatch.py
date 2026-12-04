@@ -785,36 +785,47 @@ def install_bundle(root, folders, bundle_id, bundle_name, version, presets, relo
     <bundle_id>/filament/), next to the presets it already holds, and reload it (reload(bundle_id); OrcaSlicer raises
     RuntimeError "... does not exist" for a folder that isn't the signed-in account's, and the next one is tried). Each
     file replaced is kept first and put back, with the bundle's metadata, when OrcaSlicer refuses the bundle or a write
-    fails. Returns the folder that took it; raises the last error when none did."""
+    fails. Returns the folder that took it; raises the last error when none did.
+    Another window installing into the same bundle waits (the lock root/user/<folder>/.<bundle_id>.install.lock,
+    outside _local, which OrcaSlicer reads as bundles): a rollback can't remove a preset the other one just wrote."""
     last = None
     for folder in folders:
-        target = os.path.join(root, "user", folder, "_local", bundle_id)
-        files = {os.path.join(target, "filament", name): json.dumps(preset, indent=2, ensure_ascii=False).encode("utf-8")
-                 for name, preset in presets.items()}
-        files[os.path.join(target, "bundle_metadata.json")] = json.dumps(
-            {"id": bundle_id, "name": bundle_name, "version": version}).encode("utf-8")
-        saved = {}
-        for path in files:
-            try:
-                with open(path, "rb") as f:
-                    saved[path] = f.read()
-            except OSError:
-                saved[path] = None
         try:
-            for path, data in files.items():
-                _write_bytes(path, data)
-            reload(bundle_id)
-            return folder
-        except Exception as e:
-            for path, data in saved.items():
-                try:
-                    if data is None:
-                        os.remove(path)
-                    else:
-                        _write_bytes(path, data)
-                except OSError:
-                    pass
-            if not isinstance(e, RuntimeError) or "does not exist" not in str(e):
+            with _file_lock(os.path.join(root, "user", folder, bundle_id + ".install")):
+                return _install_into(root, folder, bundle_id, bundle_name, version, presets, reload)
+        except RuntimeError as e:
+            if "does not exist" not in str(e):
                 raise
             last = e
     raise last or RuntimeError("no OrcaSlicer user folder took the presets")
+
+
+def _install_into(root, folder, bundle_id, bundle_name, version, presets, reload):
+    """install_bundle in one folder, under its lock: the folder, or the error after putting every file back."""
+    target = os.path.join(root, "user", folder, "_local", bundle_id)
+    files = {os.path.join(target, "filament", name): json.dumps(preset, indent=2, ensure_ascii=False).encode("utf-8")
+             for name, preset in presets.items()}
+    files[os.path.join(target, "bundle_metadata.json")] = json.dumps(
+        {"id": bundle_id, "name": bundle_name, "version": version}).encode("utf-8")
+    saved = {}
+    for path in files:
+        try:
+            with open(path, "rb") as f:
+                saved[path] = f.read()
+        except OSError:
+            saved[path] = None
+    try:
+        for path, data in files.items():
+            _write_bytes(path, data)
+        reload(bundle_id)
+        return folder
+    except Exception:
+        for path, data in saved.items():
+            try:
+                if data is None:
+                    os.remove(path)
+                else:
+                    _write_bytes(path, data)
+            except OSError:
+                pass
+        raise
