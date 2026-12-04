@@ -1,0 +1,164 @@
+// The start wizard's page (python/wizard.py) in headless Chrome, through the shared launcher (one browser): every step
+// kind driven with a stand-in for OrcaSlicer's window.orca. node --test scripts/*.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { findChrome, launch } from '../testing/chrome.mjs';
+
+const PY = join(dirname(fileURLToPath(import.meta.url)), '..', 'python');
+let chrome = true;
+try { findChrome(); } catch { chrome = false; }
+
+// Built by Python, as a plugin would: the spec of python/tests/test_wizard.py.
+function page(lang = 'en', theme = 'light') {
+  return execFileSync('python3', ['-c', `
+import sys; sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[1] + "/tests")
+import wizard, test_wizard
+print(wizard.html_for(wizard.validate(test_wizard.SPEC), sys.argv[2], sys.argv[3]))`, PY, lang, theme], { encoding: 'utf8' });
+}
+
+// window.orca: what the page posts goes to __sent; __reply(msg) answers as the plugin would.
+const ORCA = `window.__sent = []; window.orca = { postMessage(m) { window.__sent.push(m.wizard); },
+  onMessage(h) { window.__h = h; } }; window.__reply = m => window.__h({ wizard: m });`;
+
+test('every step kind, with the plugin answering through window.orca', { skip: !chrome && 'no Chrome' }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
+  const b = await launch();
+  try {
+    const p = await b.newPage();
+    await p.init(ORCA);
+    const file = join(dir, 'wizard.html');
+    writeFileSync(file, page());
+    await p.goto(pathToFileURL(file).href);
+    const ev = s => p.evaluate(s);
+    const state = () => ev(`({ n: document.getElementById('n').textContent, t: document.getElementById('t').textContent,
+      back: document.getElementById('back').disabled, next: document.getElementById('next').disabled,
+      label: document.getElementById('next').textContent, text: document.getElementById('m').innerText })`);
+    const sent = () => ev('window.__sent.splice(0)');
+    const click = sel => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
+    const lastRun = async () => (await sent()).filter(m => m.op === 'run').pop();
+
+    // 1. info
+    assert.deepEqual((await sent()).map(m => m.op), ['shown']);
+    let s = await state();
+    assert.deepEqual([s.n, s.t, s.back, s.next, s.label], ['Step 1 of 7', 'Welcome', true, false, 'Next']);
+    assert.match(s.text, /One\.\s+Two\./);
+
+    // 2. scan: the list comes from the plugin; nothing picked, nothing typed: Next waits
+    await click('#next');
+    let run = await lastRun();
+    assert.equal(run.name, 'find');
+    assert.equal((await state()).next, true);   // busy
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true, data: { items: [{ id: 'a', label: 'U1 at 192.0.2.10', detail: 'from the preset' }] } })`);
+    s = await state();
+    assert.match(s.text, /U1 at 192\.0\.2\.10\s+from the preset/);
+    assert.equal(s.next, true);
+    await click('input[type=radio]');
+    assert.equal((await state()).next, false);
+    await click('#next');
+    run = await lastRun();
+    assert.deepEqual([run.name, run.args], ['use_printer', { item: { id: 'a', label: 'U1 at 192.0.2.10', detail: 'from the preset' } }]);
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true })`);
+
+    // 3. check: a failing row keeps Next off until "Continue without checking"
+    run = await lastRun();
+    assert.equal(run.name, 'check');
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true, data: { rows: [{ label: 'Reachable', ok: false, detail: 'timed out' }] } })`);
+    s = await state();
+    assert.deepEqual([s.t, s.next], ['Connection', true]);
+    assert.match(s.text, /Reachable\s+timed out\s+✕/);
+    await click('label.sw input');
+    assert.equal((await state()).next, false);
+    await click('main button');   // Check again: the plugin answers all good
+    run = await lastRun();
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true, data: { rows: [{ label: 'Reachable', ok: true }] } })`);
+    s = await state();
+    assert.equal(s.next, false);
+    assert.doesNotMatch(s.text, /without checking/);
+    await click('#next');
+
+    // 4. permission
+    s = await state();
+    assert.deepEqual([s.t, s.next], ['Network', true]);
+    await click('main button.pr');
+    run = await lastRun();
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: false, text: 'Refused in OrcaSlicer' })`);
+    assert.match((await state()).text, /Refused in OrcaSlicer/);
+    await click('main button.pr');
+    run = await lastRun();
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true })`);
+    s = await state();
+    assert.deepEqual([s.next, await ev(`document.querySelector('main button').textContent`)], [false, 'Allowed']);
+    await click('#next');
+
+    // 5. form: values from the plugin, a required field, the save answer
+    run = await lastRun();
+    assert.equal(run.name, 'load');
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true, data: { values: { name: 'My U1', port: 7125, other: 1 } } })`);
+    assert.equal(await ev(`[...document.querySelectorAll('input[type=text]')].map(i => i.value).join()`), 'My U1');
+    await ev(`(i => { i.value = ''; i.dispatchEvent(new Event('input')); })(document.querySelector('input[type=text]'))`);
+    await click('#next');
+    assert.match((await state()).text, /Fill this in\./);
+    assert.equal((await sent()).length, 0);
+    await ev(`(i => { i.value = 'Shop U1'; i.dispatchEvent(new Event('input')); })(document.querySelector('input[type=text]'))`);
+    await ev(`(s => { s.value = 'expert'; s.dispatchEvent(new Event('change')); })(document.querySelector('select'))`);
+    await click('label.sw input');   // the switch, on by default: off
+    await click('#next');
+    run = await lastRun();
+    assert.deepEqual([run.name, run.args], ['save', { values: { pipeline: false, mode: 'expert', name: 'Shop U1', port: 7125 } }]);
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: false, text: 'Name taken' })`);
+    assert.match((await state()).text, /Name taken/);
+    await click('#next');
+    run = await lastRun();
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true })`);
+
+    // 6. companions: rows from the mesh; text stays text; only the listing site is linked
+    const asked = await sent();
+    assert.deepEqual(asked, [{ op: 'companions', step: 'friends' }]);
+    await ev(`__reply({ op: 'companions', step: 'friends', rows: [
+      { id: 'spooler', name: 'Spooler', state: 'running', version: '0.40.0', open: 'window' },
+      { id: 'kobracontrol', name: 'Kobra Control', state: 'missing', url: 'https://cloud.orcaslicer.com/p/59c786285255' },
+      { id: 'x', name: '<img src=x onerror=alert(1)>', state: 'missing', url: 'https://evil.example/' },
+      { id: 'y', name: 'Bridge', state: 'running', open: 'url', page_url: 'http://127.0.0.1:7125/' },
+      { id: 'z', name: 'Far', state: 'running', open: 'url', page_url: 'https://evil.example/' },
+      { id: 'w', name: 'Tabbed', state: 'off', open: 'tab' }] })`);
+    s = await state();
+    assert.match(s.text, /Spooler\s+0\.40\.0\s+Running/);
+    assert.match(s.text, /Turned off\s+Open the Tabbed tab\./);
+    assert.equal(await ev(`document.querySelectorAll('main img').length`), 0);
+    assert.deepEqual(await ev(`[...document.querySelectorAll('main a')].map(a => a.getAttribute('href'))`),
+      ['https://cloud.orcaslicer.com/p/59c786285255', 'http://127.0.0.1:7125/']);
+    await click('main .row button');
+    assert.deepEqual(await sent(), [{ op: 'open_companion', id: 'spooler' }]);
+    await ev(`__reply({ op: 'opened', id: 'spooler', ok: true })`);
+    assert.match((await state()).text, /Asked Spooler to open\./);
+
+    // 7. done, Back and Finish
+    await click('#next');
+    s = await state();
+    assert.deepEqual([s.n, s.label], ['Step 7 of 7', 'Finish']);
+    await click('#back');
+    assert.equal((await state()).t, 'Companions');
+    assert.deepEqual(await sent(), []);   // companions already asked for: not again
+    await click('#next');
+    await click('#next');
+    assert.deepEqual(await sent(), [{ op: 'finish' }]);
+    await click('#skip');
+    assert.deepEqual(await sent(), [{ op: 'skip' }]);
+
+    // Dark theme and another language.
+    writeFileSync(file, page('pt_BR', 'dark'));
+    await p.goto(pathToFileURL(file).href);
+    s = await state();
+    assert.deepEqual([s.n, s.label], ['Etapa 1 de 7', 'Avançar']);
+    assert.equal(await ev(`getComputedStyle(document.body).backgroundColor`), 'rgb(36, 36, 40)');
+    await p.close();
+  } finally {
+    await b.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
