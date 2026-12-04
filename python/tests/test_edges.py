@@ -139,7 +139,7 @@ class MatchesEdges(unittest.TestCase):
         fm.remember("m.json", {"k": ""}, printer="P", now=3)
         store = fm.remember("m.json", {"k": ""}, now=4)
         self.assertEqual(store["entries"], {})
-        self.assertEqual(sorted(os.listdir(d)), ["m.json"])
+        self.assertEqual(sorted(os.listdir(d)), [".m.json.lock", "m.json"])   # the lock file stays
 
     def test_remember_unicode_survives(self):
         d = tempdir(self)
@@ -153,7 +153,7 @@ class MatchesEdges(unittest.TestCase):
         with mock.patch.object(fm.os, "replace", side_effect=OSError("disk full")):
             with self.assertRaises(OSError):
                 fm.remember(path, {"k": "A"})
-        self.assertEqual(os.listdir(d), [])
+        self.assertEqual(os.listdir(d), [".m.json.lock"])
         with mock.patch.object(fm.os, "replace", side_effect=OSError("disk full")), \
                 mock.patch.object(fm.os, "remove", side_effect=OSError("busy")):
             with self.assertRaises(OSError):
@@ -204,7 +204,7 @@ class OfdEdges(unittest.TestCase):
             self.assertEqual((result["profiles"], result["error"]), ([], "read-only"))
             with mock.patch.object(fm.os, "remove", side_effect=OSError("busy")):
                 self.assertEqual(fm.ofd_index(self.dir, now=1, get=get)["error"], "read-only")
-        self.assertEqual([n for n in os.listdir(self.dir) if not n.endswith(".tmp")], [])
+        self.assertEqual([n for n in os.listdir(self.dir) if not n.endswith(".tmp")], [".index.json.lock"])   # no index
 
     def test_index_with_no_readable_presets_is_an_error(self):
         get = lambda url, headers: (200, json.dumps({"preset_version": "9", "profiles": []}).encode(), {})  # noqa: E731

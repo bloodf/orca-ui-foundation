@@ -185,7 +185,7 @@ class MatchesTest(unittest.TestCase):
             fm.remember(path, {"spool:1": ""}, "U1")
             fm.remember(path, {"spool:1": ""})
             self.assertNotIn("spool:1", fm.load_matches(path)["entries"])
-            self.assertEqual([n for n in os.listdir(os.path.dirname(path)) if n != fm.MATCHES_FILE], [])
+            self.assertEqual([n for n in os.listdir(os.path.dirname(path)) if n not in (fm.MATCHES_FILE, ".matches.json.lock")], [])   # no temporary file left
             with open(path, "w", encoding="utf-8") as f:
                 f.write("{broken")
             self.assertEqual(fm.load_matches(path)["entries"], {})
