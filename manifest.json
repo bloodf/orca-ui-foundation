@@ -1,12 +1,12 @@
 {
-  "version": "5.22.0",
+  "version": "5.22.1",
   "dependencies": {
     "@primeuix/themes": "^3.1.1",
     "primevue": "^5.0.5",
     "vue": "^3.5.46"
   },
   "files": {
-    "src/index.ts": "5a83f2c7e8295840847ea870744abf503a64328fdb73378508035d269434997b",
+    "src/index.ts": "cc4096df2df2aec5a20f5b0cab95b5457c57e23649d4589f091574d393fe8ebb",
     "src/license.ts": "f2c83aeec15ac664d478bf5258bc1864ccf2dfe6d2bd4ab826596b118b630f89",
     "src/theme.ts": "285d0b66e3b238cc25f24b76208ec2ee15bf6968f3bb2910a9f220371f1c4829",
     "src/palette.json": "3cd24ad437b8937db36b0201674e3c54f7b30d0dd751ba587b69918fb20b522c",
@@ -92,7 +92,7 @@
     "src/assets/spool/n7-corpo.webp": "f466ba5091636bcab177e2af28b8e05c544ebe0a0bc95f0cf7e4333e7e50938f",
     "src/assets/spool/n7-fio.webp": "ded28c578f6db79dabcaad74d66d9fd87d29357365e6029c6df70b782817d1a9",
     "src/assets/spool/n8-corpo.webp": "b0653853a32d321e34611171d81e1cc9f437efb542f06c2da7361d8dc7f88eaf",
-    "python/filmatch.py": "21b061d325ac8a22b502f9796b3664a0077fe084f3202bd1ea4f23efca3658fa",
+    "python/filmatch.py": "580710b848f5e5581a8b31e758b28c11321da1609de4b400754c6cc73bb97af6",
     "python/projectsync.py": "739b56d8b4fc7c6e13c07448747e19083f572cdc13669e2e0a9ee7e828ceee01",
     "python/pagehost.py": "aded9610ba1baf728741e73b5dc02d45357ea1e9a1d629c42078744e4e0d0e87",
     "python/mesh.py": "69a0e9722cb1542ccebf8cbd46cdddc5a5cd5452756d3d069d6ec29ffdc8024f",
@@ -100,11 +100,11 @@
     "python/slim/mesh.py": "d3975d56a85c128bc3d51c139e4cea538f01f8914f33630e6e85b605bb6ef44b",
     "python/slim/wizard.py": "03ffa6d52fa346a9ec8783f8aba1c718149a4e9ed5ac79a4e9b85d646d74191e",
     "testing/chrome.mjs": "512a4eae66aabbdc6dfb7aa00fbade934de928ec70b9b8724c7f08ae83771aac",
-    "package.json": "5b6ed03e19c42664cecbb8dd0ea2cdcdc6ba0f0c1fea43ca892e54d763769f2f",
-    "package-lock.json": "576a1d5fd85cd89ec62f3ad7a540c1bbdeb7df2017d3390cf62d761106ee1f64",
+    "package.json": "e23d2a90381f22e650c6132235f6d3169f7df2036e133925f35fb0b234f6051e",
+    "package-lock.json": "a5f7acc6bbf9dcdd6851205ed3a0fd3384e5d1466ce64b57c0f587a7bb5d8a94",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
-    "README.md": "472a3ae944994130fa9b7e44381c3b4ce5d845d54378ae7d78959c5fafebf558",
+    "README.md": "eb94e66b0a44d217f80061b18a24c503e9f03186177c6ebb60b612a8d3992b26",
     "DESIGN.md": "5c5eed6afc7df85d6261bb848b87358bdd4d4e07c26c48eafb07ea2c4bda4314",
     "MIGRATION-5.0.md": "a58ec6eb7f9bc0faaac5003633691fce399a4ff543c479b7758463dfa8541e0d",
     "licenses/PrimeVue.txt": "0aa69c559104023e51ce6244bb9f4f605b6dad819af8fb1b317d8d853db98761",
