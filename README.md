@@ -1,4 +1,4 @@
-# Orca UI foundation 5.22.1 — Vue and PrimeVue
+# Orca UI foundation 5.22.2 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.22.1" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.22.2" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -34,6 +34,8 @@ Tags are releases: never move or delete a pushed tag; fix forward with a new ver
 Version 5.22.0 adds CIEDE2000 to `python/filmatch.py`: `delta_e(a, b)` says how different two hex colours look (0 the same, about 1 barely visible, 100 white against black; `DELTA_E_UNKNOWN = 1000` when one is not a colour), from `to_lab(hex)` (sRGB to CIELAB, D65) and `ciede2000(lab1, lab2)` (Sharma, Wu and Dalal 2005, checked against their 34 reference pairs). Two calibrated cut-offs come with it (`python/calibrate_colour.py`): `DELTA_E_NEAR = 15.0`, two colours that count as the same (it accepts as many nearby pairs as the plugins' redmean cap of 120 did), and `DELTA_E_FAR = 22.0`, a slot whose colour differs from the filament's (Kobra Control's plain RGB 0.25; U1 Control's page redmean 150 calibrates to the same value). **`colour_distance` does not change** (still redmean, 0 to 765; deprecated in its docstring), so a plugin that bumps keeps its `COLOUR_CAP = 120` and golden numbers until it moves to `delta_e` in its own PR. filmatch's own tie-break between equally scored toolhead presets (`rank_filament_presets`, `pick_filament_preset` with `colours`) now uses `delta_e`: 19 of U1 Control's 2940 recorded picks change, all a pure red head choosing between a black and a white preset (both far from red), which now goes to white; Spooler's 2054 recorded `best_parent` picks do not change.
 
 Version 5.22.1 moves `ciede2000`'s `import math` to the top of `python/filmatch.py`. OrcaSlicer audits the bytecode-cache write of a module first imported inside a plugin's scope as a file open with no path, so the owner saw a permission prompt that could not name its target the first time a plugin computed a ΔE. `python/tests/test_imports.py` now fails on any import inside a function in `python/`. Plugins moving to ΔE should pin 5.22.1.
+
+Version 5.22.2: the start wizard's search step offers "Search again" once it has answered (a failed or empty search could not be repeated without closing the guide), and `Wizard(..., before={action: function(args)})` runs a function on the thread that delivers the page's message, before the action's worker. OrcaSlicer shows a permission dialog only on its UI thread, so a plugin asks there for what its search needs; raising stops the action and the page shows the error. `python/slim/wizard.py` follows.
 
 Moving a plugin to ΔE (in the plugin's own PR, after it bumps to 5.22.1):
 
