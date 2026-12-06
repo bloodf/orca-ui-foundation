@@ -54,6 +54,14 @@ test('every step kind, with the plugin answering through window.orca', { skip: !
     let run = await lastRun();
     assert.equal(run.name, 'find');
     assert.equal((await state()).next, true);   // busy
+    // a failed search says why and offers to search again; Back and Next keep the answer, the button asks anew
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: false, text: 'Not allowed in OrcaSlicer' })`);
+    assert.match((await state()).text, /Not allowed in OrcaSlicer/);
+    assert.equal(await ev(`document.querySelector('main button.again').textContent`), 'Search again');
+    await click('main button.again');
+    run = await lastRun();
+    assert.equal(run.name, 'find');
+    assert.doesNotMatch((await state()).text, /Not allowed/);
     await ev(`__reply({ op: 'result', id: ${run.id}, ok: true, data: { items: [{ id: 'a', label: 'U1 at 192.0.2.10', detail: 'from the preset' }] } })`);
     s = await state();
     assert.match(s.text, /U1 at 192\.0\.2\.10\s+from the preset/);

@@ -254,6 +254,36 @@ class WizardTest(unittest.TestCase):
         self.assertFalse(posts[4]["ok"])   # data the page can't read
         self.assertEqual(seen and seen[0], "wizard-action")
 
+    def test_before_runs_on_the_calling_thread_and_can_stop_the_action(self):
+        """before: {name: function(args)} on the thread that delivers the page's message (OrcaSlicer's UI thread, the
+        only one where it can ask for a permission), then the action on its worker. Raising stops the action and the
+        page gets the error, so it can offer to try again."""
+        seen, ran = [], []
+
+        def before(args):
+            seen.append((threading.current_thread().name, args))
+            if args.get("refuse"):
+                raise PermissionError("Not allowed in OrcaSlicer")
+
+        def find(args):
+            ran.append(threading.current_thread().name)
+            return {"ok": True, "data": {"items": []}}
+        w = wizard.Wizard(SPEC, self.ui, self.state, {**ACTIONS, "find": find}, before={"find": before})
+        w.open()
+        win = self.ui.windows[0]
+        win.send({"op": "run", "name": "find", "args": {"refuse": True}, "id": 1})
+        win.send({"op": "run", "name": "find", "args": {}, "id": 2})
+        posts = {p["id"]: p for p in win.wait_posts(2)}
+        self.assertEqual((posts[1]["ok"], posts[1]["text"]), (False, "Not allowed in OrcaSlicer"))
+        self.assertTrue(posts[2]["ok"])
+        here = threading.current_thread().name
+        self.assertEqual(seen, [(here, {"refuse": True}), (here, {})])
+        self.assertEqual(ran, ["wizard-action"])
+
+    def test_before_must_name_an_action(self):
+        with self.assertRaises(ValueError):
+            wizard.Wizard(SPEC, self.ui, self.state, ACTIONS, before={"nope": lambda a: None})
+
     def test_window_errors_are_logged(self):
         class Broken(FakeWindow):
             def post(self, message):
