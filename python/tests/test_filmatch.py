@@ -27,6 +27,14 @@ class ColourTest(unittest.TestCase):
         self.assertAlmostEqual(fm.colour_distance("#000000", "#FFFFFF"), 764.83, places=2)
         self.assertLess(fm.colour_distance("#FF0000", "#EE1111"), fm.colour_distance("#FF0000", "#00FF00"))
 
+    def test_ciede2000_non_finite_lab_is_unknown(self):
+        nan, inf = float("nan"), float("inf")
+        for bad in ((nan, 0, 0), (50, inf, 0), (50, 0, -inf)):
+            for pair in ((bad, (50, 0, 0)), ((50, 0, 0), bad)):
+                self.assertEqual(fm.ciede2000(*pair), fm.DELTA_E_UNKNOWN)
+        self.assertGreater(fm.ciede2000((50, 0, 0), (50, 0, 0)) + 0, -1)
+        self.assertEqual(fm.ciede2000((50, 0, 0), (50, 0, 0)), 0)
+
     def test_colour_diff(self):
         self.assertEqual(fm.colour_diff("#000000", "000000ff"), 0)
         self.assertAlmostEqual(fm.colour_diff("#000000", "#FFFFFF"), 441.67, places=2)
