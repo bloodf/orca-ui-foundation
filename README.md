@@ -1,4 +1,4 @@
-# Orca UI foundation 5.22.2 — Vue and PrimeVue
+# Orca UI foundation 5.22.3 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.22.2" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.22.3" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -36,6 +36,8 @@ Version 5.22.0 adds CIEDE2000 to `python/filmatch.py`: `delta_e(a, b)` says how 
 Version 5.22.1 moves `ciede2000`'s `import math` to the top of `python/filmatch.py`. OrcaSlicer audits the bytecode-cache write of a module first imported inside a plugin's scope as a file open with no path, so the owner saw a permission prompt that could not name its target the first time a plugin computed a ΔE. `python/tests/test_imports.py` now fails on any import inside a function in `python/`. Plugins moving to ΔE should pin 5.22.1.
 
 Version 5.22.2: the start wizard's search step offers "Search again" once it has answered (a failed or empty search could not be repeated without closing the guide), and `Wizard(..., before={action: function(args)})` runs a function on the thread that delivers the page's message, before the action's worker. OrcaSlicer shows a permission dialog only on its UI thread, so a plugin asks there for what its search needs; raising stops the action and the page shows the error. `python/slim/wizard.py` follows.
+
+Version 5.22.3: `ciede2000` returns `DELTA_E_UNKNOWN` for a Lab value that is not a finite number (it used to return NaN, which is neither near nor far). Nothing to do in a plugin.
 
 Moving a plugin to ΔE (in the plugin's own PR, after it bumps to 5.22.1):
 
