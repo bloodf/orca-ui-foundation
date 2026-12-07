@@ -101,7 +101,7 @@
     "python/slim/wizard.py": "522dabcf83cf2784f4ab15ff0c424332408ca45b38fd7ea1bf3cbb87fae62a17",
     "testing/chrome.mjs": "512a4eae66aabbdc6dfb7aa00fbade934de928ec70b9b8724c7f08ae83771aac",
     "package.json": "80b4b97012b2fad61300d4eafdb090203ee1c553b3cd86f3798e6ff9407c8493",
-    "package-lock.json": "6723e796b64b932f4f03fcdf0a1987006e6374b21bd4ce3b970a176c55aa1f14",
+    "package-lock.json": "90f84f288217c9c3c10ce4402a58fcf1d7cdad3377e08f22b7151c61cf5771da",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
     "README.md": "b5bb58e068dcd96adb27eeb33d7eb57e48ebd1dfff78b925b13ce19696eafb1e",
