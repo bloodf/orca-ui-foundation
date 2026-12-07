@@ -171,6 +171,21 @@ class ApplyTest(unittest.TestCase):
         self.assertTrue(any(TOOL_REFUSED in line for line in logs))
 
 
+class RefusedToolsColour(unittest.TestCase):
+    def test_refused_tools_fall_back_to_set_slot_color(self):
+        """A host with plugin tools not allowed (ToolError tools_not_allowed) but set_slot_color: colours still set."""
+        host = FakeHost(PROJECT2, slot_color=True)
+
+        def refuse(name, args=None):
+            raise RuntimeError(TOOL_REFUSED)
+        host.tools = SimpleNamespace(call=refuse)
+        printer = [slot("PLA", "#ff0000", "Brand PLA"), slot("PETG", "#00ff00", "Brand PETG")]
+        done, problems = ps.apply(ps.plan(printer, PROJECT2), SimpleNamespace(host=host), log=lambda m: None)
+        self.assertEqual([p["colour"] for p in host.project], ["#FF0000", "#00FF00"])
+        self.assertEqual(problems, [])
+        self.assertEqual(len(done), 2)
+
+
 class TextTest(unittest.TestCase):
     def test_every_language_has_every_string(self):
         for lang, words in ps.TEXT.items():
