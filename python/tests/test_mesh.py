@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import threading
 import time
 import unittest
 from unittest import mock
@@ -601,6 +602,36 @@ class DeniedInstallStateTest(unittest.TestCase):
         self.assertEqual([(r["id"], r["state"]) for r in result["rows"]], [("spooler", "absent"), ("kobracontrol", "absent")])
         self.assertEqual(result["rows"][0]["text"], "Spooler isn't running in this OrcaSlicer.")
         self.assertTrue(result["rows"][0]["url"].startswith("https://cloud.orcaslicer.com/p/"))
+
+
+
+class ConcurrentUpdateTest(unittest.TestCase):
+    """Codex review 2026-12: update() merged against self._fields outside the registry lock, so two threads updating
+    different fields (a printer worker's printers, the wizard's completion) could each publish a stale copy of the
+    other's field."""
+
+    def test_two_threads_updating_different_fields_keep_both(self):
+        fresh_registry(self)
+        m = mesh.Mesh("u1control", "U1 Control", "0.32.0", clock=Clock())
+        m.join()
+        gate, real = threading.Barrier(2), mesh.plain
+
+        def slow_plain(value, depth=0):   # both merges in flight at once, unless the lock keeps them apart
+            if depth == 0 and "caps" in value:
+                try:
+                    gate.wait(0.3)
+                except threading.BrokenBarrierError:
+                    pass
+            return real(value, depth)
+        with mock.patch.object(mesh, "plain", side_effect=slow_plain):
+            threads = [threading.Thread(target=m.update, kwargs=kw) for kw in
+                       ({"printers": [{"id": "a"}]}, {"wizard": {"done": True}})]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(5)
+        entry = m.entry("u1control")
+        self.assertEqual((entry["printers"], entry["wizard"]), ([{"id": "a"}], {"done": True}))
 
 
 if __name__ == "__main__":

@@ -406,7 +406,7 @@ class PageHostEdges(unittest.TestCase):
         host = pagehost.PageHost(lambda: "", boom, lambda: "k", None, logs.append)
         h = Handler()
         host.handle(h, 8000)
-        self.assertEqual(h.status, 204)
+        self.assertEqual(h.status, 500)   # a failure, so the browser page answers the message itself
         self.assertIn("plugin bug", logs[0])
 
     def test_no_key_configured_is_503_and_a_wrong_key_without_limiter_403(self):
@@ -525,6 +525,41 @@ class ProjectsyncEdges(unittest.TestCase):
         result = ps.summary([], [["slot_failed", 2], ["slot_failed", 2], ["add_slots", 1], ["add_slots", 1]], "pt_BR")
         self.assertEqual(result["severity"], "error")
         self.assertEqual(result["text"].count("2"), 1)
+
+
+
+class InstallBundleCodexReview(unittest.TestCase):
+    """Codex review 2026-12 (filmatch.install_bundle)."""
+
+    def setUp(self):
+        self.root = tempdir(self)
+        self.filament = os.path.join(self.root, "user", "1", "_local", "b", "filament")
+        os.makedirs(self.filament)
+
+    @staticmethod
+    def refuse(bundle):
+        raise ValueError("refused")
+
+    @unittest.skipIf(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0), "needs file modes")
+    def test_an_unreadable_preset_is_never_removed(self):
+        path = os.path.join(self.filament, "a.json")
+        with open(path, "w") as f:
+            f.write('{"name": "mine"}')
+        os.chmod(path, 0)
+        self.addCleanup(lambda: os.path.exists(path) and os.chmod(path, 0o600))
+        with self.assertRaises(PermissionError):
+            fm.install_bundle(self.root, ["1"], "b", "B", "1", {"a.json": {"name": "new"}}, self.refuse)
+        os.chmod(path, 0o600)
+        with open(path) as f:
+            self.assertEqual(f.read(), '{"name": "mine"}')   # not replaced, not removed
+
+    def test_file_names_stay_in_the_bundle(self):
+        outside = os.path.join(self.root, "user", "victim.json")
+        for name in ("../../../victim.json", outside, "sub/a.json", "sub\\a.json", "..", ".", ""):
+            with self.assertRaises(ValueError, msg=name):
+                fm.install_bundle(self.root, ["1"], "b", "B", "1", {name: {"name": "x"}}, lambda b: None)
+        self.assertFalse(os.path.exists(outside))
+        self.assertEqual(os.listdir(self.filament), [])
 
 
 if __name__ == "__main__":
