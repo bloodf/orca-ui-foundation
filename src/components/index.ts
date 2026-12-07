@@ -13,6 +13,7 @@ export { default as OuiWidgetMaximize } from './OuiWidgetMaximize.vue';
 export { COLS, packTops, replaceRetired, rowsByWidth, validate as validateLayout, type OuiLayout, type OuiWidgetSetting, type OuiWidgetSize } from './layout';
 export { default as OuiEmpty } from './OuiEmpty.vue';
 export { default as OuiFleet, type OuiFleetPrinter, type OuiFleetLabels } from './OuiFleet.vue';
+export { FLEET_ORDER, fleetCounts, fleetSort } from './fleet';
 export { default as OuiFileBrowser, type OuiFile, type OuiFileColumn, type OuiFolder, type OuiFileBrowserLabels, type OuiFolderNameError, type OuiFileOp, type OuiFileMenuItem } from './OuiFileBrowser.vue';
 export { useFileBackend, type OuiFileBackend, type OuiFileBackendOptions, type OuiFileAction } from './fileBackend';
 export { fuzzyMatch, fuzzyFilter, type FuzzyMatch } from './fuzzy';

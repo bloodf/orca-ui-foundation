@@ -45,7 +45,7 @@ export const SCENES = [
   // 5.13: the colour-first spool picker, and the dialog of one colour's spools.
   ...both('spool-pick', '', [TAB]), ...both('spool-pick', 'dialog', [TAB]), ['spool-pick', '', 'dark', 'pt-BR', 380, 700], ['spool-pick', 'dialog', 'light', 'pt-BR', 380, 700],
   // 5.23: every saved printer at once.
-  ...both('fleet', '', [TAB]), ['fleet', '', 'dark', 'pt-BR', 380, 700], ['fleet', '', 'light', 'en', 1600, 1000],
+  ...both('fleet', '', [TAB]), ['fleet', '', 'dark', 'pt-BR', 380, 700], ['fleet', '', 'light', 'en', 1600, 1000], ...both('fleet', 'farm', [[1600, 1000]]), ['fleet', 'farm', 'dark', 'pt-BR', 380, 700],
   ...['dark', 'light'].flatMap(theme => [['notices', '', theme, 'en', 1280, 720, 'toasts'], ['notices', '', theme, 'pt-BR', 380, 700, 'toasts']]),
   // 5.14: the dashboard packs each column on its own (a tall card does not stretch its neighbours); edit mode, a widget's
   // settings on the widget, the layout controls in the page header, and the one column of a narrow window in narrowOrder.
