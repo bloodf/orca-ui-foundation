@@ -350,9 +350,13 @@ while time.time() < end:
     except (OSError, ValueError):
         pass
     time.sleep(0.02)
-m.leave()
 with open(out, "w") as f:
     json.dump({"pid": os.getpid(), "seen": seen, "self_running": peer.state}, f)
+# Stay joined until the test has both answers: a window that leaves first hands the file to the other, and the
+# other's last samples would see that hand-over (what happened when a loaded machine started them apart).
+while not os.path.exists(out + ".release"):
+    time.sleep(0.02)
+m.leave()
 """
 
 
@@ -361,6 +365,12 @@ class TwoWindowsTest(unittest.TestCase):
         root = tempdir(self)
         outs = [os.path.join(root, "a.json"), os.path.join(root, "b.json")]
         procs = [subprocess.Popen([sys.executable, "-c", TWO_WINDOWS, PYTHON, root, out, "1.5"]) for out in outs]
+        for out in outs:
+            deadline = time.time() + 60
+            while not os.path.exists(out) and time.time() < deadline:
+                time.sleep(0.02)
+        for out in outs:
+            open(out + ".release", "w").close()
         for p in procs:
             self.assertEqual(p.wait(60), 0)
         results = []
