@@ -37,6 +37,8 @@ Version 5.22.1 moves `ciede2000`'s `import math` to the top of `python/filmatch.
 
 Version 5.22.2: the start wizard's search step offers "Search again" once it has answered (a failed or empty search could not be repeated without closing the guide), and `Wizard(..., before={action: function(args)})` runs a function on the thread that delivers the page's message, before the action's worker. OrcaSlicer shows a permission dialog only on its UI thread, so a plugin asks there for what its search needs; raising stops the action and the page shows the error. `python/slim/wizard.py` follows.
 
+Version 5.22.4: `python/projectsync.py` sets the project filaments' colours through `orca.host.preset.filament.set_slot_color` when OrcaSlicer refuses the plugin tools call (`filament_set_colour` without the tools permission). It used to drop that slot's colour and leave a "set them by hand" note. Plugins bump the tag and rebuild.
+
 Version 5.22.3: `ciede2000` returns `DELTA_E_UNKNOWN` for a Lab value that is not a finite number (it used to return NaN, which is neither near nor far). Nothing to do in a plugin.
 
 Moving a plugin to ΔE (in the plugin's own PR, after it bumps to 5.22.1):
