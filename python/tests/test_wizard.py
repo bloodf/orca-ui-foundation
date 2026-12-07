@@ -479,5 +479,33 @@ class ToolheadArtTest(unittest.TestCase):
         self.assertIn("@media (prefers-color-scheme:dark){.auto .th{", ui.windows[0].html)
 
 
+
+class CodexReviewTest(unittest.TestCase):
+    """Codex review 2026-12 (wizard.py)."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.ui = FakeUI()
+
+    def test_an_old_action_never_answers_a_reopened_window(self):
+        gate = threading.Event()
+        w = wizard.Wizard(SPEC, self.ui, os.path.join(self.dir, "wizard.json"),
+                          {**ACTIONS, "find": lambda a: gate.wait(5) and {"ok": True}})
+        w.open()
+        old = self.ui.windows[0]
+        old.send({"op": "run", "name": "find", "id": 1})
+        old.close()
+        w.open()
+        new = self.ui.windows[1]
+        gate.set()
+        time.sleep(0.2)
+        self.assertEqual([p for p in new.posts if p["wizard"].get("op") == "result"], [])
+
+    def test_every_companion_state_has_words_in_every_language(self):
+        for lang, words in wizard.TEXT.items():
+            self.assertEqual(set(mesh.STATE_TEXT) - set(words), set(), lang)
+
+
 if __name__ == "__main__":
     unittest.main()

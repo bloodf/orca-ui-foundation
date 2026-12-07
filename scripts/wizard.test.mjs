@@ -227,3 +227,89 @@ print(wizard.html_for(spec, "en", sys.argv[3], wizard.toolhead_art(sys.argv[2]) 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Codex review 2026-12: another printer picked after its checks passed asks again; a form whose values can't be read
+// is never saved with its defaults.
+test('a new printer is checked again; a failed form load blocks Next', { skip: !chrome && 'no Chrome' }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
+  const b = await launch();
+  try {
+    const p = await b.newPage();
+    await p.init(ORCA);
+    const file = join(dir, 'wizard.html');
+    writeFileSync(file, page());
+    await p.goto(pathToFileURL(file).href);
+    const ev = s => p.evaluate(s);
+    const state = () => ev(`({ t: document.getElementById('t').textContent, next: document.getElementById('next').disabled,
+      text: document.getElementById('m').innerText, inputs: document.querySelectorAll('main input, main select').length })`);
+    const sent = () => ev('window.__sent.splice(0)');
+    const click = sel => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
+    const lastRun = async () => (await sent()).filter(m => m.op === 'run').pop();
+    const reply = (run, o) => ev(`__reply(${JSON.stringify({ op: 'result', id: run.id, ...o })})`);
+    const items = [{ id: 'a', label: 'U1 A' }, { id: 'b', label: 'U1 B' }];
+    const use = async n => {   // on the scan step: pick item n and go on
+      await click(`main label.row:nth-child(${n}) input`);
+      await click('#next');
+      const run = await lastRun();
+      assert.deepEqual([run.name, run.args.item.id], ['use_printer', items[n - 1].id]);
+      await reply(run, { ok: true });
+    };
+
+    await click('#next');
+    await reply(await lastRun(), { ok: true, data: { items } });
+    await use(1);
+    let run = await lastRun();
+    assert.equal(run.name, 'check');
+    await reply(run, { ok: true, data: { rows: [{ label: 'Reachable', ok: true }] } });
+    await click('#next');
+    await click('main button.pr');
+    await reply(await lastRun(), { ok: true });
+    assert.deepEqual([(await state()).t, (await state()).next], ['Network', false]);
+
+    // Back to the scan, another printer: its connection is checked anew and the permission asked again
+    await click('#back');
+    await click('#back');
+    await use(2);
+    run = await lastRun();
+    assert.equal(run?.name, 'check');
+    assert.equal((await state()).next, true);
+    await reply(run, { ok: true, data: { rows: [{ label: 'Reachable', ok: true }] } });
+    await click('#next');
+    let s = await state();
+    assert.deepEqual([s.t, s.next], ['Network', true]);
+    assert.equal(await ev(`document.querySelector('main button.pr').disabled`), false);   // Allow, not Allowed
+    // the same printer again keeps the answers
+    await click('main button.pr');
+    await reply(await lastRun(), { ok: true });
+    await click('#back');
+    await click('#back');
+    await use(2);
+    assert.deepEqual(await sent(), []);
+    assert.equal((await state()).next, false);
+    await click('#next');
+    assert.deepEqual([(await state()).t, (await state()).next], ['Network', false]);
+    await click('#next');
+
+    // Form: the load fails: its error, no fields to fill, Next off; Try again loads again
+    run = await lastRun();
+    assert.equal(run.name, 'load');
+    await reply(run, { ok: false, text: 'Permission denied' });
+    s = await state();
+    assert.match(s.text, /Permission denied/);
+    assert.deepEqual([s.next, s.inputs], [true, 0]);
+    await click('#next');
+    assert.deepEqual(await sent(), []);   // nothing saved
+    await click('main button.again');
+    run = await lastRun();
+    assert.equal(run.name, 'load');
+    await reply(run, { ok: true, data: { values: { name: 'Mine' } } });
+    s = await state();
+    assert.equal(s.next, false);
+    assert.doesNotMatch(s.text, /Permission denied/);
+    assert.equal(await ev(`document.querySelector('input[type=text]').value`), 'Mine');
+    await p.close();
+  } finally {
+    await b.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

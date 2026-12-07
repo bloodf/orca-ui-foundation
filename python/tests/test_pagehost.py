@@ -224,5 +224,22 @@ class Http(unittest.TestCase):
         self.assertFalse(pagehost.PageHost.handles("GET", "/api/version"))
 
 
+
+class HandlerFailure(Http):
+    """Codex review 2026-12: a message whose handler raised was answered 204, so the browser page took it as delivered
+    and waited for a reply that never came. A failure status makes the page answer it itself (browserHost lost())."""
+
+    def on_message(self, message):
+        if message.get("type") == "boom":
+            raise RuntimeError("handler bug")
+        super().on_message(message)
+
+    def test_a_raising_handler_is_a_failure_not_204(self):
+        origin = {"Origin": "http://127.0.0.1:%d" % self.port, "Sec-Fetch-Site": "same-origin"}
+        status, data, _ = self.request("POST", "/orca/message", {"type": "boom", "id": 3}, headers=origin)
+        self.assertEqual((status, json.loads(data)), (500, {"error": "failed"}))
+        self.assertEqual(self.request("POST", "/orca/message", {"type": "hello", "id": 4}, headers=origin)[0], 204)
+
+
 if __name__ == "__main__":
     unittest.main()
