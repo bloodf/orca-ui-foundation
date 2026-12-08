@@ -15,11 +15,12 @@ import Tokens5 from './screens/Tokens5.vue';
 import SpoolPick from './screens/SpoolPick.vue';
 import Dashboard from './screens/Dashboard.vue';
 import Parts from './screens/Parts.vue';
+import Fleet from './screens/Fleet.vue';
 
 // MOCK reference screens: ?screen=<name>&state=<state>&theme=dark|light&lang=en|pt-BR
 const SCREENS = { kit: Kit, 'kobra-dash': KobraDash, 'kobra-settings': KobraSettings, 'u1-dash': U1Dash, 'spooler-stock': SpoolerSpools,
   'u1-stock': PrinterStock, 'kobra-stock': PrinterStock, 'u1-files': PrinterFiles, 'kobra-files': PrinterFiles, 'spooler-spools': SpoolerSpools, 'tokens': Tokens5,
-  'calc-quote': CalcQuote, 'organizer-dock': OrganizerDock, 'embedder-main': EmbedderMain, notices: Notices, 'spool-pick': SpoolPick, 'kobra-layout': Dashboard, parts: Parts } as const;
+  'calc-quote': CalcQuote, 'organizer-dock': OrganizerDock, 'embedder-main': EmbedderMain, notices: Notices, 'spool-pick': SpoolPick, 'kobra-layout': Dashboard, parts: Parts, fleet: Fleet } as const;
 const screen = SCREENS[param('screen', 'kit') as keyof typeof SCREENS] ?? Kit;
 const state = param('state', '');
 </script>
