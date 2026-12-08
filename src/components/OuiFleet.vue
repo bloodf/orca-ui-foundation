@@ -45,12 +45,12 @@ const counts = computed(() => fleetCounts(props.printers, props.labels.states));
   <ul class="oui-fleet" role="list" :aria-label="labels.label" :data-dense="dense || undefined" data-test="fleet">
     <li v-for="p in shown" :key="p.id" class="oui-fleet-card" :data-printer="p.id" :data-active="p.active || undefined" :data-state="p.state">
       <div class="oui-fleet-head">
-        <span class="oui-fleet-id"><span class="oui-strong oui-truncate" :title="p.name">{{ p.name }}</span>
+        <span class="oui-fleet-id"><span class="oui-strong oui-truncate" role="heading" aria-level="3" :title="p.name">{{ p.name }}</span>
           <span v-if="p.address" class="oui-meta oui-mono oui-truncate">{{ p.address }}</span></span>
         <OuiStatus :state="p.state" data-test="fleet-state">{{ p.stateLabel }}</OuiStatus>
       </div>
       <div class="oui-fleet-pic" data-test="fleet-picture" @click="emit('open', p.id)">
-        <OuiCamera :src="p.image" :alt="labels.picture.replace('{name}', p.name)" :title="labels.noPicture" fit="contain" />
+        <OuiCamera :src="p.image" :alt="labels.picture.replace('{name}', () => p.name)" :title="labels.noPicture" fit="contain" />
       </div>
       <OuiJob v-if="p.file" compact :name="p.file" :progress="p.progress" :detail="p.left ?? undefined" :progress-label="p.name + ': ' + p.file" />
       <OuiKeyValue v-if="p.facts?.length" inline :items="p.facts" />

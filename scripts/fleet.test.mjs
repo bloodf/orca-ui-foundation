@@ -17,6 +17,8 @@ test('OuiFleet compiles with its hooks, emits open from the button and the pictu
   assert.equal(script.match(/emit\('open', p\.id\)/g)?.length, 2, 'Open and the picture both emit open');
   assert.match(code, /renderSlot\(_ctx\.\$slots, "actions", \{ printer: p \}/);
   assert.match(code, /"aria-label": _ctx\.labels\.label/, 'the list has an accessible name');
+  assert.match(code, /role: "heading",\s*"aria-level": "3"/, 'each printer name is a heading to jump by');
+  assert.match(code, /replace\('\{name\}', \(\) => p\.name\)/, 'a $ in a name is not a replacement pattern');
 });
 
 const farm = [{ id: 'a', state: 'ok', stateLabel: 'Ready' }, { id: 'b', state: 'offline', stateLabel: 'Offline' }, { id: 'c', state: 'busy', stateLabel: 'Printing' },
