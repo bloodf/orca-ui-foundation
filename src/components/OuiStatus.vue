@@ -38,7 +38,6 @@ const GLYPH: Partial<Record<OuiState, OuiIconData>> = { warn: warning, error, of
 .oui-status[data-state='busy'] .oui-status-dot { position: relative; }
 .oui-status[data-state='busy'] .oui-status-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: currentColor; opacity: 0; pointer-events: none;
   animation: oui-halo 2s var(--oui-ease) infinite; }
-@keyframes oui-turn { to { transform: rotate(1turn); } }
 @keyframes oui-halo { 0% { transform: scale(1); opacity: .5; } 70%, 100% { transform: scale(2.25); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .oui-status[data-state='busy'] .oui-status-dot::after { animation: none; } }
 </style>

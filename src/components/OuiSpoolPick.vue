@@ -5,7 +5,7 @@ import InputText from 'primevue/inputtext';
 import OuiLevel from './OuiLevel.vue';
 import OuiSwatch from './OuiSwatch.vue';
 import { fuzzyFilter } from './fuzzy';
-import { colourGroupName, groupByColour, materialsOf, type OuiColourGroup, type OuiPickSpool } from './spoolPick';
+import { colourGroupName, groupByColour, materialsOf, spoolCount, wholeGrams, type OuiColourGroup, type OuiPickSpool } from './spoolPick';
 
 /*
  * Pick a spool colour first. The picker draws one swatch per colour (spoolPick.ts groups them), with a count when more
@@ -25,7 +25,7 @@ import { colourGroupName, groupByColour, materialsOf, type OuiColourGroup, type 
  */
 export interface OuiSpoolPickLabels {
   /** The picker's accessible name ("Spool for slot 2"). */ label: string;
-  /** '{n} spools' (on a swatch with several and as the dialog's subtitle). */ spools: string;
+  /** '{n} spools' (on a swatch with several and as the dialog's subtitle); a function of n for languages with several plural forms (ru, pl, cs). */ spools: string | ((n: number) => string);
   /** The swatch of spools with no colour. */ noColour: string;
   /** The dialog title ("Choose a spool"). */ choose: string;
   /** Weight not known. */ unknown: string;
@@ -58,12 +58,12 @@ const shown = computed(() => {
 const groups = computed(() => groupByColour(shown.value));
 const selectedKey = computed(() => (props.selected == null ? null : groups.value.find(g => g.spools.some(s => s.id === props.selected))?.key ?? null));
 
-const count = (n: number) => props.labels.spools.replace('{n}', String(n));
+const count = (n: number) => spoolCount(props.labels.spools, n);
 const nameOf = (g: OuiColourGroup<T>) => colourGroupName(g, props.labels, props.colourName);
 const groupLabel = (g: OuiColourGroup<T>) => (g.spools.length > 1 ? `${nameOf(g)} · ${count(g.spools.length)}` : nameOf(g));
 const named = computed(() => groups.value.length <= NAMED_MAX);
-const gramsText = (g: number | null | undefined) => (typeof g !== 'number' ? props.labels.unknown
-  : props.grams ? props.grams(g) : `${Math.round(g).toLocaleString(document.documentElement.lang || undefined)} g`);
+const gramsText = (g: number | null | undefined) => (typeof g !== 'number' || !Number.isFinite(g) ? props.labels.unknown
+  : props.grams ? props.grams(g) : wholeGrams(g, document.documentElement.lang) ?? props.labels.unknown);
 const fraction = (s: T) => (typeof s.remaining === 'number' && typeof s.initial === 'number' && s.initial > 0 ? s.remaining / s.initial : null);
 const meta = (s: T) => [s.vendor, s.material, s.location].filter(Boolean).join(' · ');
 

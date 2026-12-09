@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import OuiIcon from './OuiIcon.vue';
+import { ouiText } from './locale';
 import type { OuiIconData } from '../icons';
 import type { OuiTone } from './tones';
 
@@ -17,7 +18,7 @@ const blank = computed(() => props.value == null || props.value === '');
     <OuiIcon v-if="icon" class="oui-readout-icon" :icon="icon" :size="size === 'sm' ? 14 : 16" tile :tone="stale ? 'neutral' : tone" />
     <div class="oui-label">{{ label }}</div>
     <div class="oui-readout-value oui-num" :data-tone="tone && !stale && !incomplete ? tone : undefined" :data-unit="(unit && !blank) || undefined">
-      <slot><span v-if="blank" :aria-label="unknownLabel ?? 'unknown'">—</span><template v-else>{{ value }}</template></slot>
+      <slot><span v-if="blank" :aria-label="unknownLabel ?? ouiText().common.unknown">—</span><template v-else>{{ value }}</template></slot>
       <span v-if="unit && !blank" class="oui-readout-unit">{{ unit }}</span>
     </div>
     <div v-if="sub || $slots.sub" class="oui-readout-sub oui-meta"><slot name="sub">{{ sub }}</slot></div>

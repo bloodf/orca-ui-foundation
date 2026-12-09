@@ -84,3 +84,15 @@ export function colourGroupName<T extends OuiPickSpool>(g: OuiColourGroup<T>, la
   const lead = g.spools[0];
   return colourName?.(g) || (g.key ? lead?.name || lead?.material || labels.unknown : labels.noColour);
 }
+
+/** "{n} spools" for a count: a template, or a function for languages whose plural depends on n (ru, pl, cs). */
+export const spoolCount = (spools: string | ((n: number) => string), n: number): string =>
+  (typeof spools === 'function' ? spools(n) : spools.replace('{n}', String(n)));
+
+/** Whole grams in the page language ("1,234 g"); `lang` "pt_BR" reads as "pt-BR", and a tag that is still not valid
+ *  falls back to the browser's language instead of throwing. Not a finite number: null. */
+export function wholeGrams(g: unknown, lang?: string): string | null {
+  if (typeof g !== 'number' || !Number.isFinite(g)) return null;
+  const n = Math.round(g);
+  try { return `${n.toLocaleString(lang ? lang.replace(/_/g, '-') : undefined)} g`; } catch { return `${n.toLocaleString()} g`; }
+}

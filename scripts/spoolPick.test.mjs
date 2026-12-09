@@ -1,7 +1,7 @@
 // Unit tests of the colour-first spool picker's grouping (src/components/spoolPick.ts): node --test scripts/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byRemaining, colourKey, groupByColour, materialsOf, normHex, spoolColours } from '../src/components/spoolPick.ts';
+import { byRemaining, colourKey, groupByColour, materialsOf, normHex, spoolColours, spoolCount, wholeGrams } from '../src/components/spoolPick.ts';
 
 test('hex is normalised: case, leading #, alpha suffix; junk is no colour', () => {
   assert.equal(normHex('#C12E1F'), '#c12e1f');
@@ -73,4 +73,20 @@ test('a colour\'s name: the page\'s, else its fullest spool\'s name or material,
   assert.equal(colourGroupName(group([{ id: 42 }]), labels), 'No colour');
   assert.equal(colourGroupName(group([{ id: 42, colour: '#ff0000' }]), labels, () => 'Rot'), 'Rot');
   assert.equal(colourGroupName(group([{ id: 42, colour: '#ff0000' }]), labels, () => ''), 'Unknown');
+});
+
+test('spool count: a template or a plural function (ru: 2 катушки, 5 катушек)', () => {
+  assert.equal(spoolCount('{n} spools', 3), '3 spools');
+  const ru = n => `${n} ${n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'катушки' : 'катушек'}`;
+  assert.equal(spoolCount(ru, 2), '2 катушки');
+  assert.equal(spoolCount(ru, 5), '5 катушек');
+});
+
+test('whole grams: underscore tags and bad tags never throw; NaN is no weight', () => {
+  assert.equal(wholeGrams(1234.4, 'en'), '1,234 g');
+  assert.equal(wholeGrams(1234, 'pt_BR'), '1.234 g');
+  assert.doesNotThrow(() => wholeGrams(1234, 'ru_RU'));
+  assert.match(wholeGrams(5, 'not a tag!!'), /^5 g$/);
+  assert.equal(wholeGrams(NaN, 'en'), null);
+  assert.equal(wholeGrams(undefined, 'en'), null);
 });

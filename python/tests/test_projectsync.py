@@ -191,13 +191,35 @@ class TextTest(unittest.TestCase):
         for lang, words in ps.TEXT.items():
             self.assertEqual(set(words), set(ps.TEXT["en"]), lang)
 
+    def test_add_slots_has_plural_forms(self):
+        """ru: 1 слот, 2 слота, 5 слотов, 21 слот; pl: 1 miejsce, 2 miejsca, 5 miejsc, 22 miejsca; cs: 1 pozici, 3 pozice, 5 pozic."""
+        said = lambda lang, n: ps.problem_text(["add_slots", n], lang)
+        self.assertIn("1 слот ", said("ru", 1))
+        self.assertIn("2 слота ", said("ru", 2))
+        self.assertIn("5 слотов ", said("ru", 5))
+        self.assertIn("11 слотов ", said("ru", 11))
+        self.assertIn("21 слот ", said("ru", 21))
+        self.assertIn("1 miejsce ", said("pl", 1))
+        self.assertIn("22 miejsca ", said("pl", 22))
+        self.assertIn("5 miejsc ", said("pl", 5))
+        self.assertIn("12 miejsc ", said("pl", 12))
+        self.assertIn("1 pozici ", said("cs", 1))
+        self.assertIn("3 pozice ", said("cs", 3))
+        self.assertIn("5 pozic ", said("cs", 5))
+        self.assertIn("1 filament slot ", said("en", 1))
+        self.assertIn("4 Filamentplätze ", said("de", 4))
+        self.assertIn("3 个耗材槽", said("zh-CN", 3))
+        for lang in ps.TEXT:
+            for n in range(0, 30):
+                self.assertNotIn("(", said(lang, n), (lang, n))
+
     def test_language_tags(self):
         self.assertEqual([ps.language(t) for t in ("pt_BR", "de-AT", "zh_CN", "ru_RU", "fr", None)],
                          ["pt-BR", "de", "zh-CN", "ru", "en", "en"])
 
     def test_text(self):
         line = ps.text([[1, "Spooler/Brand PLA @Snapmaker U1"]], [["add_slots", 2], ["colour_by_hand", None], ["colour_by_hand", None]])
-        self.assertEqual(line, "Project filaments set from the printer. Add 2 filament slot(s) with + above the filament "
+        self.assertEqual(line, "Project filaments set from the printer. Add 2 filament slots with + above the filament "
                                "list, then sync again. Only the colours are left to you: click each filament's colour "
                                "to match, as this OrcaSlicer doesn't let plugins set colours.")
         self.assertNotIn("Brand PLA", line)
@@ -223,6 +245,39 @@ class TextTest(unittest.TestCase):
         self.assertEqual(ps.preset_label("Generic PLA @System"), "Generic PLA")
         self.assertEqual(ps.preset_label("@System"), "@System")
         self.assertEqual(ps.preset_label(None), "")
+
+    def test_refused_set_slot_color_is_asked_once(self):
+        """No tools, set_slot_color refuses: one call, one log line, then colours by hand (not the same call twice)."""
+        host, logs = FakeHost(PROJECT2), []
+
+        def refuse(n, colours):
+            host.calls.append(("set_slot_color", n))
+            raise RuntimeError("refused")
+        host.preset.filament.set_slot_color = refuse
+        printer = [slot("PLA", "#ff0000", "Brand PLA"), slot("PETG", "#00ff00", "Brand PETG")]
+        done, problems = ps.apply(ps.plan(printer, PROJECT2), SimpleNamespace(host=host), log=logs.append)
+        self.assertEqual([c for c in host.calls if c[0] == "set_slot_color"], [("set_slot_color", 1)])
+        self.assertEqual(sum("refused" in line for line in logs), 1)
+        self.assertIn(["colour_by_hand", None], problems)
+
+    def test_refused_tools_then_refused_set_slot_color(self):
+        """tools refuse, set_slot_color refuses too: one of each, then colours by hand for every other slot."""
+        host, logs = FakeHost(PROJECT2), []
+
+        def refuse_tool(name, args=None):
+            host.calls.append(("tool", name))
+            raise RuntimeError(TOOL_REFUSED)
+
+        def refuse_slot(n, colours):
+            host.calls.append(("set_slot_color", n))
+            raise RuntimeError("refused")
+        host.tools = SimpleNamespace(call=refuse_tool)
+        host.preset.filament.set_slot_color = refuse_slot
+        printer = [slot("PLA", "#ff0000", "Brand PLA"), slot("PETG", "#00ff00", "Brand PETG")]
+        done, problems = ps.apply(ps.plan(printer, PROJECT2), SimpleNamespace(host=host), log=logs.append)
+        self.assertEqual([c for c in host.calls if c[0] != "preset"],
+                         [("tool", "filament_set_colour"), ("set_slot_color", 1)])
+        self.assertIn(["colour_by_hand", None], problems)
 
 if __name__ == "__main__":
     unittest.main()

@@ -44,5 +44,4 @@ const picked = computed(() => props.printers.find(p => p.id === props.modelValue
 .oui-printer-select-detail { color: var(--oui-muted); }
 .oui-printer-option { display: grid; min-width: 0; line-height: 1.3; }
 .oui-printer-select-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: oui-turn .9s linear infinite; }
-@keyframes oui-turn { to { transform: rotate(1turn); } }
 </style>

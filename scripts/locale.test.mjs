@@ -40,7 +40,8 @@ test('no component falls back to a hard-coded English label', () => {
   const dir = new URL('../src/components/', import.meta.url);
   for (const file of readdirSync(dir).filter(f => f.endsWith('.vue'))) {
     const src = readFileSync(new URL(file, dir), 'utf8');
-    assert.doesNotMatch(src, /(Label|labels\.\w+|label) \?\? '[A-Z][a-z]/, file);
+    assert.doesNotMatch(src, /(Label|labels\.\w+|label) \?\? '[A-Za-z]/, file);
+    assert.doesNotMatch(src, /\bL\('\w+', '[A-Za-z]/, file);   // OuiFileBrowser's context-menu labels
   }
 });
 
@@ -65,4 +66,27 @@ test('followPageLocale: the page\'s <html lang> when the plugin says plain Engli
     followPageLocale('en');
     assert.equal(current.value, 'en');
   } finally { delete globalThis.document; delete globalThis.MutationObserver; }
+});
+
+test('every animation a component uses has its @keyframes in that component or base.css', () => {
+  const dir = new URL('../src/components/', import.meta.url);
+  const base = readFileSync(new URL('../src/base.css', import.meta.url), 'utf8');
+  for (const file of readdirSync(dir).filter(f => f.endsWith('.vue'))) {
+    const src = readFileSync(new URL(file, dir), 'utf8');
+    for (const [, name] of src.matchAll(/animation:\s*(oui-[\w-]+)/g))
+      assert.match(base + src, new RegExp(`@keyframes ${name}\\b`), `${file}: ${name}`);
+  }
+});
+
+test('ru, pl and cs pages use the system font throughout (the Manrope subset has no Cyrillic or Latin Extended-A)', () => {
+  const base = readFileSync(new URL('../src/base.css', import.meta.url), 'utf8');
+  for (const lang of ['ru', 'pl', 'cs']) assert.match(base, new RegExp(`:root:lang\\(${lang}\\)[^{]*\\{ --oui-font: var\\(--oui-system-font\\); \\}`), lang);
+  assert.match(base, /--oui-system-font:[^;]*'Noto Sans'[^;]*'DejaVu Sans'[^;]*sans-serif;/);
+});
+
+test('no component or wizard page opens a link itself (OrcaSlicer loads it in the plugin tab, navigating the page away)', () => {
+  const dir = new URL('../src/components/', import.meta.url);
+  const pages = readdirSync(dir).filter(f => f.endsWith('.vue')).map(f => [f, readFileSync(new URL(f, dir), 'utf8')]);
+  pages.push(['python/wizard.py', readFileSync(new URL('../python/wizard.py', import.meta.url), 'utf8')]);
+  for (const [file, src] of pages) assert.doesNotMatch(src, /target\s*=\s*["']_blank|\.target\s*=\s*["']|<a\s[^>]*:?href=/, file);
 });
