@@ -12,10 +12,10 @@ import type { OuiPrinterLabels } from './printers';
  * language at run time sets that already); setOuiLocale(tag) sets it from code. Tags are read loosely: "pt_BR", "pt",
  * "zh_CN", "zh-TW", "de-AT" all name a language here; anything else is English.
  */
-export const OUI_LOCALES = ['en', 'pt-BR', 'es', 'de', 'zh-CN', 'pl', 'cs'] as const;
+export const OUI_LOCALES = ['en', 'pt-BR', 'es', 'de', 'zh-CN', 'pl', 'cs', 'ru'] as const;
 export type OuiLocale = typeof OUI_LOCALES[number];
 
-const BY_LANGUAGE: Record<string, OuiLocale> = { en: 'en', pt: 'pt-BR', es: 'es', de: 'de', zh: 'zh-CN', pl: 'pl', cs: 'cs' };
+const BY_LANGUAGE: Record<string, OuiLocale> = { en: 'en', pt: 'pt-BR', es: 'es', de: 'de', zh: 'zh-CN', pl: 'pl', cs: 'cs', ru: 'ru' };
 /** The family language a tag names ("pt_BR" → "pt-BR", "de-AT" → "de"), or undefined. */
 export function ouiLocaleOf(tag: string | null | undefined): OuiLocale | undefined {
   return tag ? BY_LANGUAGE[tag.trim().toLowerCase().split(/[-_]/)[0]] : undefined;
@@ -178,6 +178,25 @@ export const OUI_TEXT: Record<OuiLocale, OuiText> = {
       place: (w, x, y, cw, ch) => `${w}: sloupec ${x}, řádek ${y}, ${cw} × ${ch}`, removed: w => `Odebráno: ${w}`,
       hint: 'Přetažením widget přesunete, tažením jeho okrajů nebo rohů změníte velikost. Klávesnice: šipky přesouvají, Shift a šipky mění velikost, Delete odebere.',
       narrow: 'Pro úpravu rozvržení okno rozšiřte.', empty: 'Toto rozvržení nemá žádné widgety. Upravte rozvržení a nějaké přidejte.', maximize: 'Maximalizovat', restore: 'Obnovit', layoutMenu: 'Akce rozvržení',
+    },
+  },
+  ru: {
+    common: { details: 'Подробности', close: 'Закрыть', back: 'Назад', notifications: 'Уведомления', more: 'Ещё', less: 'Скрыть' },
+    printers: { printer: 'Принтер', inUse: 'Используется', use: 'Использовать', rename: 'Переименовать', remove: 'Удалить', removeTitle: 'Удалить {name}?', cancel: 'Отмена',
+      none: 'Нет сохранённых принтеров', name: 'Название', namePlaceholder: 'Принтер', address: 'Адрес принтера', addressPlaceholder: ADDRESS, add: 'Добавить принтер',
+      edit: 'Изменить', save: 'Сохранить', nameEmpty: 'Введите название.', addressEmpty: 'Введите адрес принтера.', nameTaken: 'У другого принтера уже есть такое название.', addressTaken: 'У другого принтера уже есть такой адрес.' },
+    files: { newFolder: 'Новая папка', name: 'Имя', move: 'Переместить', listView: 'Список', gridView: 'Сетка', removeFolderText: 'Всё её содержимое тоже будет удалено. Это действие нельзя отменить.',
+      removeFolderTitle: n => `Удалить ${n}?`,
+      folderError: { empty: 'Введите имя.', invalid: 'Имя не может содержать «/» и не может быть «.» или «..»', spaces: 'Имя не может начинаться или заканчиваться пробелом.',
+        long: 'Имя может содержать не более 255 символов.', taken: 'В этой папке уже есть элемент с таким именем.' } },
+    dashboard: {
+      toolbar: 'Макет панели', layout: 'Макет', edit: 'Изменить макет', save: 'Сохранить макет', cancel: 'Отмена', add: 'Добавить виджет', addTitle: 'Виджеты', added: 'На панели', close: 'Закрыть',
+      newLayout: 'Новый макет', rename: 'Переименовать макет', remove: 'Удалить макет', reset: 'Сбросить по умолчанию', create: 'Создать', apply: 'Переименовать', keep: 'Оставить',
+      removeAsk: name => `Удалить макет «${name}»? Это действие нельзя отменить.`, nameEmpty: 'Введите название.', nameTaken: 'Макет с таким названием уже есть.',
+      settings: w => `Настройки: ${w}`, removeWidget: w => `Удалить: ${w}`, widget: w => `${w}: перетащите, чтобы переместить; стрелки перемещают, Shift и стрелки меняют размер, Delete удаляет`,
+      place: (w, x, y, cw, ch) => `${w}: столбец ${x}, строка ${y}, ${cw} × ${ch}`, removed: w => `Удалено: ${w}`,
+      hint: 'Перетащите виджет, чтобы переместить его, а его края или углы — чтобы изменить размер. Клавиатура: стрелки перемещают, Shift и стрелки меняют размер, Delete удаляет.',
+      narrow: 'Расширьте окно, чтобы изменить макет.', empty: 'В этом макете нет виджетов. Измените макет, чтобы добавить их.', maximize: 'Развернуть', restore: 'Восстановить', layoutMenu: 'Действия с макетом',
     },
   },
 };

@@ -132,6 +132,8 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(wizard.language("pt_BR"), "pt-BR")
         self.assertEqual(wizard.language("zh-Hans"), "zh-CN")
         self.assertEqual(wizard.language(None), "en")
+        self.assertEqual(wizard.language("ru-RU"), "ru")
+        self.assertEqual(wizard.TEXT["ru"]["step"].format(n=1, m=3), "Шаг 1 из 3")
         for lang, words in wizard.TEXT.items():
             self.assertEqual(set(words), set(wizard.TEXT["en"]), lang)
             self.assertTrue(all(isinstance(v, str) and v.strip() for v in words.values()), lang)
