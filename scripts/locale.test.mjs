@@ -67,3 +67,13 @@ test('followPageLocale: the page\'s <html lang> when the plugin says plain Engli
     assert.equal(current.value, 'en');
   } finally { delete globalThis.document; delete globalThis.MutationObserver; }
 });
+
+test('every animation a component uses has its @keyframes in that component or base.css', () => {
+  const dir = new URL('../src/components/', import.meta.url);
+  const base = readFileSync(new URL('../src/base.css', import.meta.url), 'utf8');
+  for (const file of readdirSync(dir).filter(f => f.endsWith('.vue'))) {
+    const src = readFileSync(new URL(file, dir), 'utf8');
+    for (const [, name] of src.matchAll(/animation:\s*(oui-[\w-]+)/g))
+      assert.match(base + src, new RegExp(`@keyframes ${name}\\b`), `${file}: ${name}`);
+  }
+});

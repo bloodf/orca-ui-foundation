@@ -137,6 +137,7 @@ body.orca-ui > #app > :where(:only-child, .oui-page, main) { flex: 1 0 auto; }
 /* Loading: grey bars where the content will be, the size of the content, so the module does not jump when it arrives. */
 .oui-skeleton { display: block; height: 12px; border-radius: var(--oui-radius-sm); background: var(--oui-border); animation: oui-pulse 1.6s ease-in-out infinite; }
 @keyframes oui-pulse { 50% { opacity: .45; } }
+@keyframes oui-turn { to { transform: rotate(1turn); } }
 
 /* A small tag for a fact on an object (material, "use first", a count): neutral, or toned. State is OuiStatus, not a chip. */
 .oui-chip { display: inline-flex; align-items: center; gap: var(--oui-s1); height: 20px; padding: 0 6px; border-radius: var(--oui-radius-sm);
