@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import Button from 'primevue/button';
 import InputNumber from 'primevue/inputnumber';
 import OuiIcon from './OuiIcon.vue';
@@ -45,6 +45,8 @@ const emit = defineEmits<{ set: [value: number]; off: [] }>();
 const draft = defineModel<number | null>('draft', { default: null });
 const refused = ref<string | null>(null);   // why validate() refused the last value, until the value changes
 const asking = ref(false);
+let gone = false;
+onBeforeUnmount(() => { gone = true; });
 const generatedErrorId = useId();
 const lineId = computed(() => props.errorId ?? generatedErrorId);
 const shownError = computed(() => props.error || refused.value);
@@ -73,6 +75,8 @@ async function send() {
     asking.value = true;
     let verdict: string | boolean | void;
     try { verdict = await props.validate(value); } finally { asking.value = false; }
+    // While validate was asked the row may have gone, been disabled or marked invalid, or the field changed: nothing is sent.
+    if (gone || props.disabled || props.invalid || draft.value !== value) return;
     if (typeof verdict === 'string' || verdict === false) { refused.value = verdict || null; return; }
   } else {
     // No `validate`: the range is the field's, and holds however Set was reached (the field clamps only when it is left).

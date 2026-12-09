@@ -77,7 +77,9 @@ function startEdit() { if (narrow.value) return; draft.value = layout.value.item
 function stopEdit() { editing.value = false; preview.value = null; strip.value = null; }
 function saveEdit() { store({ active: state.value.active, layouts: state.value.layouts.map((l, i) => (i === state.value.active ? { ...l, items: draft.value } : l)) }); stopEdit(); }
 function choose(i: number) { if (i !== state.value.active) store({ ...state.value, active: i }); }
-watch(() => state.value.active, () => { if (editing.value && !dirty.value) draft.value = layout.value.items.map(i => ({ ...i })); });
+// Another layout chosen (or the stored state changed) during an edit: an unchanged draft follows it. Unchanged is judged
+// against the layout the draft came from, not the new one, or Save would write the old layout over the chosen one.
+watch(layout, (now, was) => { if (editing.value && JSON.stringify(draft.value) === JSON.stringify(was.items)) draft.value = now.items.map(i => ({ ...i })); });
 
 // One at a time: a strip under the bar (a name for new or rename, the delete question, the catalogue), or a widget's
 // settings in a small panel on that widget, under its gear.

@@ -233,7 +233,7 @@ function move(to: string, ids = props.selected) { if (!canMove.value || locked.v
 function onMoveChoice(to: string | null) { if (to) move(to); nextTick(() => { moveChoice.value = null; }); }
 const confirming = ref<string[]>([]);
 function askDelete(ids: string[] = props.selected) { if (!locked.value && ids.length) confirming.value = [...ids]; }
-function confirmDelete() { emit('delete', confirming.value); confirming.value = []; }
+function confirmDelete() { const ids = confirming.value; confirming.value = []; if (!locked.value && ids.length) emit('delete', ids); }
 const confirmNames = computed(() => confirming.value.slice(0, 4).map(id => props.files.find(f => f.id === id)?.name ?? id));
 
 // Dragging files onto a folder. Pointer events, not HTML5 drag and drop: OrcaSlicer on macOS replaces WKWebView's drop
@@ -482,12 +482,18 @@ function askMoveFiles(ids: string[]) { if (canMove.value && !locked.value) movin
 function askMoveFolder(id: string) { if (props.foldersMovable && !editOff.value) moving.value = { ids: [id], folder: true, to: null }; }
 function confirmMove() {
   const m = moving.value; if (!m?.to) return; moving.value = null;
-  if (m.folder) emit('move-folder', { id: m.ids[0], to: m.to }); else move(m.to, m.ids);
+  if (!m.folder) move(m.to, m.ids);   // move() checks the folder and the read-only state again
+  else if (props.foldersMovable && !editOff.value && folderTargets(m.ids[0]).some(t => t.id === m.to)) emit('move-folder', { id: m.ids[0], to: m.to });
 }
 // Deleting a folder asks first, and says its contents go too.
 const deletingFolder = ref<string | null>(null);
 function askDeleteFolder(id: string) { if (props.foldersRemovable && !editOff.value && canEditFolder(id)) deletingFolder.value = id; }
-function confirmDeleteFolder() { const id = deletingFolder.value; deletingFolder.value = null; if (id) emit('delete-folder', id); }
+function confirmDeleteFolder() { const id = deletingFolder.value; deletingFolder.value = null; if (id && props.foldersRemovable && !editOff.value && canEditFolder(id)) emit('delete-folder', id); }
+// A question asked while it was allowed goes when it no longer is (a print starts: the page sets `readonly`).
+watch([locked, editOff], () => {
+  if (locked.value) { confirming.value = []; if (moving.value && !moving.value.folder) moving.value = null; }
+  if (editOff.value) { deletingFolder.value = null; if (moving.value?.folder) moving.value = null; }
+});
 defineExpose({ newFolder: startNew, rename: startRename, moveFolder: askMoveFolder, deleteFolder: askDeleteFolder });
 
 // List or grid: the user's choice, kept per page and `viewKey` in this browser (as OuiSettings keeps its page).
