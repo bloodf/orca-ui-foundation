@@ -3,7 +3,7 @@ import App from './App.vue';
 import { installOrcaUI, applyOrcaTheme, type OrcaAccent, type OrcaLocale } from '../src';
 import { lang, param } from './i18n';
 
-// The screens' own text is English or pt-BR; any other ?lang (de, es, pl, zh-CN, cs) shows the foundation's default texts in it.
+// The screens' own text is English or pt-BR; any other ?lang (de, es, pl, zh-CN, cs, ru) shows the foundation's default texts in it.
 const pageLang = param('lang', lang);
 document.documentElement.lang = pageLang;
 // ?font=system shows the page as it is without the optional brand face.

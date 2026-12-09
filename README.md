@@ -31,6 +31,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
 
+Version 5.24.0 (2026-12-09): Russian translation. `ru` joins the family languages: `OUI_LOCALES`, `OUI_TEXT.ru` (the default texts), `OrcaLocale`, and the Python texts of the start wizard (`python/wizard.py`, `python/slim/wizard.py`) and of `python/projectsync.py`. Tags `ru`, `ru-RU` and `ru_RU` read as Russian. Gallery: `?screen=parts&lang=ru`. Additive: plugins bump the tag and rebuild; a plugin that ships Russian gets the foundation's texts in it with no other change.
+
 Version 5.23.0 adds `OuiFleet`, every saved printer at once for a plugin that drives several: one card per printer in a responsive grid (name, address, state chip, a camera snapshot, the file printing with its progress and time left, a few facts such as temperatures). It is additive and plugin-agnostic.
 
 - `printers` is `OuiFleetPrinter[]`: `id`, `name`, `address`, `state` (`OuiState`) with `stateLabel`, `file`, `progress` (0..100 or null), `left` (formatted), `facts` (`OuiFact[]`), `image` (an address or data URL; none shows `labels.noPicture` in the same box) and `active`. The page formats every value and names every state.

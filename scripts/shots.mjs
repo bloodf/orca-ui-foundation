@@ -61,7 +61,7 @@ export const SCENES = [
   // 5.16: the parts no other screen shows (printers with 1, 2 same-named and 6 long-named, the picker, compact banners,
   // disclosures, setpoints, secondary buttons) in the foundation's own texts, in every family language; settings narrow and stacked wide.
   ...both('parts', 'p2', [[1280, 900], [420, 900]]), ...both('parts', 'p6-long', [[1280, 900], [420, 900]]), ['parts', 'p1', 'dark', 'en', 420, 900],
-  ...['pt-BR', 'de', 'es', 'pl', 'zh-CN', 'cs'].map(lang => ['parts', 'p6', 'light', lang, 420, 900]),
+  ...['pt-BR', 'de', 'es', 'pl', 'zh-CN', 'cs', 'ru'].map(lang => ['parts', 'p6', 'light', lang, 420, 900]),
   ...both('kobra-settings', '', [[420, 900]]), ...both('kobra-settings', 'stack', [[1900, 1000]]),
   // 5.16.1: a phone-width app bar keeps the state word whole (actions on their own line); the file pane's actions stay on screen at 320 px.
   ...both('u1-dash', '', [[420, 900], [380, 800]]), ['u1-dash', '', 'light', 'pt-BR', 380, 800], ['u1-files', '', 'dark', 'en', 640, 1800, 2], ['u1-files', '', 'light', 'pt-BR', 640, 1800, 2],

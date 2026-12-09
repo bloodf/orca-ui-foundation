@@ -192,8 +192,8 @@ class TextTest(unittest.TestCase):
             self.assertEqual(set(words), set(ps.TEXT["en"]), lang)
 
     def test_language_tags(self):
-        self.assertEqual([ps.language(t) for t in ("pt_BR", "de-AT", "zh_CN", "fr", None)],
-                         ["pt-BR", "de", "zh-CN", "en", "en"])
+        self.assertEqual([ps.language(t) for t in ("pt_BR", "de-AT", "zh_CN", "ru_RU", "fr", None)],
+                         ["pt-BR", "de", "zh-CN", "ru", "en", "en"])
 
     def test_text(self):
         line = ps.text([[1, "Spooler/Brand PLA @Snapmaker U1"]], [["add_slots", 2], ["colour_by_hand", None], ["colour_by_hand", None]])
