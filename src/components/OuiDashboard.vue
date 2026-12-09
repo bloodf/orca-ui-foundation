@@ -76,7 +76,7 @@ const items = computed(() => (editing.value ? preview.value ?? draft.value : lay
 function startEdit() { if (narrow.value) return; draft.value = layout.value.items.map(i => ({ ...i })); strip.value = null; max.value = ''; editing.value = true; }
 function stopEdit() { editing.value = false; preview.value = null; strip.value = null; }
 function saveEdit() { store({ active: state.value.active, layouts: state.value.layouts.map((l, i) => (i === state.value.active ? { ...l, items: draft.value } : l)) }); stopEdit(); }
-function choose(i: number) { if (i !== state.value.active) store({ ...state.value, active: i }); }
+function choose(i: number) { if (i !== state.value.active && !dirty.value) store({ ...state.value, active: i }); }
 // Another layout chosen (or the stored state changed) during an edit: an unchanged draft follows it. Unchanged is judged
 // against the layout the draft came from, not the new one, or Save would write the old layout over the chosen one.
 watch(layout, (now, was) => { if (editing.value && JSON.stringify(draft.value) === JSON.stringify(was.items)) draft.value = now.items.map(i => ({ ...i })); });

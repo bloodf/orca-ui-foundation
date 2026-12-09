@@ -165,6 +165,13 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual((entry["session"], entry["state"], entry["version"]), (new.session, "ready", "0.41.0"))
         old.leave()
         self.assertIn("spooler", sys.modules[mesh.REGISTRY].entries)
+        new.leave()
+        old._joined, old._left = True, False   # the old worker still thinks it is joined
+        old.update(state="busy")
+        self.assertNotIn("spooler", sys.modules[mesh.REGISTRY].entries)
+        with self.assertRaises(TypeError):
+            new.join(caps={"f": print})   # a bad argument publishes nothing and leaves it unjoined
+        self.assertFalse(new._joined)
 
     def test_the_registry_outlives_the_plugin_that_made_it(self):
         """OrcaSlicer's unload sweep removes a plugin's modules; the registry (no __file__) and its data stay, and

@@ -157,9 +157,9 @@ class Mesh:
 
     def join(self, caps=None, printers=None, page=None, wizard=None, state="ready"):
         with _registry().lock:
-            self._joined, self._left = True, False
             self._publish(dict(caps=caps or {}, printers=printers or [], page=page or {"kind": "tab"},
                                wizard=wizard or {}, state=state), claim=True)
+            self._joined, self._left = True, False
 
     def update(self, **fields):
         if not self._joined:
@@ -173,8 +173,7 @@ class Mesh:
         reg = _registry()
         with reg.lock:
             if not claim:
-                current = reg.entries.get(self.id)
-                if not self._joined or (current is not None and current.get("session") != self.session):
+                if not self._joined or reg.entries.get(self.id, {}).get("session") != self.session:
                     return
             merged = plain({**self._fields, **fields})
             entry = {"mesh": ENTRY_VERSION, "id": self.id, "name": self.name, "version": self.version,

@@ -207,9 +207,9 @@ class Mesh:
     def join(self, caps=None, printers=None, page=None, wizard=None, state="ready"):
         """Publish this plugin's entry. Every argument is plain data; a function or object raises TypeError."""
         with _registry().lock:
-            self._joined, self._left = True, False
             self._publish(dict(caps=caps or {}, printers=printers or [], page=page or {"kind": "tab"},
                                wizard=wizard or {}, state=state), claim=True)
+            self._joined, self._left = True, False   # after the entry: a bad argument leaves it unjoined
 
     def update(self, **fields):
         """Replace fields of the entry (caps, printers, page, wizard, state) and publish the whole entry again."""
@@ -224,9 +224,9 @@ class Mesh:
         reg = _registry()
         with reg.lock:   # the merge too: two threads updating different fields keep both
             if not claim:
-                # leave() ran since the check above, or a reloaded instance of this plugin joined: its entry stays.
-                current = reg.entries.get(self.id)
-                if not self._joined or (current is not None and current.get("session") != self.session):
+                # leave() ran since the check above, or a reloaded instance of this plugin joined (or joined and
+                # left): the entry is not this instance's to write.
+                if not self._joined or reg.entries.get(self.id, {}).get("session") != self.session:
                     return
             merged = plain({**self._fields, **fields})
             entry = {"mesh": ENTRY_VERSION, "id": self.id, "name": self.name, "version": self.version,
