@@ -77,3 +77,9 @@ test('every animation a component uses has its @keyframes in that component or b
       assert.match(base + src, new RegExp(`@keyframes ${name}\\b`), `${file}: ${name}`);
   }
 });
+
+test('ru, pl and cs pages use the system font throughout (the Manrope subset has no Cyrillic or Latin Extended-A)', () => {
+  const base = readFileSync(new URL('../src/base.css', import.meta.url), 'utf8');
+  for (const lang of ['ru', 'pl', 'cs']) assert.match(base, new RegExp(`:root:lang\\(${lang}\\)[^{]*\\{ --oui-font: var\\(--oui-system-font\\); \\}`), lang);
+  assert.match(base, /--oui-system-font:[^;]*'Noto Sans'[^;]*'DejaVu Sans'[^;]*sans-serif;/);
+});
