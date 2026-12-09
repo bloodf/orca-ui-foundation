@@ -406,7 +406,7 @@ function nameError(e: Editing): OuiFolderNameError | null {
 }
 /** The edit is still allowed as the props are now (a print may have started since it began: the page sets `readonly`). */
 const mayEdit = (e: Editing) => !editOff.value && (e.op === 'new' ? canCreate(e.id)
-  : props.renamable && (e.folder ? canEditFolder(e.id) : !locked.value && props.files.some(f => f.id === e.id)));
+  : props.renamable && (e.folder ? canEditFolder(e.id) : !locked.value));
 async function commitEdit() {
   const e = editing.value; if (!e || e.busy) return;
   if (!mayEdit(e)) { endEdit(); return; }

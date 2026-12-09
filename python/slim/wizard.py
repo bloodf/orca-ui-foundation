@@ -432,7 +432,7 @@ def _replace(src, dst, tries=20):
         try:
             return os.replace(src, dst)
         except PermissionError:
-            if n == tries - 1:
+            if n == tries - 1 or os.name != "nt":
                 raise
             time.sleep(0.025)
 

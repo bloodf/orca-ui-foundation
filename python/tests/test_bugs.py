@@ -306,6 +306,14 @@ class MatchesStoreRound3(unittest.TestCase):
             self.assertEqual(f.read(), "{broken")
         self.assertEqual(list(fm.load_matches(self.path)["entries"]), ["spool:2"])
 
+    def test_a_newer_version_is_not_replaced(self):
+        with open(self.path, "w") as f:
+            json.dump({"version": 99, "entries": {"x": {}}}, f)
+        with self.assertRaises(OSError):
+            fm.remember(self.path, {"spool:2": "New"})
+        with open(self.path) as f:
+            self.assertEqual(json.load(f)["version"], 99)
+
     def test_a_refused_replace_is_tried_again(self):
         real, calls = os.replace, []
 
@@ -314,7 +322,7 @@ class MatchesStoreRound3(unittest.TestCase):
             if len(calls) == 1:
                 raise PermissionError(13, "in use")
             return real(src, dst)
-        with mock.patch.object(fm.os, "replace", flaky), mock.patch.object(fm.time, "sleep"):
+        with mock.patch.object(fm.os, "replace", flaky), mock.patch.object(fm.os, "name", "nt"), mock.patch.object(fm.time, "sleep"):
             fm.remember(self.path, {"spool:2": "New"})
         self.assertEqual(len(calls), 2)
         self.assertEqual(fm.load_matches(self.path)["entries"]["spool:2"]["default"], "New")

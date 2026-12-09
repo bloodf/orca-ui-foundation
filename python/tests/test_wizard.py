@@ -567,7 +567,7 @@ class ReviewRound3Test(unittest.TestCase):
                 raise PermissionError(13, "in use")
             return real(src, dst)
         self.w.open()
-        with mock.patch.object(wizard.os, "replace", flaky), mock.patch.object(wizard.time, "sleep"):
+        with mock.patch.object(wizard.os, "replace", flaky), mock.patch.object(wizard.os, "name", "nt"), mock.patch.object(wizard.time, "sleep"):
             self.ui.windows[0].send({"op": "finish"})
         self.assertEqual(len(calls), 2)
         self.assertTrue(self.w.state()["done"])

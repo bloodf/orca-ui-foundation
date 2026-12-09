@@ -723,7 +723,7 @@ class ReplaceRetryTest(unittest.TestCase):
             if len(calls) == 1:
                 raise PermissionError(13, "in use")
             return real(src, dst)
-        with mock.patch.object(mesh.os, "replace", flaky), mock.patch.object(mesh.time, "sleep"):
+        with mock.patch.object(mesh.os, "replace", flaky), mock.patch.object(mesh.os, "name", "nt"), mock.patch.object(mesh.time, "sleep"):
             mesh._write_json(path, {"a": 1})
         self.assertEqual(len(calls), 2)
         with open(path) as f:

@@ -431,7 +431,7 @@ def _replace(src, dst, tries=20):
         try:
             return os.replace(src, dst)
         except PermissionError:
-            if n == tries - 1:
+            if n == tries - 1 or os.name != "nt":
                 raise
             time.sleep(0.025)
 
@@ -521,8 +521,8 @@ def overrides_as_matches(overrides):
 
 def load_matches(path, strict=False):
     """The remembered matches in path; an empty store when it is missing, unreadable or of another version.
-    strict (a writer, under the file's lock): a file there but unreadable raises OSError, so nothing built on an empty
-    store replaces it; a damaged one or one of another version is kept aside as <path>.bad before a new one starts."""
+    strict (a writer, under the file's lock): a file there but unreadable, or of another version (a newer plugin's),
+    raises OSError, so nothing built on an empty store replaces it; a damaged one raises ValueError."""
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
@@ -533,10 +533,12 @@ def load_matches(path, strict=False):
             raise
         data = None
     except (ValueError, TypeError):
-        data = False
+        if strict:
+            raise ValueError("%s is damaged" % os.path.basename(path))
+        data = None
+    if strict and isinstance(data, dict) and data.get("version") != MATCHES_VERSION:
+        raise OSError("%s is of another version" % os.path.basename(path))
     if not isinstance(data, dict) or data.get("version") != MATCHES_VERSION or not isinstance(data.get("entries"), dict):
-        if strict and data is not None:
-            _replace(path, path + ".bad")
         return {"version": MATCHES_VERSION, "entries": {}}
     return data
 
@@ -565,7 +567,10 @@ def remember(path, choices, printer="", now=None):
 
 
 def _remember(path, choices, printer, now):
-    store = load_matches(path, strict=True)
+    try:
+        store, damaged = load_matches(path, strict=True), False
+    except ValueError:   # damaged: kept aside as <path>.bad once the new store is written
+        store, damaged = {"version": MATCHES_VERSION, "entries": {}}, True
     entries = store["entries"]
     for key, name in choices.items():
         entry = dict(entries.get(key) or {}) if isinstance(entries.get(key), dict) else {}
@@ -585,6 +590,8 @@ def _remember(path, choices, printer, now):
     try:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(store, f, indent=1, sort_keys=True, ensure_ascii=False)
+        if damaged:
+            _replace(path, path + ".bad")
         _replace(tmp, path)
     except OSError:
         try:
