@@ -146,6 +146,7 @@ class Mesh:
         self.started = clock()
         self._writes = False
         self._joined = False
+        self._left = False
         self._fields = {}
         self._beat = None
         self._stop = threading.Event()
@@ -155,7 +156,7 @@ class Mesh:
         self._writes = True
 
     def join(self, caps=None, printers=None, page=None, wizard=None, state="ready"):
-        self._joined = True
+        self._joined, self._left = True, False
         self.update(caps=caps or {}, printers=printers or [], page=page or {"kind": "tab"}, wizard=wizard or {},
                     state=state)
 
@@ -182,6 +183,7 @@ class Mesh:
                 reg.entries = {**reg.entries, self.id: {**entry, "ts": self.clock()}}
 
     def leave(self):
+        self._left = True
         self._stop.set()
         reg = _registry()
         with reg.lock:
@@ -262,7 +264,7 @@ class Mesh:
             if legacy is not None:
                 self.sync_legacy(legacy())
             for request in self.drain_inbox():
-                if handle is not None:
+                if handle is not None and not self._left:
                     handle(request)
         except Exception as e:
             self.log("mesh: beat failed (%r)" % (e,))
@@ -290,7 +292,7 @@ class Mesh:
                "started": int(self.started), "ts": now, "state": "active", "mesh": ENTRY_VERSION}
         try:
             with _file_lock(path, LOCK_WAIT):
-                if not self._leader(_read_json(path), now):
+                if self._left or not self._leader(_read_json(path), now):
                     return False
                 _write_json(path, doc)
         except TimeoutError:

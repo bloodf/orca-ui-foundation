@@ -273,6 +273,19 @@ class LegacyTest(unittest.TestCase):
         self.assertTrue(self.a.sync_legacy({}))
         self.assertEqual(self.read()["pid"], 101)
 
+    def test_a_beat_racing_leave_does_not_mark_the_presence_active_again(self):
+        """leave() while the beat thread is inside beat(): its sync_legacy runs after stop_legacy, and must not win."""
+        self.a.ready()
+        self.a.join()
+        self.assertTrue(self.a.sync_legacy({}))
+        self.a.leave()
+        self.assertEqual(self.read()["state"], "stopped")
+        self.assertFalse(self.a.sync_legacy({}))      # the late beat
+        self.assertEqual(self.read()["state"], "stopped")
+        self.a.join()                                  # joining again writes again
+        self.assertTrue(self.a.sync_legacy({}))
+        self.assertEqual(self.read()["state"], "active")
+
     def test_bad_files_and_a_future_time_are_taken_over(self):
         self.a.ready()
         os.makedirs(os.path.dirname(self.path))
