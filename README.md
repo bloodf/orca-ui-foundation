@@ -1,4 +1,4 @@
-# Orca UI foundation 5.22.3 — Vue and PrimeVue
+# Orca UI foundation 5.25.0 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.22.3" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.25.0" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -32,7 +32,14 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
 
 
-Unreleased: links never open themselves inside OrcaSlicer (it loads any link in the plugin's own tab, navigating the page away). `OuiCompanions` emits `page` (a companion's `127.0.0.1` page) and `get` (its listing), and `OuiRequirement` emits `open`; the plugin opens the address in the system browser, and without the listener the address is shown as text to copy. The start wizard posts `open_url` and opens only an Orca Cloud listing or a local page (`Wizard(open_url=...)` replaces the opener; a failure shows the address), declares the page's language in `<html lang>`, and keeps the list and "Search again" after a refused save. Russian, Polish and Czech pages use the system font throughout (the Manrope subset is Latin-only), with Linux fallbacks in `--oui-font`. New default texts: `files.rename`, `files.refresh`, `common.unknown`. `OuiSpoolPickLabels.spools` takes a plural function. `projectsync` words `add_slots` with plural forms (a test matching "slot(s)" needs the new wording).
+Version 5.25.0 (2026-12-09): fixes from two review rounds, and links that never open inside OrcaSlicer. What a plugin has to do when it bumps the tag:
+
+- Bind the link events. OrcaSlicer loads any link in the plugin's own tab, navigating the page away, so links no longer open themselves. `OuiRequirement` emits `@open` (its install address); `OuiCompanions` emits `@get` (a companion's Orca Cloud listing) and `@page` (a companion's `127.0.0.1` page). Bind each to the plugin's open-in-system-browser command; without a listener the address is shown as text to copy. The start wizard posts `open_url` and opens only an Orca Cloud listing or a local page (`Wizard(open_url=...)` replaces the opener; a failure shows the address).
+- Update tests that match changed text. `projectsync` words `add_slots` with plural forms (no more "slot(s)"); `OuiSpoolPickLabels.spools` takes a plural function `(n) => string` as well as a string. New default texts: `files.rename`, `files.refresh`, `common.unknown`.
+- Refresh vendored Python copies (`python/mesh.py`, `python/wizard.py`, their `python/slim/` copies, `projectsync.py`) the way earlier bumps did.
+
+Fixes, no change needed: the wizard declares the page's language in `<html lang>`, keeps the list and "Search again" after a refused save, clears a picked printer when an address is typed, and starts a select with no value on its first option. Russian, Polish and Czech pages use the system font throughout (the Manrope subset is Latin-only), with Linux fallbacks in `--oui-font`. `Mesh`: a beat racing `leave()` no longer marks the presence active, an `update()` racing `leave()` or from an unloaded instance no longer rewrites the entry, and `leave()` then `join()` + `start()` keeps exactly one beat (a plugin's own workaround for that can go). `OuiSetpoint` sends nothing when the row turned disabled or invalid, or the field changed, while `validate` was pending. `OuiFileBrowser` confirmations check `readonly` again and close when it turns on. `OuiSpoolPick`'s dialog follows `spools` and never picks a spool that left it. `OuiDashboard` keeps each layout when switching during an edit. `toolheadSvg` keeps a `$` in its label as text.
+
 Version 5.24.0 (2026-12-09): Russian translation. `ru` joins the family languages: `OUI_LOCALES`, `OUI_TEXT.ru` (the default texts), `OrcaLocale`, and the Python texts of the start wizard (`python/wizard.py`, `python/slim/wizard.py`) and of `python/projectsync.py`. Tags `ru`, `ru-RU` and `ru_RU` read as Russian. Gallery: `?screen=parts&lang=ru`. Additive: plugins bump the tag and rebuild; a plugin that ships Russian gets the foundation's texts in it with no other change.
 
 Version 5.23.0 adds `OuiFleet`, every saved printer at once for a plugin that drives several: one card per printer in a responsive grid (name, address, state chip, a camera snapshot, the file printing with its progress and time left, a few facts such as temperatures). It is additive and plugin-agnostic.
