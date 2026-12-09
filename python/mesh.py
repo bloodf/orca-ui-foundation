@@ -206,19 +206,28 @@ class Mesh:
 
     def join(self, caps=None, printers=None, page=None, wizard=None, state="ready"):
         """Publish this plugin's entry. Every argument is plain data; a function or object raises TypeError."""
-        self._joined, self._left = True, False
-        self.update(caps=caps or {}, printers=printers or [], page=page or {"kind": "tab"}, wizard=wizard or {},
-                    state=state)
+        with _registry().lock:
+            self._joined, self._left = True, False
+            self._publish(dict(caps=caps or {}, printers=printers or [], page=page or {"kind": "tab"},
+                               wizard=wizard or {}, state=state), claim=True)
 
     def update(self, **fields):
         """Replace fields of the entry (caps, printers, page, wizard, state) and publish the whole entry again."""
         if not self._joined:
             raise RuntimeError("join() first")
+        self._publish(fields)
+
+    def _publish(self, fields, claim=False):
         unknown = set(fields) - {"caps", "printers", "page", "wizard", "state"}
         if unknown:
             raise ValueError("not entry fields: %s" % ", ".join(sorted(unknown)))
         reg = _registry()
         with reg.lock:   # the merge too: two threads updating different fields keep both
+            if not claim:
+                # leave() ran since the check above, or a reloaded instance of this plugin joined: its entry stays.
+                current = reg.entries.get(self.id)
+                if not self._joined or (current is not None and current.get("session") != self.session):
+                    return
             merged = plain({**self._fields, **fields})
             entry = {"mesh": ENTRY_VERSION, "id": self.id, "name": self.name, "version": self.version,
                      "foundation": self.foundation, "session": self.session, "started": self.started, "ts": self.clock(),
@@ -244,7 +253,7 @@ class Mesh:
             if reg.entries.get(self.id, {}).get("session") == self.session:
                 reg.entries = {k: v for k, v in reg.entries.items() if k != self.id}
                 reg.inbox = {k: v for k, v in reg.inbox.items() if k != self.id}
-        self._joined = False
+            self._joined = False   # under the lock: an update() already past its check sees it
         try:
             self.stop_legacy()
         except OSError as e:
@@ -313,10 +322,12 @@ class Mesh:
     def start(self, handle=None, every=5.0, legacy=None):
         """A beat thread of this plugin: touch(), sync_legacy(legacy()) when given, and handle(request) for each
         mailbox request. handle and legacy are this plugin's own functions, run on its own thread."""
+        self._stop.set()   # an older beat still inside beat() (a stop and restart) ends after it
+        stop = self._stop = threading.Event()   # each beat has its own stop
+
         def beat():
-            while not self._stop.wait(every):
+            while not stop.wait(every):
                 self.beat(handle, legacy)
-        self._stop.clear()
         self._left = False
         self._beat = threading.Thread(target=beat, name="%s-mesh" % self.id, daemon=True)
         self._beat.start()

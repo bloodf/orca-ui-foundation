@@ -156,18 +156,26 @@ class Mesh:
         self._writes = True
 
     def join(self, caps=None, printers=None, page=None, wizard=None, state="ready"):
-        self._joined, self._left = True, False
-        self.update(caps=caps or {}, printers=printers or [], page=page or {"kind": "tab"}, wizard=wizard or {},
-                    state=state)
+        with _registry().lock:
+            self._joined, self._left = True, False
+            self._publish(dict(caps=caps or {}, printers=printers or [], page=page or {"kind": "tab"},
+                               wizard=wizard or {}, state=state), claim=True)
 
     def update(self, **fields):
         if not self._joined:
             raise RuntimeError("join() first")
+        self._publish(fields)
+
+    def _publish(self, fields, claim=False):
         unknown = set(fields) - {"caps", "printers", "page", "wizard", "state"}
         if unknown:
             raise ValueError("not entry fields: %s" % ", ".join(sorted(unknown)))
         reg = _registry()
         with reg.lock:
+            if not claim:
+                current = reg.entries.get(self.id)
+                if not self._joined or (current is not None and current.get("session") != self.session):
+                    return
             merged = plain({**self._fields, **fields})
             entry = {"mesh": ENTRY_VERSION, "id": self.id, "name": self.name, "version": self.version,
                      "foundation": self.foundation, "session": self.session, "started": self.started, "ts": self.clock(),
@@ -190,7 +198,7 @@ class Mesh:
             if reg.entries.get(self.id, {}).get("session") == self.session:
                 reg.entries = {k: v for k, v in reg.entries.items() if k != self.id}
                 reg.inbox = {k: v for k, v in reg.inbox.items() if k != self.id}
-        self._joined = False
+            self._joined = False
         try:
             self.stop_legacy()
         except OSError as e:
@@ -250,10 +258,12 @@ class Mesh:
         return [m for m in plain(queue) if m.get("action") in ACTIONS]
 
     def start(self, handle=None, every=5.0, legacy=None):
+        self._stop.set()
+        stop = self._stop = threading.Event()
+
         def beat():
-            while not self._stop.wait(every):
+            while not stop.wait(every):
                 self.beat(handle, legacy)
-        self._stop.clear()
         self._left = False
         self._beat = threading.Thread(target=beat, name="%s-mesh" % self.id, daemon=True)
         self._beat.start()
