@@ -71,6 +71,15 @@ test('every step kind, with the plugin answering through window.orca', { skip: !
     await click('#next');
     run = await lastRun();
     assert.deepEqual([run.name, run.args], ['use_printer', { item: { id: 'a', label: 'U1 at 192.0.2.10', detail: 'from the preset' } }]);
+    // a refused save keeps the list and "Search again", and does not search by itself
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: false, text: 'Printer unreachable' })`);
+    s = await state();
+    assert.match(s.text, /U1 at 192\.0\.2\.10[\s\S]*Printer unreachable/);
+    assert.equal(await ev(`document.querySelector('main button.again').textContent`), 'Search again');
+    assert.deepEqual(await sent(), []);
+    await click('#next');
+    run = await lastRun();
+    assert.equal(run.name, 'use_printer');
     await ev(`__reply({ op: 'result', id: ${run.id}, ok: true })`);
 
     // 3. check: a failing row keeps Next off until "Continue without checking"
@@ -140,8 +149,10 @@ test('every step kind, with the plugin answering through window.orca', { skip: !
     assert.match(s.text, /Open the Tabbed tab\./);
     assert.match(s.text, /Kobra Control\s+Not running here\s+Get/);
     assert.equal(await ev(`document.querySelectorAll('main img').length`), 0);
-    assert.deepEqual(await ev(`[...document.querySelectorAll('main a')].map(a => a.getAttribute('href'))`),
-      ['https://cloud.orcaslicer.com/p/59c786285255', 'http://127.0.0.1:7125/']);
+    // no links: OrcaSlicer would load them in the guide's own window; the plugin opens the system browser
+    assert.equal(await ev(`document.querySelectorAll('main a').length`), 0);
+    await ev(`document.querySelectorAll('main button.lk').forEach(b => b.click())`);
+    assert.deepEqual(await sent(), [{ op: 'open_url', url: 'https://cloud.orcaslicer.com/p/59c786285255' }, { op: 'open_url', url: 'http://127.0.0.1:7125/' }]);
     await click('main .row button');
     assert.deepEqual(await sent(), [{ op: 'open_companion', id: 'spooler' }]);
     await ev(`__reply({ op: 'opened', id: 'spooler', ok: true })`);

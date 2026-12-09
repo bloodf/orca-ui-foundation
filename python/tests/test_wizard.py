@@ -346,6 +346,29 @@ class CompanionStepTest(unittest.TestCase):
         win.send({"op": "finish"})
         self.assertEqual(self.spooler.peer("u1control").wizard, {"done": True, "version": 1})
 
+    def test_links_open_in_the_system_browser_only_for_the_listing_or_a_local_page(self):
+        """OrcaSlicer loads a link in the guide's own window: Open and Get ask the plugin, which opens the browser."""
+        opened, logged = [], []
+        w = wizard.Wizard(SPEC, self.ui, os.path.join(self.dir, "w3.json"), ACTIONS, mesh=self.m,
+                          open_url=opened.append, log=logged.append)
+        w.open()
+        win = self.ui.windows[-1]
+        for url in ("https://cloud.orcaslicer.com/p/59c786285255", "http://127.0.0.1:7125/", "http://localhost/x",
+                    "https://evil.example/", "http://127.0.0.1.evil.example/", "file:///etc/passwd",
+                    "https://cloud.orcaslicer.com/p/x y", 7):
+            win.send({"op": "open_url", "url": url})
+        self.assertEqual(opened, ["https://cloud.orcaslicer.com/p/59c786285255", "http://127.0.0.1:7125/", "http://localhost/x"])
+        failing = wizard.Wizard(SPEC, self.ui, os.path.join(self.dir, "w4.json"), ACTIONS,
+                                open_url=lambda url: 1 / 0, log=logged.append)
+        failing.open()
+        self.ui.windows[-1].send({"op": "open_url", "url": "http://127.0.0.1:7125/"})
+        self.assertTrue(any("not opened (ZeroDivisionError" in line for line in logged))
+
+    def test_the_page_says_its_language(self):
+        self.assertIn('<html lang="ru" ', wizard.html_for(wizard.validate(SPEC), "ru_RU"))
+        self.assertIn('<html lang="pt-BR" ', wizard.html_for(wizard.validate(SPEC), "pt"))
+        self.assertIn('<html lang="en" ', wizard.html_for(wizard.validate(SPEC), "fr"))
+
     def test_the_companions_panel_on_its_own(self):
         """U1 Control's page has no room for OuiCompanions: the panel shows the companions step alone, records nothing."""
         self.m.join()

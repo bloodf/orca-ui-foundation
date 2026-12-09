@@ -37,6 +37,8 @@ import base64
 import json
 import os
 import re
+import subprocess
+import sys
 import threading
 import time
 
@@ -48,6 +50,7 @@ TEXT_MAX = 2000
 READY_WAIT = 300.0              # s activate() waits for ready() before giving up
 OPEN_DELAY = 1.0                # s after ready() before the window opens: OrcaSlicer finishes loading the plugin first
 LISTING = "https://cloud.orcaslicer.com/p/"
+LOCAL_PAGE = re.compile(r"http://(127\.0\.0\.1|localhost)(:\d+)?/[^\s]*")   # a companion's own page
 HEADS_MAX = 32
 # The toolhead art (assets/toolhead in the package; a plugin copies these three files next to its code): original
 # illustrations made for this project from the owner's photo of the printer, not Snapmaker's or SnapSend's art.
@@ -240,6 +243,15 @@ def _fields(fields, where):
     return out
 
 
+def open_in_browser(url):
+    """The system browser: OrcaSlicer would load a link in the guide's own window, navigating the guide away."""
+    if sys.platform.startswith("win"):
+        os.startfile(url)   # noqa: S606 (an Orca Cloud listing or a 127.0.0.1 page, checked by the caller)
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", url],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def html_for(spec, lang="en", theme="light", art=None):
     """The guide page with its spec and words inside (any '<' in them escaped, so text can't end the script).
     theme: "light", "dark", or "auto" (the page follows the system's prefers-color-scheme: for a plugin with no host
@@ -256,7 +268,7 @@ def html_for(spec, lang="en", theme="light", art=None):
                "@media (prefers-color-scheme:dark){.auto .th{background-image:url(%s)}}"
                ".fl{-webkit-mask:url(%s) center/contain no-repeat;mask:url(%s) center/contain no-repeat}</style>"
                % (light, dark, dark, mask, mask))
-    return PAGE.replace("__THEME__", mode).replace("__ART__", css).replace("__BOOT__", data)
+    return PAGE.replace("__LANG__", language(lang)).replace("__THEME__", mode).replace("__ART__", css).replace("__BOOT__", data)
 
 
 class Wizard:
@@ -267,7 +279,7 @@ class Wizard:
     stops the action and the page shows the error, so a search step can be run again."""
 
     def __init__(self, spec, ui, state_path, actions=None, mesh=None, lang="en", theme="light", title="",
-                 log=None, width=640, height=560, art=None, before=None):
+                 log=None, width=640, height=560, art=None, before=None, open_url=None):
         self.actions = dict(actions or {})
         self.spec = validate(spec, self.actions)
         self.before = dict(before or {})
@@ -277,6 +289,7 @@ class Wizard:
         self.lang, self.theme, self.title = lang, theme, title or self.spec["title"]
         self.art = art
         self.log = log or (lambda text: None)
+        self.open_url = open_url or open_in_browser
         self.size = (width, height)
         self.window = None
         self._ready = threading.Event()
@@ -442,6 +455,15 @@ class Wizard:
             except ValueError as e:
                 self.log("wizard: %s" % e)
             self._post({"op": "opened", "id": msg["id"], "ok": bool(sent)})
+        elif op == "open_url" and isinstance(msg.get("url"), str):
+            url = msg["url"]
+            if not (url.startswith(LISTING) or LOCAL_PAGE.fullmatch(url)) or len(url) > TEXT_MAX or not re.fullmatch(r"\S+", url):
+                self.log("wizard: not opened (not a listing or a local page)")
+                return
+            try:
+                self.open_url(url)
+            except Exception as e:   # OrcaSlicer may refuse it (its sandbox)
+                self.log("wizard: %s not opened (%r)" % (url, e))
 
     def _run(self, name, args, rid, window=None):
         try:
@@ -475,7 +497,7 @@ def _is_open(window):
         return False
 
 
-PAGE = """<!doctype html><html lang="en" class="__THEME__"><head><meta charset="utf-8">
+PAGE = """<!doctype html><html lang="__LANG__" class="__THEME__"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Setup</title><style>
 :root{--bg:#f0f0f0;--sf:#fff;--in:#eee;--tx:#262e30;--mu:#5c5f61;--pr:#008172;--ph:#00675b;--op:#fff;--bd:#7c8282;
@@ -483,7 +505,7 @@ PAGE = """<!doctype html><html lang="en" class="__THEME__"><head><meta charset="
 .dark{--bg:#242428;--sf:#2d2d31;--in:#27272a;--tx:#efeff0;--mu:#b2b3b5;--pr:#00675b;--ph:#008172;--bd:#818183;
 --ct:#3e3e45;--ch:#4d4d54;--ok:#7fdbab;--okb:#17392a;--er:#ffaaa4;--erb:#4a2320;--wa:#f3cc70;--wab:#40321a;--ps:#223c3c}
 @media (prefers-color-scheme:dark){.auto{--bg:#242428;--sf:#2d2d31;--in:#27272a;--tx:#efeff0;--mu:#b2b3b5;--pr:#00675b;--ph:#008172;--bd:#818183;
---ct:#3e3e45;--ch:#4d4d54;--ok:#7fdbab;--okb:#17392a;--er:#ffaaa4;--erb:#4a2320;--wa:#f3cc70;--wab:#40321a;--ps:#223c3c}.auto a{color:#5eead4}}
+--ct:#3e3e45;--ch:#4d4d54;--ok:#7fdbab;--okb:#17392a;--er:#ffaaa4;--erb:#4a2320;--wa:#f3cc70;--wab:#40321a;--ps:#223c3c}.auto a,.auto button.lk{color:#5eead4}}
 *{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--tx);
 font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","PingFang SC","Microsoft YaHei",sans-serif;
 display:flex;flex-direction:column}header{padding:16px 20px 8px}header small{color:var(--mu)}
@@ -503,7 +525,7 @@ margin:0 0 12px}.row{display:flex;gap:10px;align-items:center;padding:8px 12px;b
 .chip.ok{background:var(--okb);color:var(--ok)}.chip.er{background:var(--erb);color:var(--er)}
 .chip.wa{background:var(--wab);color:var(--wa)}.msg{padding:8px 12px;border-radius:6px;margin:0 0 12px}
 .msg.er{background:var(--erb);color:var(--er)}.msg.ok{background:var(--okb);color:var(--ok)}.mu{color:var(--mu)}
-a{color:var(--pr)}.dark a{color:#5eead4}
+a,button.lk{color:var(--pr)}.dark a,.dark button.lk{color:#5eead4}button.lk,button.lk:hover{border:0;background:none;padding:6px 4px;text-decoration:underline}
 .heads{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px}.hd{position:relative;width:64px;text-align:center}
 .th,.fl{width:64px;height:64px;background:center/contain no-repeat}.fl{position:absolute;left:0;top:0}.hd small{display:block;color:var(--mu)}
 .dot{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px solid var(--bd);margin:6px 0}
@@ -532,7 +554,7 @@ function next(){var s=step();if(busy)return;
  if(s.kind==="scan"){var p=pick[s.id]||{};var a=p.item?{item:p.item}:{typed:p.typed||""};
   return run(s.save,a,function(r){if(r.ok){var k=JSON.stringify(a);if(k!==sel[s.id]){sel[s.id]=k;
    for(var j=i+1;j<S.length;j++)if(S[j].kind==="check"||S[j].kind==="permission")delete ok[S[j].id]}go(1)}
-   else{ok[s.id]={err:r.text,items:(ok[s.id]||{}).items};show()}})}
+   else{var o=ok[s.id]||{};ok[s.id]={asked:true,err:r.text,items:o.items,heads:o.heads};show()}})}
  if(i===S.length-1){post({op:B.spec.panel?"close":"finish"});return}
  go(1)}
 function go(d){i=Math.max(0,Math.min(S.length-1,i+d));show()}
@@ -579,13 +601,14 @@ function show(){var s=step(),o=ok[s.id]||{};m.textContent="";$("t").textContent=
  if(s.kind==="companions"){if(!cmp[s.id]){cmp[s.id]={rows:null};post({op:"companions",step:s.id})}
   var c=cmp[s.id];if(c.rows)rows(c.rows,companion);if(c.note)msg("ok",c.note)}
  paint()}
+function link(text,url){var b=el("button","lk",text);b.onclick=function(){post({op:"open_url",url:url})};return b}
 function companion(x){var r=el("div","row"),g=el("span","g",x.name),st=x.state;
  if(x.version)g.appendChild(el("small",null,x.version));r.appendChild(g);
  r.appendChild(el("span","chip "+(st==="running"?"ok":st==="absent"?"":"wa"),T[st]||st));
  if(x.open==="window"){var b=el("button",null,T.open);b.onclick=function(){post({op:"open_companion",id:x.id})};r.appendChild(b)}
- else if(x.open==="url"&&/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?\\//.test(x.page_url)){var a=el("a",null,T.open);a.href=x.page_url;a.target="_blank";r.appendChild(a)}
+ else if(x.open==="url"&&/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?\\//.test(x.page_url))r.appendChild(link(T.open,x.page_url))
  else if(x.open==="tab")r.appendChild(el("span","mu",fmt(T.tab,{name:x.name})));
- else if((st==="absent"||st==="update")&&x.url&&x.url.indexOf(B.listing)===0){var a=el("a",null,T.get);a.href=x.url;a.target="_blank";a.rel="noopener";r.appendChild(a)}
+ else if((st==="absent"||st==="update")&&x.url&&x.url.indexOf(B.listing)===0)r.appendChild(link(T.get,x.url))
  return r}
 function check(s){var o=ok[s.id]=ok[s.id]||{};run(s.action,{},function(r){o.rows=(r.data||{}).rows||[];o.heads=(r.data||{}).heads;
  o.pass=r.ok&&o.rows.every(function(x){return x.ok});o.err=r.ok?"":r.text;show()})}
