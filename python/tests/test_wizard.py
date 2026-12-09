@@ -535,5 +535,43 @@ class CodexReviewTest(unittest.TestCase):
             self.assertEqual(set(mesh.STATE_TEXT) - set(words), set(), lang)
 
 
+class ReviewRound3Test(unittest.TestCase):
+    """Review round 3: the plugin closing the guide (on_unload, OrcaSlicer quitting) is not a skip; a refused replace
+    of the state file (Windows, another window reading it) is tried again."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.state = os.path.join(self.dir, "wizard.json")
+        self.ui = FakeUI()
+        self.w = wizard.Wizard(SPEC, self.ui, self.state, ACTIONS)
+        self.w.ready()
+
+    def test_closed_by_the_plugin_is_not_skipped(self):
+        self.w.open()
+        self.w.close()
+        self.assertFalse(self.ui.windows[0].open)
+        self.assertEqual(self.w.state(), {})
+        self.assertTrue(self.w.should_show())
+        self.w.open()   # the user's own close button still skips
+        self.ui.windows[1].close()
+        self.assertTrue(self.w.state()["skipped"])
+
+    def test_a_refused_replace_is_tried_again(self):
+        from unittest import mock
+        real, calls = os.replace, []
+
+        def flaky(src, dst):
+            calls.append(dst)
+            if len(calls) == 1:
+                raise PermissionError(13, "in use")
+            return real(src, dst)
+        self.w.open()
+        with mock.patch.object(wizard.os, "replace", flaky), mock.patch.object(wizard.time, "sleep"):
+            self.ui.windows[0].send({"op": "finish"})
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(self.w.state()["done"])
+
+
 if __name__ == "__main__":
     unittest.main()

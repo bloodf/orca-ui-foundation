@@ -15,11 +15,13 @@ let chrome = true;
 try { findChrome(); } catch { chrome = false; }
 
 // Built by Python, as a plugin would: the spec of python/tests/test_wizard.py.
-function page(lang = 'en', theme = 'light') {
+// steps: Python for a list of the spec's steps (by default all of them).
+function page(lang = 'en', theme = 'light', steps = 'S["steps"]') {
   return execFileSync('python3', ['-c', `
 import sys; sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[1] + "/tests")
 import wizard, test_wizard
-print(wizard.html_for(wizard.validate(test_wizard.SPEC), sys.argv[2], sys.argv[3]))`, PY, lang, theme], { encoding: 'utf8' });
+S = test_wizard.SPEC
+print(wizard.html_for(wizard.validate({**S, "steps": ${steps}}), sys.argv[2], sys.argv[3]))`, PY, lang, theme], { encoding: 'utf8' });
 }
 
 // window.orca: what the page posts goes to __sent; __reply(msg) answers as the plugin would.
@@ -333,6 +335,58 @@ test('a new printer is checked again; a failed form load blocks Next', { skip: !
     assert.doesNotMatch(s.text, /Permission denied/);
     assert.equal(await ev(`document.querySelector('input[type=text]').value`), 'Mine');
     await p.close();
+  } finally {
+    await b.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Codex review round 3: a guide whose last step is a form or a scan finishes once that step is saved.
+test('a form or a scan as the last step finishes the guide', { skip: !chrome && 'no Chrome' }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
+  const b = await launch();
+  try {
+    for (const [steps, last] of [['[S["steps"][0], dict(S["steps"][4], load=None)]', 'form'], ['[S["steps"][0], S["steps"][1]]', 'scan']]) {
+      const p = await b.newPage();
+      await p.init(ORCA);
+      const file = join(dir, `${last}.html`);
+      writeFileSync(file, page('en', 'light', steps));
+      await p.goto(pathToFileURL(file).href);
+      const ev = s => p.evaluate(s);
+      const sent = () => ev('window.__sent.splice(0)');
+      const lastRun = async () => (await sent()).filter(m => m.op === 'run').pop();
+      await ev(`document.getElementById('next').click()`);
+      if (last === 'form') {
+        await ev(`(i => { i.value = 'Mine'; i.dispatchEvent(new Event('input')); })(document.querySelector('main input[type=text]'))`);
+      } else {
+        const find = await lastRun();
+        await ev(`__reply({ op: 'result', id: ${find.id}, ok: true, data: { items: [{ id: 'a', label: 'U1 A' }] } })`);
+        await ev(`document.querySelector('main input[type=radio]').click()`);
+      }
+      assert.equal(await ev(`document.getElementById('next').textContent`), 'Finish', last);
+      await ev(`document.getElementById('next').click()`);
+      const save = await lastRun();
+      assert.equal(save.name, last === 'form' ? 'save' : 'use_printer');
+      await ev(`__reply({ op: 'result', id: ${save.id}, ok: true })`);
+      assert.deepEqual((await sent()).map(m => m.op), ['finish'], last);
+      await p.close();
+    }
+    // One action at a time: "Check again" or "Allow" clicked while one is pending asks nothing more.
+    for (const [steps, button] of [['[S["steps"][2]]', 'main button:not(.again)'], ['[S["steps"][3]]', 'main button.pr']]) {
+      const p = await b.newPage();
+      await p.init(ORCA);
+      const file = join(dir, 'one.html');
+      writeFileSync(file, page('en', 'light', steps));
+      await p.goto(pathToFileURL(file).href);
+      const ev = s => p.evaluate(s);
+      const runs = async () => (await ev('window.__sent.splice(0)')).filter(m => m.op === 'run');
+      const first = await runs();
+      if (first.length) await ev(`__reply({ op: 'result', id: ${first[0].id}, ok: true, data: { rows: [{ label: 'Reachable', ok: false }] } })`);
+      await ev(`document.querySelector(${JSON.stringify(button)}).click()`);
+      await ev(`document.querySelector(${JSON.stringify(button)}).click()`);
+      assert.equal((await runs()).length, 1, steps);
+      await p.close();
+    }
   } finally {
     await b.close();
     rmSync(dir, { recursive: true, force: true });

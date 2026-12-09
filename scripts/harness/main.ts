@@ -17,7 +17,7 @@ w.mount = (name: keyof typeof COMPONENTS, initial: Record<string, unknown>, even
     const model = /^update:(.+)$/.exec(e);   // v-model: the page takes the value
     if (model) (props as Record<string, unknown>)[model[1]] = args[0];
   }]));
-  const app = createApp({ setup: () => () => h(COMPONENTS[name] as never, { ...props, ...on }) });
+  const app = createApp({ setup: () => () => h(COMPONENTS[name] as never, { ...props, ...on, ref: (r: unknown) => { w.component = r; } }) });
   installOrcaUI(app, 'en');
   app.mount('#app');
 };

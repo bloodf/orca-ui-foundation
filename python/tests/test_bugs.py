@@ -273,5 +273,52 @@ class LegacyPresenceOrderBugs(unittest.TestCase):
             self.assertEqual(m.companions(["spooler"])[0]["state"], want, change)
 
 
+class MatchesStoreRound3(unittest.TestCase):
+    """Review round 3: remember() never writes over a matches file it couldn't read; a damaged one is kept aside;
+    a refused replace (Windows) is tried again."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.path = os.path.join(self.dir, "matches.json")
+        fm.remember(self.path, {"spool:1": "Kept"}, now=1)
+        with open(self.path, "rb") as f:
+            self.before = f.read()
+
+    def test_an_unreadable_file_is_not_replaced(self):
+        real = open
+
+        def deny(path, *a, **k):
+            if path == self.path:
+                raise PermissionError(13, "denied")
+            return real(path, *a, **k)
+        with mock.patch("builtins.open", deny), self.assertRaises(OSError):
+            fm.remember(self.path, {"spool:2": "New"})
+        with open(self.path, "rb") as f:
+            self.assertEqual(f.read(), self.before)
+        self.assertEqual(fm.load_matches(self.path)["entries"]["spool:1"]["default"], "Kept")
+
+    def test_a_damaged_file_is_kept_aside(self):
+        with open(self.path, "w") as f:
+            f.write("{broken")
+        fm.remember(self.path, {"spool:2": "New"})
+        with open(self.path + ".bad") as f:
+            self.assertEqual(f.read(), "{broken")
+        self.assertEqual(list(fm.load_matches(self.path)["entries"]), ["spool:2"])
+
+    def test_a_refused_replace_is_tried_again(self):
+        real, calls = os.replace, []
+
+        def flaky(src, dst):
+            calls.append(dst)
+            if len(calls) == 1:
+                raise PermissionError(13, "in use")
+            return real(src, dst)
+        with mock.patch.object(fm.os, "replace", flaky), mock.patch.object(fm.time, "sleep"):
+            fm.remember(self.path, {"spool:2": "New"})
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(fm.load_matches(self.path)["entries"]["spool:2"]["default"], "New")
+
+
 if __name__ == "__main__":
     unittest.main()
