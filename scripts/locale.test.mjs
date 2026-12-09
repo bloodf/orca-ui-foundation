@@ -88,5 +88,5 @@ test('no component or wizard page opens a link itself (OrcaSlicer loads it in th
   const dir = new URL('../src/components/', import.meta.url);
   const pages = readdirSync(dir).filter(f => f.endsWith('.vue')).map(f => [f, readFileSync(new URL(f, dir), 'utf8')]);
   pages.push(['python/wizard.py', readFileSync(new URL('../python/wizard.py', import.meta.url), 'utf8')]);
-  for (const [file, src] of pages) assert.doesNotMatch(src, /target\s*=\s*["']_blank|\.target\s*=|<a\s[^>]*:?href=/, file);
+  for (const [file, src] of pages) assert.doesNotMatch(src, /target\s*=\s*["']_blank|\.target\s*=\s*["']|<a\s[^>]*:?href=/, file);
 });

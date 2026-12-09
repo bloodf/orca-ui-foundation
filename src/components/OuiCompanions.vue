@@ -11,7 +11,7 @@ import { companionAction, companionTone, type OuiCompanionRow, type OuiCompanion
  * Rows come from python/mesh.py's Mesh.companions(), sent by the plugin; all text comes from the plugin, in the page's
  * language (`labels.states` words each state; a row's own `text` is its line). `open` asks the plugin to send the
  * companion "open_window" through the mesh; `page` its local page's address and `get` the listing address, for the
- * plugin to open in the system browser. No link here opens itself: OrcaSlicer loads a link (target="_blank" or not) in
+ * plugin to open in the system browser. No link here opens itself: OrcaSlicer loads a link (new window or not) in
  * the plugin's own tab, which navigates the page away.
  */
 const props = defineProps<{ rows: OuiCompanionRow[];

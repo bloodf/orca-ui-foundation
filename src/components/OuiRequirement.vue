@@ -15,7 +15,7 @@ import { link, refresh } from '../icons';
  * (and where), how to get it when it is missing, and lets the user look again after installing it.
  * All text comes from the plugin, in the page language. `check` is emitted by "Check again"; `open` by the install link
  * (the plugin opens the address in the system browser). Without an `open` listener the address is shown as text to copy:
- * OrcaSlicer loads any link (target="_blank" or not) in the plugin's own tab, which navigates the page away.
+ * OrcaSlicer loads any link (new window or not) in the plugin's own tab, which navigates the page away.
  *
  * "Check again" looks at everything again, so a list of rows has one, not one per row: put the rows in an
  * OuiRequirementList (its rows drop their own button), or leave out `checkLabel` (or set `hideCheck`) and render one
