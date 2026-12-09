@@ -40,7 +40,8 @@ test('no component falls back to a hard-coded English label', () => {
   const dir = new URL('../src/components/', import.meta.url);
   for (const file of readdirSync(dir).filter(f => f.endsWith('.vue'))) {
     const src = readFileSync(new URL(file, dir), 'utf8');
-    assert.doesNotMatch(src, /(Label|labels\.\w+|label) \?\? '[A-Z][a-z]/, file);
+    assert.doesNotMatch(src, /(Label|labels\.\w+|label) \?\? '[A-Za-z]/, file);
+    assert.doesNotMatch(src, /\bL\('\w+', '[A-Za-z]/, file);   // OuiFileBrowser's context-menu labels
   }
 });
 

@@ -425,17 +425,18 @@ function onFieldBlur() { setTimeout(() => { if (editing.value && !editing.value.
 
 // The context menus (OuiMenu): a file or the selection, a folder, the empty part of the list, the empty part of the tree.
 const menu = ref<InstanceType<typeof OuiMenu>>();
-const L = (key: 'rename' | 'moveTo' | 'remove' | 'newFolder' | 'refresh', fallback: string) => props.labels[key] ?? fallback;
-const refreshItem = (): OuiFileMenuItem => ({ label: L('refresh', 'Refresh'), icon: refreshIcon, separator: true, id: 'refresh', run: () => emit('refresh') });
+// moveTo and remove are required labels; the others fall back to the foundation's text in the page's language.
+const L = (key: 'rename' | 'moveTo' | 'remove' | 'newFolder' | 'refresh') => props.labels[key] ?? (key === 'moveTo' || key === 'remove' ? '' : T.value[key]);
+const refreshItem = (): OuiFileMenuItem => ({ label: L('refresh'), icon: refreshIcon, separator: true, id: 'refresh', run: () => emit('refresh') });
 const newFolderItem = (parent: string, inList: boolean): OuiFileMenuItem[] => (props.creatable && hasTree.value
-  ? [{ label: L('newFolder', 'New folder'), icon: folderPlus, id: 'new-folder', disabled: editOff.value || !canCreate(parent), run: () => startNew(parent, inList) }] : []);
+  ? [{ label: L('newFolder'), icon: folderPlus, id: 'new-folder', disabled: editOff.value || !canCreate(parent), run: () => startNew(parent, inList) }] : []);
 function onFolderMenu(event: MouseEvent, id: string) {
   const off = editOff.value; const own = canEditFolder(id);
   menu.value?.open(event, [
     ...newFolderItem(id, false),
-    ...(props.renamable && own ? [{ label: L('rename', 'Rename'), icon: renameIcon, id: 'rename', disabled: off, run: () => startRename(id) }] : []),
-    ...(props.foldersMovable && own ? [{ label: L('moveTo', 'Move to…'), icon: folderMoveIcon, id: 'move', disabled: off || !folderTargets(id).length, run: () => askMoveFolder(id) }] : []),
-    ...(props.foldersRemovable && own ? [{ label: L('remove', 'Delete'), icon: trash, id: 'delete', danger: true, disabled: off, run: () => askDeleteFolder(id) }] : []),
+    ...(props.renamable && own ? [{ label: L('rename'), icon: renameIcon, id: 'rename', disabled: off, run: () => startRename(id) }] : []),
+    ...(props.foldersMovable && own ? [{ label: L('moveTo'), icon: folderMoveIcon, id: 'move', disabled: off || !folderTargets(id).length, run: () => askMoveFolder(id) }] : []),
+    ...(props.foldersRemovable && own ? [{ label: L('remove'), icon: trash, id: 'delete', danger: true, disabled: off, run: () => askDeleteFolder(id) }] : []),
     ...(props.folderMenu?.(id) ?? []),
     refreshItem(),
   ]);
@@ -447,9 +448,9 @@ function onFileMenu(event: MouseEvent, id: string) {
   rowFocus.value = id;
   menu.value?.open(event, [
     ...(props.fileMenu?.(ids) ?? []),
-    ...(props.renamable && ids.length === 1 ? [{ label: L('rename', 'Rename'), icon: renameIcon, id: 'rename', disabled: locked.value, run: () => startRename(id) }] : []),
-    ...(canMove.value ? [{ label: L('moveTo', 'Move to…'), icon: folderMoveIcon, id: 'move', disabled: locked.value, run: () => askMoveFiles(ids) }] : []),
-    { label: L('remove', 'Delete'), icon: trash, id: 'delete', danger: true, disabled: locked.value, run: () => askDelete(ids) },
+    ...(props.renamable && ids.length === 1 ? [{ label: L('rename'), icon: renameIcon, id: 'rename', disabled: locked.value, run: () => startRename(id) }] : []),
+    ...(canMove.value ? [{ label: L('moveTo'), icon: folderMoveIcon, id: 'move', disabled: locked.value, run: () => askMoveFiles(ids) }] : []),
+    { label: L('remove'), icon: trash, id: 'delete', danger: true, disabled: locked.value, run: () => askDelete(ids) },
   ]);
 }
 /** The empty part of the list: the open folder (a new folder in it), the whole list, how it is shown, reading it again. */
