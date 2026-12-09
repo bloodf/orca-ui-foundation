@@ -317,6 +317,7 @@ class Mesh:
             while not self._stop.wait(every):
                 self.beat(handle, legacy)
         self._stop.clear()
+        self._left = False
         self._beat = threading.Thread(target=beat, name="%s-mesh" % self.id, daemon=True)
         self._beat.start()
         return self._beat

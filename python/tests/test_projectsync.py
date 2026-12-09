@@ -260,5 +260,24 @@ class TextTest(unittest.TestCase):
         self.assertEqual(sum("refused" in line for line in logs), 1)
         self.assertIn(["colour_by_hand", None], problems)
 
+    def test_refused_tools_then_refused_set_slot_color(self):
+        """tools refuse, set_slot_color refuses too: one of each, then colours by hand for every other slot."""
+        host, logs = FakeHost(PROJECT2), []
+
+        def refuse_tool(name, args=None):
+            host.calls.append(("tool", name))
+            raise RuntimeError(TOOL_REFUSED)
+
+        def refuse_slot(n, colours):
+            host.calls.append(("set_slot_color", n))
+            raise RuntimeError("refused")
+        host.tools = SimpleNamespace(call=refuse_tool)
+        host.preset.filament.set_slot_color = refuse_slot
+        printer = [slot("PLA", "#ff0000", "Brand PLA"), slot("PETG", "#00ff00", "Brand PETG")]
+        done, problems = ps.apply(ps.plan(printer, PROJECT2), SimpleNamespace(host=host), log=logs.append)
+        self.assertEqual([c for c in host.calls if c[0] != "preset"],
+                         [("tool", "filament_set_colour"), ("set_slot_color", 1)])
+        self.assertIn(["colour_by_hand", None], problems)
+
 if __name__ == "__main__":
     unittest.main()

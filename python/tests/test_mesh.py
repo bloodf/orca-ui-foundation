@@ -285,6 +285,10 @@ class LegacyTest(unittest.TestCase):
         self.a.join()                                  # joining again writes again
         self.assertTrue(self.a.sync_legacy({}))
         self.assertEqual(self.read()["state"], "active")
+        self.a.leave()
+        self.a.start(every=3600)                       # a plugin on the presence file alone starts again, no join
+        self.addCleanup(self.a.leave)
+        self.assertTrue(self.a.sync_legacy({}))
 
     def test_bad_files_and_a_future_time_are_taken_over(self):
         self.a.ready()

@@ -61,7 +61,7 @@ LANGUAGES = {"en": "en", "pt": "pt-BR", "es": "es", "de": "de", "zh": "zh-CN", "
 TEXT = {
     "en": {"close": "Close", "back": "Back", "next": "Next", "skip": "Skip setup", "finish": "Finish", "step": "Step {n} of {m}",
            "again": "Check again", "rescan": "Search again", "anyway": "Continue without checking", "allow": "Allow", "allowed": "Allowed",
-           "open": "Open", "get": "Get", "sent": "Asked {name} to open.", "tab": "Open the {name} tab.",
+           "open": "Open", "get": "Get", "sent": "Asked {name} to open.", "unopened": "Couldn't open the browser. The address: {url}", "tab": "Open the {name} tab.",
            "working": "Working…", "none": "Nothing found. Type it in instead.", "required": "Fill this in.",
            "running": "Running", "stale": "Not answering", "other_process": "In another window",
            "update": "Update needed", "newer": "Newer",
@@ -69,7 +69,7 @@ TEXT = {
     "pt-BR": {"close": "Fechar", "back": "Voltar", "next": "Avançar", "skip": "Pular configuração", "finish": "Concluir",
               "step": "Etapa {n} de {m}", "again": "Verificar de novo", "rescan": "Buscar de novo", "anyway": "Continuar sem verificar",
               "allow": "Permitir", "allowed": "Permitido", "open": "Abrir", "get": "Obter",
-              "sent": "{name} foi chamado para abrir.", "tab": "Abra a aba {name}.", "working": "Trabalhando…",
+              "sent": "{name} foi chamado para abrir.", "unopened": "Não foi possível abrir o navegador. O endereço: {url}", "tab": "Abra a aba {name}.", "working": "Trabalhando…",
               "none": "Nada encontrado. Digite em vez disso.", "required": "Preencha este campo.",
               "running": "Em execução", "stale": "Sem resposta", "other_process": "Em outra janela",
               "update": "Precisa atualizar", "newer": "Mais novo",
@@ -77,7 +77,7 @@ TEXT = {
     "es": {"close": "Cerrar", "back": "Atrás", "next": "Siguiente", "skip": "Omitir configuración", "finish": "Terminar",
            "step": "Paso {n} de {m}", "again": "Comprobar de nuevo", "rescan": "Buscar de nuevo", "anyway": "Continuar sin comprobar",
            "allow": "Permitir", "allowed": "Permitido", "open": "Abrir", "get": "Obtener",
-           "sent": "Se pidió a {name} que se abra.", "tab": "Abre la pestaña {name}.", "working": "Trabajando…",
+           "sent": "Se pidió a {name} que se abra.", "unopened": "No se pudo abrir el navegador. La dirección: {url}", "tab": "Abre la pestaña {name}.", "working": "Trabajando…",
            "none": "No se encontró nada. Escríbelo.", "required": "Rellena este campo.", "running": "En marcha",
            "stale": "No responde", "other_process": "En otra ventana", "update": "Hay que actualizar",
            "newer": "Más reciente", "absent": "No está en marcha aquí",
@@ -85,20 +85,20 @@ TEXT = {
     "de": {"close": "Schließen", "back": "Zurück", "next": "Weiter", "skip": "Einrichtung überspringen", "finish": "Fertig",
            "step": "Schritt {n} von {m}", "again": "Erneut prüfen", "rescan": "Erneut suchen", "anyway": "Ohne Prüfung fortfahren",
            "allow": "Erlauben", "allowed": "Erlaubt", "open": "Öffnen", "get": "Holen",
-           "sent": "{name} wurde gebeten, sich zu öffnen.", "tab": "Öffne den Tab {name}.", "working": "Läuft…",
+           "sent": "{name} wurde gebeten, sich zu öffnen.", "unopened": "Der Browser ließ sich nicht öffnen. Die Adresse: {url}", "tab": "Öffne den Tab {name}.", "working": "Läuft…",
            "none": "Nichts gefunden. Gib es stattdessen ein.", "required": "Bitte ausfüllen.", "running": "Läuft",
            "stale": "Antwortet nicht", "other_process": "In einem anderen Fenster", "update": "Update nötig",
            "newer": "Neuer", "absent": "Läuft hier nicht",
            "on": "An", "incompatible": "Teilt keine Daten", "stopped": "Ausgeschaltet", "retry": "Erneut versuchen"},
     "zh-CN": {"close": "关闭", "back": "上一步", "next": "下一步", "skip": "跳过设置", "finish": "完成", "step": "第 {n} 步，共 {m} 步",
               "again": "重新检查", "rescan": "重新搜索", "anyway": "不检查直接继续", "allow": "允许", "allowed": "已允许", "open": "打开",
-              "get": "获取", "sent": "已请求 {name} 打开。", "tab": "请打开 {name} 标签页。", "working": "处理中…",
+              "get": "获取", "sent": "已请求 {name} 打开。", "unopened": "无法打开浏览器。地址：{url}", "tab": "请打开 {name} 标签页。", "working": "处理中…",
               "none": "未找到。请直接输入。", "required": "请填写此项。", "running": "运行中", "stale": "无响应",
               "other_process": "在另一个窗口中", "update": "需要更新", "newer": "版本较新", "absent": "未在此运行", "on": "开", "incompatible": "无法共享数据", "stopped": "已关闭", "retry": "重试"},
     "pl": {"close": "Zamknij", "back": "Wstecz", "next": "Dalej", "skip": "Pomiń konfigurację", "finish": "Zakończ",
            "step": "Krok {n} z {m}", "again": "Sprawdź ponownie", "rescan": "Szukaj ponownie", "anyway": "Kontynuuj bez sprawdzania",
            "allow": "Zezwól", "allowed": "Dozwolone", "open": "Otwórz", "get": "Pobierz",
-           "sent": "Poproszono {name} o otwarcie.", "tab": "Otwórz kartę {name}.", "working": "Trwa…",
+           "sent": "Poproszono {name} o otwarcie.", "unopened": "Nie udało się otworzyć przeglądarki. Adres: {url}", "tab": "Otwórz kartę {name}.", "working": "Trwa…",
            "none": "Nic nie znaleziono. Wpisz ręcznie.", "required": "Uzupełnij to pole.", "running": "Działa",
            "stale": "Nie odpowiada", "other_process": "W innym oknie", "update": "Wymaga aktualizacji",
            "newer": "Nowsza", "absent": "Nie działa tutaj",
@@ -106,13 +106,13 @@ TEXT = {
     "cs": {"close": "Zavřít", "back": "Zpět", "next": "Další", "skip": "Přeskočit nastavení", "finish": "Dokončit",
            "step": "Krok {n} z {m}", "again": "Zkontrolovat znovu", "rescan": "Hledat znovu", "anyway": "Pokračovat bez kontroly",
            "allow": "Povolit", "allowed": "Povoleno", "open": "Otevřít", "get": "Získat",
-           "sent": "{name} byl požádán o otevření.", "tab": "Otevřete kartu {name}.", "working": "Pracuji…",
+           "sent": "{name} byl požádán o otevření.", "unopened": "Prohlížeč se nepodařilo otevřít. Adresa: {url}", "tab": "Otevřete kartu {name}.", "working": "Pracuji…",
            "none": "Nic nenalezeno. Zadejte to ručně.", "required": "Vyplňte toto pole.", "running": "Běží",
            "stale": "Neodpovídá", "other_process": "V jiném okně", "update": "Nutná aktualizace", "newer": "Novější", "absent": "Zde neběží", "on": "Zap.", "incompatible": "Nesdílí data", "stopped": "Vypnuto", "retry": "Zkusit znovu"},
     "ru": {"close": "Закрыть", "back": "Назад", "next": "Далее", "skip": "Пропустить настройку", "finish": "Готово",
            "step": "Шаг {n} из {m}", "again": "Проверить снова", "rescan": "Искать снова", "anyway": "Продолжить без проверки",
            "allow": "Разрешить", "allowed": "Разрешено", "open": "Открыть", "get": "Получить",
-           "sent": "{name}: запрос на открытие отправлен.", "tab": "Откройте вкладку {name}.", "working": "Выполняется…",
+           "sent": "{name}: запрос на открытие отправлен.", "unopened": "Не удалось открыть браузер. Адрес: {url}", "tab": "Откройте вкладку {name}.", "working": "Выполняется…",
            "none": "Ничего не найдено. Введите вручную.", "required": "Заполните это поле.", "running": "Работает",
            "stale": "Не отвечает", "other_process": "В другом окне", "update": "Нужно обновление",
            "newer": "Новее", "absent": "Здесь не запущен",
@@ -248,7 +248,9 @@ def open_in_browser(url):
     if sys.platform.startswith("win"):
         os.startfile(url)   # noqa: S606 (an Orca Cloud listing or a 127.0.0.1 page, checked by the caller)
     else:
-        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", url],
+        # An AppImage's own libraries break the system's xdg-open: it gets the environment without them.
+        env = {k: v for k, v in os.environ.items() if k not in ("LD_LIBRARY_PATH", "LD_PRELOAD")} if "APPIMAGE" in os.environ else None
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", url], env=env,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -457,13 +459,14 @@ class Wizard:
             self._post({"op": "opened", "id": msg["id"], "ok": bool(sent)})
         elif op == "open_url" and isinstance(msg.get("url"), str):
             url = msg["url"]
-            if not (url.startswith(LISTING) or LOCAL_PAGE.fullmatch(url)) or len(url) > TEXT_MAX or not re.fullmatch(r"\S+", url):
+            if not (url.startswith(LISTING) or LOCAL_PAGE.fullmatch(url)) or len(url) > TEXT_MAX or not re.fullmatch(r"[!-~]+", url):
                 self.log("wizard: not opened (not a listing or a local page)")
                 return
             try:
                 self.open_url(url)
-            except Exception as e:   # OrcaSlicer may refuse it (its sandbox)
+            except Exception as e:   # OrcaSlicer may refuse it (its sandbox), or no xdg-open: the page shows the address
                 self.log("wizard: %s not opened (%r)" % (url, e))
+                self._post({"op": "unopened", "url": url})
 
     def _run(self, name, args, rid, window=None):
         try:
@@ -599,7 +602,7 @@ function show(){var s=step(),o=ok[s.id]||{};m.textContent="";$("t").textContent=
  if(s.kind==="permission"){var b=el("button",o.pass?null:"pr",o.pass?T.allowed:(s.button||T.allow));b.disabled=!!o.pass;
   b.onclick=function(){run(s.action,{},function(r){o.pass=r.ok;o.err=r.ok?"":r.text;ok[s.id]=o;show()})};m.appendChild(b);msg("er",o.err)}
  if(s.kind==="companions"){if(!cmp[s.id]){cmp[s.id]={rows:null};post({op:"companions",step:s.id})}
-  var c=cmp[s.id];if(c.rows)rows(c.rows,companion);if(c.note)msg("ok",c.note)}
+  var c=cmp[s.id];if(c.rows)rows(c.rows,companion);if(c.note)msg("ok",c.note);msg("er",c.fail)}
  paint()}
 function link(text,url){var b=el("button","lk",text);b.onclick=function(){post({op:"open_url",url:url})};return b}
 function companion(x){var r=el("div","row"),g=el("span","g",x.name),st=x.state;
@@ -615,6 +618,7 @@ function check(s){var o=ok[s.id]=ok[s.id]||{};run(s.action,{},function(r){o.rows
 window.orca&&window.orca.onMessage(function(d){var x=d&&d.wizard;if(!x)return;
  if(x.op==="result"&&wait[x.id]){var cb=wait[x.id];delete wait[x.id];busy=false;cb(x)}
  else if(x.op==="companions"&&cmp[x.step]){cmp[x.step].rows=x.rows||[];if(step().id===x.step)show()}
+ else if(x.op==="unopened"){var s=step();if(cmp[s.id]){cmp[s.id].fail=fmt(T.unopened,{url:x.url});show()}}
  else if(x.op==="opened"){var s=step();if(cmp[s.id]){var n=(cmp[s.id].rows||[]).filter(function(r){return r.id===x.id})[0];
   cmp[s.id].note=x.ok&&n?fmt(T.sent,{name:n.name}):"";show()}}});
 $("skip").textContent=T.skip;$("back").textContent=T.back;$("skip").onclick=function(){post({op:"skip"})};

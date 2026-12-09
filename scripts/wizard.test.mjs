@@ -153,6 +153,8 @@ test('every step kind, with the plugin answering through window.orca', { skip: !
     assert.equal(await ev(`document.querySelectorAll('main a').length`), 0);
     await ev(`document.querySelectorAll('main button.lk').forEach(b => b.click())`);
     assert.deepEqual(await sent(), [{ op: 'open_url', url: 'https://cloud.orcaslicer.com/p/59c786285255' }, { op: 'open_url', url: 'http://127.0.0.1:7125/' }]);
+    await ev(`__reply({ op: 'unopened', url: 'http://127.0.0.1:7125/' })`);   // OrcaSlicer refused the browser: the address to copy
+    assert.match((await state()).text, /Couldn't open the browser\. The address: http:\/\/127\.0\.0\.1:7125\//);
     await click('main .row button');
     assert.deepEqual(await sent(), [{ op: 'open_companion', id: 'spooler' }]);
     await ev(`__reply({ op: 'opened', id: 'spooler', ok: true })`);

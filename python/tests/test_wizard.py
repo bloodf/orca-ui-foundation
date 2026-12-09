@@ -363,6 +363,9 @@ class CompanionStepTest(unittest.TestCase):
         failing.open()
         self.ui.windows[-1].send({"op": "open_url", "url": "http://127.0.0.1:7125/"})
         self.assertTrue(any("not opened (ZeroDivisionError" in line for line in logged))
+        self.assertEqual(self.ui.windows[-1].posts[-1]["wizard"], {"op": "unopened", "url": "http://127.0.0.1:7125/"})
+        win.send({"op": "open_url", "url": "https://cloud.orcaslicer.com/p/a\x00b"})   # control characters: refused
+        self.assertEqual(len(opened), 3)
 
     def test_the_page_says_its_language(self):
         self.assertIn('<html lang="ru" ', wizard.html_for(wizard.validate(SPEC), "ru_RU"))
