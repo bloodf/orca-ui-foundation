@@ -85,6 +85,39 @@ test('OuiFileBrowser: a delete question asked before a print started sends nothi
   assert.deepEqual(await emitted('delete'), []);
 });
 
+// Codex review round 3: a rename or new folder begun before a print started, and a folder drag under way then, send nothing.
+test('OuiFileBrowser: a rename, a new folder or a folder drag begun before a print started sends nothing', { skip }, async () => {
+  const folders = `[{ id: 'r', name: 'Root' }, { id: 'a', name: 'A', parent: 'r' }, { id: 'b', name: 'B', parent: 'r' }]`;
+  const base = `{ files: [{ id: 'f1', name: 'cube.gcode', size: 10, modified: 0 }], folders: ${folders}, folder: 'r', selected: [],
+    renamable: true, creatable: true, foldersMovable: true, labels: ${FILE_LABELS} }`;
+  const events = ['rename', 'create-folder', 'move-folder', 'update:selected', 'update:folder'];
+  for (const start of [`window.component.rename('f1')`, `window.component.rename('a')`, `window.component.newFolder('r')`]) {
+    await mount('OuiFileBrowser', base, events);
+    await ev(start);
+    await until(`document.querySelector('[data-files-newname]')`);
+    await ev(`(i => { i.value = 'other'; i.dispatchEvent(new Event('input')); })(document.querySelector('[data-files-newname]'))`);
+    await ev('window.props.readonly = true');
+    await tick();
+    await ev(`document.querySelector('[data-files-newname]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`);
+    await tick();
+    assert.deepEqual([...await emitted('rename'), ...await emitted('create-folder')], [], start);
+    await page.close();
+  }
+  await mount('OuiFileBrowser', base, events);
+  const at = id => ev(`(r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(document.querySelector('[data-folder="${id}"]').getBoundingClientRect())`);
+  const from = await at('a'); const to = await at('b');
+  const ptr = (type, p, target = 'window') => ev(`${target === 'window' ? 'window' : `document.querySelector('[data-folder="${target}"]')`}.dispatchEvent(new PointerEvent('${type}',
+    { bubbles: true, isPrimary: true, pointerId: 1, button: 0, buttons: ${type === 'pointerup' ? 0 : 1}, clientX: ${p.x}, clientY: ${p.y} }))`);
+  await ptr('pointerdown', from, 'a');
+  await ptr('pointermove', { x: from.x + 20, y: from.y + 20 });
+  await ptr('pointermove', to);
+  await ev('window.props.readonly = true');
+  await tick();
+  await ptr('pointerup', to);
+  await tick();
+  assert.deepEqual(await emitted('move-folder'), []);
+});
+
 test('OuiSpoolPick: a spool taken off the list leaves the open dialog and cannot be picked', { skip }, async () => {
   const spool = id => `{ id: ${id}, name: 'PLA ${id}', colour: '#112233', remaining: ${id * 100}, initial: 1000 }`;
   await mount('OuiSpoolPick', `{ spools: [${spool(1)}, ${spool(2)}], labels: { label: 'Spool', spools: '{n} spools', noColour: 'None',

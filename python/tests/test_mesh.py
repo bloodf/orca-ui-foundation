@@ -710,5 +710,25 @@ class ConcurrentUpdateTest(unittest.TestCase):
         self.assertEqual((entry["printers"], entry["wizard"]), ([{"id": "a"}], {"done": True}))
 
 
+class ReplaceRetryTest(unittest.TestCase):
+    """Review round 3: on Windows os.replace is refused while another window reads the file: retried, not lost."""
+
+    def test_a_refused_replace_is_tried_again(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        path, real, calls = os.path.join(d, "m.json"), os.replace, []
+
+        def flaky(src, dst):
+            calls.append(dst)
+            if len(calls) == 1:
+                raise PermissionError(13, "in use")
+            return real(src, dst)
+        with mock.patch.object(mesh.os, "replace", flaky), mock.patch.object(mesh.os, "name", "nt"), mock.patch.object(mesh.time, "sleep"):
+            mesh._write_json(path, {"a": 1})
+        self.assertEqual(len(calls), 2)
+        with open(path) as f:
+            self.assertEqual(json.load(f), {"a": 1})
+
+
 if __name__ == "__main__":
     unittest.main()

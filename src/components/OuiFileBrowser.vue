@@ -257,7 +257,8 @@ const returning = ref(false);
 const active = computed(() => dragging.value.length > 0 && !returning.value);
 /** Where the dragged folder can go: not itself, not inside itself, not where it is (folderTargets). */
 const folderDrop = computed(() => new Set(dragKind.value === 'folder' && dragging.value[0] ? folderTargets(dragging.value[0]).map(f => f.id) : []));
-const canDrop = (id: string) => active.value && (dragKind.value === 'folder' ? folderDrop.value.has(id) : id !== props.folder && takes(byId.value.get(id)));
+const folderDragOk = () => props.foldersMovable && !editOff.value && canEditFolder(dragging.value[0]);   // as the props are now
+const canDrop = (id: string) => active.value && (dragKind.value === 'folder' ? folderDragOk() && folderDrop.value.has(id) : id !== props.folder && takes(byId.value.get(id)));
 const place = () => { if (ghost.value) ghost.value.style.transform = `translate(${point.x - origin.x - 14}px, ${point.y - origin.y - 14}px)`; };
 function hover() {
   const el = document.elementFromPoint(point.x, point.y)?.closest<HTMLElement>('[data-folder]');
@@ -318,8 +319,8 @@ function onDragUp(event: PointerEvent) {
   point = { x: event.clientX, y: event.clientY }; hover();
   const to = dropOn.value; const row = press.row;
   if (!to) { sendBack(row); return; }
-  const ids = dragging.value; const kind = press.kind; endDrag(); dragging.value = [];
-  if (kind === 'folder') emit('move-folder', { id: ids[0], to }); else move(to, ids);
+  const ids = dragging.value; const kind = press.kind; const folderOk = kind === 'folder' && folderDragOk(); endDrag(); dragging.value = [];
+  if (kind !== 'folder') move(to, ids); else if (folderOk && folderTargets(ids[0]).some(t => t.id === to)) emit('move-folder', { id: ids[0], to });
 }
 function onDragCancel(event: PointerEvent) { if (press && event.pointerId === press.pointer) { if (dragging.value.length) sendBack(press.row); else endDrag(); } }
 function onDragKey(event: KeyboardEvent) { if (event.key !== 'Escape' || !press || !dragging.value.length) return; event.preventDefault(); event.stopPropagation(); sendBack(press.row);
@@ -403,8 +404,12 @@ function nameError(e: Editing): OuiFolderNameError | null {
   if (name.length > 255) return 'long';
   return takenNames(e).has(name.toLowerCase()) ? 'taken' : null;
 }
+/** The edit is still allowed as the props are now (a print may have started since it began: the page sets `readonly`). */
+const mayEdit = (e: Editing) => !editOff.value && (e.op === 'new' ? canCreate(e.id)
+  : props.renamable && (e.folder ? canEditFolder(e.id) : !locked.value));
 async function commitEdit() {
   const e = editing.value; if (!e || e.busy) return;
+  if (!mayEdit(e)) { endEdit(); return; }
   if (e.op === 'rename' && e.name === e.was) { endEdit(); return; }
   const reason = nameError(e);
   if (reason) { e.error = props.labels.folderError?.(reason) ?? T.value.folderError[reason]; focusField(); return; }
@@ -493,6 +498,7 @@ function confirmDeleteFolder() { const id = deletingFolder.value; deletingFolder
 watch([locked, editOff], () => {
   if (locked.value) { confirming.value = []; if (moving.value && !moving.value.folder) moving.value = null; }
   if (editOff.value) { deletingFolder.value = null; if (moving.value?.folder) moving.value = null; }
+  if (editing.value && !editing.value.busy && !mayEdit(editing.value)) editing.value = null;
 });
 defineExpose({ newFolder: startNew, rename: startRename, moveFolder: askMoveFolder, deleteFolder: askDeleteFolder });
 
