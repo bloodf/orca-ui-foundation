@@ -68,6 +68,17 @@ test('every step kind, with the plugin answering through window.orca', { skip: !
     assert.equal(s.next, true);
     await click('input[type=radio]');
     assert.equal((await state()).next, false);
+    // typing an address takes the pick off the radio; clearing it and picking the radio again works
+    const type = v => ev(`(i => { i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input')); })(document.querySelector('main input[type=text]'))`);
+    await type('192.0.2.20');
+    assert.equal(await ev(`document.querySelector('input[type=radio]').checked`), false);
+    await type('');
+    assert.equal((await state()).next, true);
+    await click('input[type=radio]');
+    assert.equal((await state()).next, false);
+    await type('192.0.2.20');
+    await click('input[type=radio]');
+    assert.equal(await ev(`document.querySelector('main input[type=text]').value`), '');
     await click('#next');
     run = await lastRun();
     assert.deepEqual([run.name, run.args], ['use_printer', { item: { id: 'a', label: 'U1 at 192.0.2.10', detail: 'from the preset' } }]);
@@ -123,6 +134,7 @@ test('every step kind, with the plugin answering through window.orca', { skip: !
     assert.match((await state()).text, /Fill this in\./);
     assert.equal((await sent()).length, 0);
     await ev(`(i => { i.value = 'Shop U1'; i.dispatchEvent(new Event('input')); })(document.querySelector('input[type=text]'))`);
+    assert.equal(await ev(`document.querySelector('select').value`), 'auto');   // no value given: the first option
     await ev(`(s => { s.value = 'expert'; s.dispatchEvent(new Event('change')); })(document.querySelector('select'))`);
     await click('label.sw input');   // the switch, on by default: off
     await click('#next');
