@@ -27,5 +27,10 @@ test('size and accessible name', () => {
   assert.match(svg, /^<svg [^>]*width="48" height="48"/);
   assert.match(svg, /role="img" aria-label="T1 &lt;PLA&gt;"/);
   assert.match(toolheadSvg('#00ff00'), /aria-hidden="true"/);
+  for (const label of ["T1 $' PLA", 'T1 $$ $` PLA']) {   // replacement patterns stay text
+    const out = toolheadSvg('#00ff00', { label });
+    assert.equal(out.split('<svg ').length, 2, label);
+    assert.ok(out.includes(`aria-label="${label}"`), label);
+  }
   assert.doesNotMatch(TOOLHEAD_SVG, /<script|<text|<image|<foreignObject|href="(?!#)|url\((?!#)/);   // only its own #ids
 });
