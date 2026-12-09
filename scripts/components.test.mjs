@@ -1,0 +1,100 @@
+// Components whose props change while a question is open (scripts/harness, built here): what they emit afterwards must
+// follow the props as they are now. node --test scripts/*.test.mjs
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { build } from 'vite';
+import vue from '@vitejs/plugin-vue';
+import { viteSingleFile } from 'vite-plugin-singlefile';
+import { findChrome, launch } from '../testing/chrome.mjs';
+
+const HARNESS = join(dirname(fileURLToPath(import.meta.url)), 'harness');
+let chrome = true;
+try { findChrome(); } catch { chrome = false; }
+const skip = !chrome && 'no Chrome';
+
+let out, browser, page;
+before(async () => {
+  if (!chrome) return;
+  out = mkdtempSync(join(tmpdir(), 'oui-harness-'));
+  await build({ root: HARNESS, configFile: false, logLevel: 'silent', plugins: [vue(), viteSingleFile()],
+    define: { __VUE_OPTIONS_API__: true, __VUE_PROD_DEVTOOLS__: false }, build: { outDir: out, emptyOutDir: true } });
+  browser = await launch();
+});
+after(async () => { await browser?.close(); if (out) rmSync(out, { recursive: true, force: true }); });
+
+const ev = s => page.evaluate(s);
+const tick = (ms = 50) => new Promise(r => setTimeout(r, ms));
+async function until(expr, ms = 5000) {
+  const end = Date.now() + ms;
+  while (!(await ev(`!!(${expr})`))) { if (Date.now() > end) throw new Error('timed out: ' + expr); await tick(); }
+}
+async function mount(name, props, events) {
+  page = await browser.newPage();
+  await page.goto(pathToFileURL(join(out, 'index.html')).href);
+  await ev(`window.mount(${JSON.stringify(name)}, ${props}, ${JSON.stringify(events)})`);
+  await tick();
+}
+const emitted = name => ev(`window.emitted.filter(e => e[0] === ${JSON.stringify(name)}).map(e => e[1])`);
+const click = sel => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
+
+test('OuiSetpoint: a row disabled while validate is pending sends nothing', { skip }, async () => {
+  for (const change of ['props.disabled = true', 'props.invalid = true', 'props.draft = 70', '']) {
+    await mount('OuiSetpoint', `{ label: 'Bed', unit: '°C', setLabel: 'Set', offLabel: 'Off', targetLabel: 'Target', offText: 'off',
+      inputLabel: 'Bed target', name: 'bed', draft: 60, validate: () => new Promise(r => { window.answer = r; }) }`, ['set', 'update:draft']);
+    await click('[data-set="bed"]');
+    await until('window.answer');
+    await ev(change ? `window.props.${change.slice(6)}` : '0');
+    await ev('window.answer(true)');
+    await tick();
+    assert.deepEqual(await emitted('set'), change ? [] : [[60]], change || 'nothing changed');
+    await page.close();
+  }
+});
+
+test('OuiDashboard: choosing another layout while editing and saving keeps that layout', { skip }, async () => {
+  const items = id => `[{ id: '${id}', x: 0, y: 0, w: 6, h: 2 }]`;
+  await mount('OuiDashboard', `{ widgets: ['a', 'b'].map(id => ({ id, title: id, w: 6, h: 2, component: window.Widget })),
+    defaults: { name: 'A', items: ${items('a')} },
+    modelValue: { v: 1, active: 0, layouts: [{ name: 'A', items: ${items('a')} }, { name: 'B', items: ${items('b')} }] } }`, ['update:modelValue']);
+  await click('[data-test="dash-edit"]');
+  await tick();
+  await ev(`window.props.modelValue = { ...window.props.modelValue, active: 1 }`);   // what choosing B in the Select stores
+  await tick();
+  await click('[data-test="dash-save"]');
+  const saved = (await emitted('update:modelValue')).pop()[0];
+  assert.deepEqual(saved.layouts.map(l => [l.name, l.items.map(i => i.id)]), [['A', ['a']], ['B', ['b']]]);
+});
+
+const FILE_LABELS = `{ folders: 'Folders', files: 'Files', name: 'Name', size: 'Size', modified: 'Changed', selectAll: 'All', select: n => n,
+  items: c => c + ' files', selected: c => c + ' selected', clear: 'Clear', moveTo: 'Move to', remove: 'Delete', removeTitle: c => 'Delete ' + c + '?',
+  removeText: 'Gone.', andMore: c => '+' + c, cancel: 'Keep', empty: 'Empty', loading: 'Loading', nothingSelected: 'None' }`;
+
+test('OuiFileBrowser: a delete question asked before a print started sends nothing', { skip }, async () => {
+  await mount('OuiFileBrowser', `{ files: [{ id: 'f1', name: 'cube.gcode', size: 10, modified: 0 }], selected: ['f1'], labels: ${FILE_LABELS} }`,
+    ['delete', 'update:selected']);
+  await ev(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Delete').click()`);
+  await until(`document.querySelector('[data-dlg="confirm"]')`);
+  await ev('window.props.readonly = true');
+  await tick();
+  await ev(`document.querySelector('[data-dlg="confirm"]')?.click()`);
+  await tick();
+  assert.deepEqual(await emitted('delete'), []);
+});
+
+test('OuiSpoolPick: a spool taken off the list leaves the open dialog and cannot be picked', { skip }, async () => {
+  const spool = id => `{ id: ${id}, name: 'PLA ${id}', colour: '#112233', remaining: ${id * 100}, initial: 1000 }`;
+  await mount('OuiSpoolPick', `{ spools: [${spool(1)}, ${spool(2)}], labels: { label: 'Spool', spools: '{n} spools', noColour: 'None',
+    choose: 'Choose', unknown: '?', empty: 'Empty' } }`, ['pick']);
+  await click('[data-colour="#112233"]');
+  await until(`document.querySelector('[data-spool="2"]')`);
+  await ev(`window.props.spools = window.props.spools.filter(s => s.id !== 2)`);
+  await tick();
+  assert.equal(await ev(`!!document.querySelector('[data-spool="2"]')`), false);
+  await click('[data-spool="1"]');
+  await until(`window.emitted.length`);
+  assert.deepEqual((await emitted('pick')).map(a => a[0]), [1]);
+});

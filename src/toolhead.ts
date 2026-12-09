@@ -45,6 +45,7 @@ export function toolheadSvg(colour?: string | null, opts: { size?: number; label
   const size = Math.max(1, Math.round(opts.size ?? 1024));
   const a11y = opts.label ? `role="img" aria-label="${esc(opts.label)}"` : 'aria-hidden="true"';
   return TOOLHEAD_SVG
-    .replace('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"', `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ${a11y}`)
-    .replace(`<g id="filament" fill="${DRAWN}">`, `<g id="filament" fill="${fill}">`);
+    // Functions, not strings: a "$'" or "$&" in the label is text, not a replacement pattern.
+    .replace('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"', () => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ${a11y}`)
+    .replace(`<g id="filament" fill="${DRAWN}">`, () => `<g id="filament" fill="${fill}">`);
 }

@@ -140,6 +140,39 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(self.u1.peer("future").state, "newer")
         self.assertEqual(self.u1.peer("broken").state, "incompatible")
 
+    def test_an_update_racing_leave_does_not_bring_the_entry_back(self):
+        """A worker's update() passed its joined check when leave() ran: the entry stays gone."""
+        self.spooler.join()
+        real, raced = mesh._registry, []
+
+        def registry():
+            if not raced:
+                raced.append(1)
+                with mock.patch.object(mesh, "_registry", real):
+                    self.spooler.leave()
+            return real()
+        with mock.patch.object(mesh, "_registry", registry):
+            self.spooler.update(state="busy")
+        self.assertNotIn("spooler", sys.modules[mesh.REGISTRY].entries)
+
+    def test_an_unloaded_instance_does_not_overwrite_the_reloaded_one(self):
+        old = mesh.Mesh("spooler", "Spooler", "0.40.0", clock=self.clock)
+        old.join(state="ready")
+        new = mesh.Mesh("spooler", "Spooler", "0.41.0", clock=self.clock)
+        new.join(state="ready")
+        old.update(state="busy")      # the old instance's worker, before its leave()
+        entry = sys.modules[mesh.REGISTRY].entries["spooler"]
+        self.assertEqual((entry["session"], entry["state"], entry["version"]), (new.session, "ready", "0.41.0"))
+        old.leave()
+        self.assertIn("spooler", sys.modules[mesh.REGISTRY].entries)
+        new.leave()
+        old._joined, old._left = True, False   # the old worker still thinks it is joined
+        old.update(state="busy")
+        self.assertNotIn("spooler", sys.modules[mesh.REGISTRY].entries)
+        with self.assertRaises(TypeError):
+            new.join(caps={"f": print})   # a bad argument publishes nothing and leaves it unjoined
+        self.assertFalse(new._joined)
+
     def test_the_registry_outlives_the_plugin_that_made_it(self):
         """OrcaSlicer's unload sweep removes a plugin's modules; the registry (no __file__) and its data stay, and
         another vendored copy of mesh.py, possibly older or newer, reads them."""
@@ -233,6 +266,32 @@ class MailboxTest(unittest.TestCase):
         self.spooler.leave()
         thread.join(5)
         self.assertFalse(thread.is_alive())
+
+    def test_a_restart_while_the_old_beat_is_busy_keeps_one_beat(self):
+        """leave() then join()+start() while the old beat is inside handle(): the old beat ends, the new one runs."""
+        inside, release, handled = threading.Event(), threading.Event(), []
+
+        def handle(request):
+            handled.append(request["action"])
+            if len(handled) == 1:
+                inside.set()
+                release.wait(5)
+        old = self.spooler.start(handle, every=0.01)
+        self.u1.send("spooler", "open_window")
+        self.assertTrue(inside.wait(5))
+        self.spooler.leave()
+        self.spooler.join()
+        new = self.spooler.start(handle, every=0.01)
+        self.addCleanup(self.spooler.leave)
+        release.set()
+        old.join(5)
+        self.assertFalse(old.is_alive())
+        self.assertTrue(new.is_alive())
+        self.u1.send("spooler", "refresh")
+        deadline = time.monotonic() + 5
+        while len(handled) < 2 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(handled, ["open_window", "refresh"])
 
 
 class LegacyTest(unittest.TestCase):

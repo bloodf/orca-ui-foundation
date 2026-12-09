@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends OuiPickSpool">
-import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import Dialog from 'primevue/dialog';
 import InputText from 'primevue/inputtext';
 import OuiLevel from './OuiLevel.vue';
@@ -99,13 +99,17 @@ function rootKey(e: KeyboardEvent) {
 }
 
 // ---------------------------------------------------------------- one colour: pick, or the dialog of its spools
-const open = shallowRef<OuiColourGroup<T> | null>(null);
+// The open colour is read from the current spools: one taken off the list (assigned elsewhere) leaves the dialog, and
+// a colour with none left closes it.
+const openKey = ref<string | null>(null);
+const open = computed(() => (openKey.value == null ? null : groups.value.find(g => g.key === openKey.value) ?? null));
+watch(open, g => { if (!g && visible.value) { pending = null; visible.value = false; } });
 const visible = ref(false);
 let opener: HTMLElement | null = null;
 let pending: { spool: T } | null = null;
 function choose(g: OuiColourGroup<T>, from: HTMLElement | null) {
   if (g.spools.length === 1) { emit('pick', g.spools[0].id, g.spools[0]); return; }
-  opener = from; pending = null; open.value = g; visible.value = true;
+  opener = from; pending = null; openKey.value = g.key; visible.value = true;
 }
 const list = ref<HTMLElement | null>(null);
 // PrimeVue's Dialog focuses its [autofocus] element once open: the picked spool when it has this colour, else the fullest.
@@ -120,9 +124,10 @@ function rowKey(e: KeyboardEvent) {
 function take(s: T) { pending = { spool: s }; visible.value = false; }
 function afterHide() {
   const back = opener, chosen = pending;
-  opener = null; pending = null; open.value = null;
+  opener = null; pending = null; openKey.value = null;
   if (back?.isConnected) back.focus();
-  if (chosen) emit('pick', chosen.spool.id, chosen.spool);
+  const now = chosen && props.spools.find(s => s.id === chosen.spool.id);   // still on the list
+  if (now) emit('pick', now.id, now);
 }
 </script>
 <template>
