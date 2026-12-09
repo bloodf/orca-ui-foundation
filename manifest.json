@@ -1,12 +1,12 @@
 {
-  "version": "5.25.0",
+  "version": "5.26.0",
   "dependencies": {
     "@primeuix/themes": "^3.1.1",
     "primevue": "^5.0.5",
     "vue": "^3.5.46"
   },
   "files": {
-    "src/index.ts": "6a56561404d6d1464c3bc5dc43ed20756919822cb93fbeac18bea58682c36cf3",
+    "src/index.ts": "0fccebb1ed3c146df9d4b8b6d5cc7593b6c7ef13024fa456700a375556b2bb90",
     "src/license.ts": "f2c83aeec15ac664d478bf5258bc1864ccf2dfe6d2bd4ab826596b118b630f89",
     "src/theme.ts": "285d0b66e3b238cc25f24b76208ec2ee15bf6968f3bb2910a9f220371f1c4829",
     "src/palette.json": "3cd24ad437b8937db36b0201674e3c54f7b30d0dd751ba587b69918fb20b522c",
@@ -102,11 +102,11 @@
     "python/slim/mesh.py": "3ffeb83945cf1a95eb70fde65cfad34ddacb0e6536c757f8368f29c2510d2ad5",
     "python/slim/wizard.py": "ff6240819c33cd9debed76c4b5395a7d1346da3e6b55f4663b4c8ef9d171a9bc",
     "testing/chrome.mjs": "512a4eae66aabbdc6dfb7aa00fbade934de928ec70b9b8724c7f08ae83771aac",
-    "package.json": "679e9d5293c3dccb0ff339ec13d273764df93902c176edace11672722648b195",
+    "package.json": "cc7380a9e4db43f7325a133210e8fdea6274d012041912a0f48120df38856fd3",
     "package-lock.json": "80c84a45b46bd69fe7667e975f15d90aa17f0694fbf677f232d80836e3ee9ba6",
     "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
-    "README.md": "9316460b1dece449ae53733add47e3dd79d1c64c422139e1c3482e380b7b41fe",
+    "README.md": "37c4288fedfbc51394153a8536a2a06120a63a4ad875ec2a192d5610fa191b3b",
     "DESIGN.md": "5c5eed6afc7df85d6261bb848b87358bdd4d4e07c26c48eafb07ea2c4bda4314",
     "MIGRATION-5.0.md": "a58ec6eb7f9bc0faaac5003633691fce399a4ff543c479b7758463dfa8541e0d",
     "licenses/PrimeVue.txt": "0aa69c559104023e51ce6244bb9f4f605b6dad819af8fb1b317d8d853db98761",

@@ -1,4 +1,4 @@
-# Orca UI foundation 5.25.0 — Vue and PrimeVue
+# Orca UI foundation 5.26.0 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.25.0" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.26.0" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -31,6 +31,16 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
 
+
+Version 5.26.0 (2026-12-09): review round 3 fixes. Plugins bump the tag, rebuild, and refresh their vendored Python copies (`filmatch.py`, `mesh.py`, `wizard.py` and the `python/slim/` copies); no API change.
+
+- `filmatch.remember()` never replaces a matches file it couldn't read, or one of another version (it raises `OSError`; catch it as for a failed save). A damaged file is kept as `<file>.bad` once the new one is written.
+- `filmatch`, `mesh` and `wizard` retry a file replace that Windows refuses while another window holds the file.
+- The start wizard:
+  - It finishes when its last step is a form or a search.
+  - It runs one action at a time.
+  - `Wizard.close()` from the plugin (on unload, OrcaSlicer quitting) no longer counts as skipped, so the guide shows again next time. The window's own close button still skips.
+- `OuiFileBrowser`: a rename or new folder begun before `readonly`, and a folder drag under way then, change nothing.
 
 Version 5.25.0 (2026-12-09): fixes from two review rounds, and links that never open inside OrcaSlicer. What a plugin has to do when it bumps the tag:
 
