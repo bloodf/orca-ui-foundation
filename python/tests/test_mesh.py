@@ -229,6 +229,15 @@ class MailboxTest(unittest.TestCase):
                 self.u1.send("spooler", "refresh", args)
         self.assertFalse(self.u1.send("kobracontrol", "open_window"))   # not loaded: nothing queued
 
+    def test_an_unloaded_instance_leaves_its_replacements_requests(self):
+        old = self.spooler
+        old.leave()
+        new = mesh.Mesh("spooler", "Spooler", "1")
+        new.join()
+        self.u1.send("spooler", "open_window")
+        self.assertEqual(old.drain_inbox(), [])   # a late beat of the unloaded one
+        self.assertEqual([m["action"] for m in new.drain_inbox()], ["open_window"])
+
     def test_the_inbox_is_bounded_and_goes_with_its_owner(self):
         for i in range(mesh.INBOX_MAX + 10):
             self.u1.send("spooler", "refresh", {"n": i})

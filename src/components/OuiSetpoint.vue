@@ -68,15 +68,20 @@ function onType(event: { originalEvent?: Event; value?: number | string | null }
   refused.value = null;
   if (field && text != null) void nextTick(() => { if (field.isConnected && field.value !== text) field.value = text; });
 }
+// Off pressed while validate is asked: the Set it was asked for is dropped, so it cannot turn the heater back on.
+let asked = 0;
+function off() { asked++; emit('off'); }
 async function send() {
   let value = draft.value;
   if (value == null || props.disabled || props.invalid || asking.value) return;
   if (props.validate) {
     asking.value = true;
+    const ask = ++asked;
     let verdict: string | boolean | void;
     try { verdict = await props.validate(value); } finally { asking.value = false; }
-    // While validate was asked the row may have gone, been disabled or marked invalid, or the field changed: nothing is sent.
-    if (gone || props.disabled || props.invalid || draft.value !== value) return;
+    // While validate was asked the row may have gone, been disabled or marked invalid, the field changed or Off was
+    // pressed: nothing is sent.
+    if (gone || ask !== asked || props.disabled || props.invalid || draft.value !== value) return;
     if (typeof verdict === 'string' || verdict === false) { refused.value = verdict || null; return; }
   } else {
     // No `validate`: the range is the field's, and holds however Set was reached (the field clamps only when it is left).
@@ -104,7 +109,7 @@ const show = (n: number | null | undefined) => (n == null || !Number.isFinite(n)
       <InputNumber v-model="draft" :min="validate ? undefined : min" :max="validate ? undefined : max" :placeholder="max != null ? `${min ?? 0}–${max}` : undefined" :disabled="disabled" :aria-label="inputLabel"
         :input-id="inputId" :invalid="!!shownError || invalid || undefined" :pt="fieldPt" size="small" :input-style="FIELD_STYLE" :max-fraction-digits="maxFractionDigits" :locale="locale" v-bind="inputProps" @input="onType" />
       <Button :label="setLabel" severity="secondary" size="small" :disabled="disabled || draft == null || asking || invalid" :data-set="name" :aria-label="setAriaLabel" :aria-describedby="describedby" @click="send" />
-      <Button :label="offLabel" severity="secondary" text size="small" :disabled="disabled || (!target && !offAlways)" :data-off="name" :aria-label="offAriaLabel" :aria-describedby="describedby" @click="emit('off')" />
+      <Button :label="offLabel" severity="secondary" text size="small" :disabled="disabled || (!target && !offAlways)" :data-off="name" :aria-label="offAriaLabel" :aria-describedby="describedby" @click="off" />
     </div>
     <p v-if="shownError" :id="lineId" class="oui-setpoint-error" role="alert">{{ shownError }}</p>
   </div></div>

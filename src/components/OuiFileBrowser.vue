@@ -183,9 +183,11 @@ function range(to: string): string[] {
   const ids = rows.value.map(f => f.id); const a = ids.indexOf(anchor.value ?? to); const b = ids.indexOf(to);
   return a < 0 || b < 0 ? [to] : ids.slice(Math.min(a, b), Math.max(a, b) + 1);
 }
+// What a tick adds to: the ticked files. The file only looked at is not one of them, so ticking another leaves it out.
+const tickedIds = computed(() => (looking.value ? [] : props.selected));
 function toggleOne(id: string) {
   if (looking.value && looked.value === id) looked.value = null;   // the file looked at, ticked: now selected
-  else setSelected(picked.value.has(id) ? props.selected.filter(x => x !== id) : [...props.selected, id]);
+  else setSelected(tickedIds.value.includes(id) ? tickedIds.value.filter(x => x !== id) : [...tickedIds.value, id]);
   anchor.value = id;
 }
 function onRowClick(event: MouseEvent, id: string) {
@@ -194,7 +196,7 @@ function onRowClick(event: MouseEvent, id: string) {
   else if (event.metaKey || event.ctrlKey) toggleOne(id);
   else look(id);
 }
-function onCheck(event: MouseEvent, id: string) { focusRow(id); if (event.shiftKey && anchor.value) setSelected([...new Set([...props.selected, ...range(id)])]); else toggleOne(id); }
+function onCheck(event: MouseEvent, id: string) { focusRow(id); if (event.shiftKey && anchor.value) setSelected([...new Set([...tickedIds.value, ...range(id)])]); else toggleOne(id); }
 function focusRow(id: string) { rowFocus.value = id; nextTick(() => table.value?.querySelector<HTMLElement>(`[data-file="${CSS.escape(id)}"]`)?.focus()); }
 function onTableKey(event: KeyboardEvent) {
   if ((event.target as HTMLElement).closest('input, button')) { if (event.key !== 'Escape') return; }

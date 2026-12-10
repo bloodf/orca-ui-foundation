@@ -314,6 +314,8 @@ class Mesh:
         """The requests sent to this plugin since the last call, oldest first (on its own thread)."""
         reg = _registry()
         with reg.lock:
+            if reg.entries.get(self.id, {}).get("session") != self.session:
+                return []   # left, or replaced by a newer instance: its requests are for that one
             queue = reg.inbox.get(self.id) or []
             if queue:
                 reg.inbox = {**reg.inbox, self.id: []}

@@ -562,6 +562,7 @@ def recall(stores, keys, printer=""):
 def remember(path, choices, printer="", now=None):
     """Store choices ({key: preset name}, "" forgets) for printer, or as the default when printer is "", in path
     (read again first, under its lock, and written in one step). Returns the store as written."""
+    path = os.fspath(path)   # a Path too: a damaged file is set aside as path + ".bad"
     with _file_lock(path):
         return _remember(path, choices, printer, now)
 

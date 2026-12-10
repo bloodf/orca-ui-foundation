@@ -181,3 +181,55 @@ test('OuiSpoolPick: a spool taken off the list leaves the open dialog and cannot
   await until(`window.emitted.length`);
   assert.deepEqual((await emitted('pick')).map(a => a[0]), [1]);
 });
+
+// Review round 5: Off pressed while a Set is being validated drops that Set, so it cannot turn the heater back on.
+test('OuiSetpoint: Off pressed while validate is pending drops the Set', { skip }, async () => {
+  await mount('OuiSetpoint', `{ label: 'Bed', unit: '°C', setLabel: 'Set', offLabel: 'Off', targetLabel: 'Target', offText: 'off',
+    inputLabel: 'Bed target', name: 'bed', draft: 60, target: 50, validate: () => new Promise(r => { window.answer = r; }) }`, ['set', 'off']);
+  await click('[data-set="bed"]');
+  await until('window.answer');
+  await click('[data-off="bed"]');
+  await ev('window.answer(true)');
+  await tick();
+  assert.deepEqual(await emitted('set'), []);
+  assert.equal((await emitted('off')).length, 1);
+});
+
+// Review round 5: a file only looked at (plain click) is not ticked, so ticking or shift-ticking another leaves it out.
+test('OuiFileBrowser: ticking after looking at a file selects only what was ticked', { skip }, async () => {
+  const files = ['a', 'b', 'c', 'd'].map(id => `{ id: '${id}', name: '${id}.gcode', size: 1, modified: 0 }`).join(', ');
+  const box = id => `document.querySelector('[data-file="${id}"] input[type="checkbox"]')`;
+  for (const [how, want] of [['tick', ['b']], ['shift', ['b', 'c', 'd']]]) {
+    await mount('OuiFileBrowser', `{ files: [${files}], selected: [], labels: ${FILE_LABELS} }`, ['update:selected']);
+    await click('[data-file="a"]');
+    await until(`window.props.selected.join() === 'a'`);
+    if (how === 'tick') await ev(`${box('b')}.click()`);
+    else {
+      await ev(`document.querySelector('[data-file="a"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))`);
+      await tick();
+      await ev(`${box('d')}.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))`);
+    }
+    await tick();
+    assert.deepEqual(await ev('[...window.props.selected].sort()'), want, how);
+    await page.close();
+  }
+});
+
+// Review round 5: a widget the page stops offering during an edit with changes leaves the draft instead of breaking it.
+test('OuiDashboard: a widget dropped from widgets during a changed edit leaves the draft', { skip }, async () => {
+  const items = ids => `[${ids.map((id, n) => `{ id: '${id}', x: ${n * 6}, y: 0, w: 6, h: 2 }`).join(', ')}]`;
+  await mount('OuiDashboard', `{ widgets: ['a', 'b', 'c'].map(id => ({ id, title: id, w: 6, h: 2, component: window.Widget })),
+    defaults: { name: 'A', items: ${items(['a', 'b', 'c'])} }, modelValue: { v: 1, active: 0, layouts: [{ name: 'A', items: ${items(['a', 'b', 'c'])} }] } }`, ['update:modelValue']);
+  await ev(`window.onerror = (m) => { window.errors = (window.errors || []).concat(String(m)); }`);
+  await ev(`window.addEventListener('unhandledrejection', e => { window.errors = (window.errors || []).concat(String(e.reason)); })`);
+  await click('[data-test="dash-edit"]');
+  await until(`document.querySelector('[data-remove="a"]')`);
+  await click('[data-remove="a"]');   // the draft now differs from the stored layout
+  await tick();
+  await ev(`window.props.widgets = window.props.widgets.filter(w => w.id !== 'c')`);
+  await tick();
+  assert.deepEqual(await ev('window.errors || []'), []);
+  assert.deepEqual(await ev(`[...document.querySelectorAll('[data-widget]')].map(e => e.dataset.widget)`), ['b']);
+  await click('[data-test="dash-save"]');
+  assert.deepEqual((await emitted('update:modelValue')).pop()[0].layouts[0].items.map(i => i.id), ['b']);
+});
