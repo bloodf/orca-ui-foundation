@@ -108,6 +108,23 @@ test('only the newest read writes: a slow answer for a folder left behind is dro
   assert.equal(f.folder, 'c');
 });
 
+// Review round 6: the files of the folder left behind are not offered while the new one is read, so "select all" and
+// Delete cannot pick them and send them with the new folder.
+test('opening another folder empties the list until its files arrive', async () => {
+  let release;
+  const b = backend();
+  const list = b.list;
+  b.list = async folder => { if (folder === 'a/b') await new Promise(r => { release = r; }); return list(folder); };
+  const f = useFileBackend(b, options());
+  await settle();
+  assert.deepEqual(f.files.map(x => x.id), ['1.gcode']);
+  f.on['update:folder']('a/b');
+  assert.deepEqual([f.loading, f.files, f.props.files, f.selected], [true, [], [], []]);
+  release();
+  await settle();
+  assert.deepEqual(f.files.map(x => x.id), ['2.gcode']);
+});
+
 test('delete and move: done or error, then the list is read again; one change at a time', async () => {
   const log = [];
   const b = backend({ async move(ids, to, from) { b.calls.push(['move', ids, to, from]); throw new Error('half moved'); } });

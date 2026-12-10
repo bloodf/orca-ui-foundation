@@ -221,6 +221,18 @@ test('OuiFileBrowser: ticking after looking at a file selects only what was tick
   }
 });
 
+// Review round 6: while a folder is read the rows on hand are not its files, so neither the header box nor Cmd/Ctrl-A selects them.
+test('OuiFileBrowser: nothing can be selected while the list is loading', { skip }, async () => {
+  const files = ['a', 'b'].map(id => `{ id: '${id}', name: '${id}.gcode', size: 1, modified: 0 }`).join(', ');
+  await mount('OuiFileBrowser', `{ files: [${files}], selected: [], loading: true, labels: ${FILE_LABELS} }`, ['update:selected']);
+  assert.equal(await ev(`document.querySelector('.oui-files-table thead input[type="checkbox"]').disabled`), true);
+  await ev(`document.querySelector('.oui-files-table thead input[type="checkbox"]').click()`);
+  await ev(`document.querySelector('.oui-files-table').dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true }))`);
+  await tick();
+  assert.deepEqual(await emitted('update:selected'), []);
+  await page.close();
+});
+
 // Review round 5: a widget the page stops offering during an edit with changes leaves the draft instead of breaking it.
 test('OuiDashboard: a widget dropped from widgets during a changed edit leaves the draft', { skip }, async () => {
   const items = ids => `[${ids.map((id, n) => `{ id: '${id}', x: ${n * 6}, y: 0, w: 6, h: 2 }`).join(', ')}]`;

@@ -102,7 +102,8 @@ export function useFileBackend(backend: OuiFileBackend, options: OuiFileBackendO
     try { await reload({ quiet: true }); } finally { busy.value = false; }
   }
   const on = {
-    'update:folder': (id: string) => { folder.value = id; selected.value = []; void reload({ filesOnly: true }); },
+    // The files of the folder left behind go at once: shown under the new folder they could be selected and sent with it.
+    'update:folder': (id: string) => { folder.value = id; files.value = []; selected.value = []; void reload({ filesOnly: true }); },
     'update:selected': (ids: string[]) => { selected.value = ids; },
     move: ({ ids, to }: { ids: string[]; to: string }) => { const from = folder.value; void act('move', ids, () => backend.move!(ids, to, from), to); },
     delete: (ids: string[]) => { const from = folder.value; void act('delete', ids, () => backend.remove(ids, from)); },
