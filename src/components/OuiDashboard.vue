@@ -74,12 +74,12 @@ const preview = ref<OuiLayoutItem[] | null>(null);
 const dirty = computed(() => editing.value && JSON.stringify(draft.value) !== JSON.stringify(layout.value.items));
 const items = computed(() => (editing.value ? preview.value ?? draft.value : layout.value.items));
 function startEdit() { if (narrow.value) return; draft.value = layout.value.items.map(i => ({ ...i })); strip.value = null; max.value = ''; editing.value = true; }
-function stopEdit() { editing.value = false; preview.value = null; strip.value = null; }
+function stopEdit() { if (op) end(); editing.value = false; preview.value = null; strip.value = null; }
 function saveEdit() { store({ active: state.value.active, layouts: state.value.layouts.map((l, i) => (i === state.value.active ? { ...l, items: draft.value } : l)) }); stopEdit(); }
 function choose(i: number) { if (i !== state.value.active && !dirty.value) store({ ...state.value, active: i }); }
 // Another layout chosen (or the stored state changed) during an edit: an unchanged draft follows it. Unchanged is judged
 // against the layout the draft came from, not the new one, or Save would write the old layout over the chosen one.
-watch(layout, (now, was) => { if (editing.value && JSON.stringify(draft.value) === JSON.stringify(was.items)) draft.value = now.items.map(i => ({ ...i })); });
+watch(layout, (now, was) => { if (editing.value && JSON.stringify(draft.value) === JSON.stringify(was.items)) { if (op) end(); draft.value = now.items.map(i => ({ ...i })); } });
 
 // One at a time: a strip under the bar (a name for new or rename, the delete question, the catalogue), or a widget's
 // settings in a small panel on that widget, under its gear.
@@ -247,7 +247,8 @@ function onMove(event: PointerEvent) {
   const s = op.start, cx = Math.round(dx / stepX.value), cy = Math.round(rowAt(op.tops, op.gy + dy) - rowAt(op.tops, op.gy)), size = sizeOf(op.id);
   if (!op.handle) {
     preview.value = move(draft.value, op.id, s.x + cx, s.y + cy, sizeOf);
-    const now = preview.value.find(i => i.id === op!.id)!;
+    const now = preview.value.find(i => i.id === op!.id);
+    if (!now) { end(); return; }   // the widget left the draft meanwhile
     offset.value = { x: dx - (now.x - s.x) * stepX.value, y: dy - (topOf(op.tops, now.y) - topOf(op.tops, s.y)) };
     return;
   }
@@ -369,7 +370,7 @@ defineExpose({ edit: startEdit, save: saveEdit, cancel: stopEdit });
 
     <div ref="grid" class="oui-dash-grid" :data-narrow="narrow || undefined" :data-max="max || undefined" :data-packed="packed || undefined" data-test="dash-grid">
       <p v-if="!items.length" class="oui-meta oui-dash-empty">{{ L.empty }}</p>
-      <div v-if="dragged && !narrow" class="oui-dash-slot" :style="cellStyle(items.find(i => i.id === dragged)!)" aria-hidden="true" />
+      <div v-if="dragged && !narrow && items.some(i => i.id === dragged)" class="oui-dash-slot" :style="cellStyle(items.find(i => i.id === dragged)!)" aria-hidden="true" />
       <div v-for="it in shown" v-show="!max || max === it.id" :key="it.id" class="oui-dash-cell" :data-widget="it.id" :data-fill="def(it.id).fill || undefined" :data-dragged="dragged === it.id || undefined"
            :data-open="settingsFor?.id === it.id || undefined" :style="[cellStyle(it), dragged === it.id ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : null]">
         <div class="oui-dash-body" :inert="editing || undefined"><component :is="def(it.id).component" v-bind="def(it.id).settings ? { config: configOf(it) } : {}" /></div>

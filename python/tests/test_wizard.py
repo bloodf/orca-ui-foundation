@@ -557,6 +557,21 @@ class ReviewRound3Test(unittest.TestCase):
         self.ui.windows[1].close()
         self.assertTrue(self.w.state()["skipped"])
 
+    def test_unloading_cancels_a_pending_activation(self):
+        # Review round 4: close() (on_unload) before ready() or during the opening delay opens nothing afterwards.
+        waiting = self.w.activate(delay=0)
+        self.w.close()
+        waiting.join(2)
+        self.assertFalse(waiting.is_alive())   # not held for the 300 s ready wait
+        self.w.ready()
+        delayed = self.w.activate(delay=5)
+        time.sleep(0.05)
+        self.w.close()
+        delayed.join(2)
+        self.assertFalse(delayed.is_alive())
+        self.assertEqual(self.ui.windows, [])
+        self.assertTrue(self.w.open())   # the user's own Run still opens it
+
     def test_a_refused_replace_is_tried_again(self):
         from unittest import mock
         real, calls = os.replace, []

@@ -118,6 +118,55 @@ test('OuiFileBrowser: a rename, a new folder or a folder drag begun before a pri
   assert.deepEqual(await emitted('move-folder'), []);
 });
 
+// Review round 4: a folder that is read only or locked cannot be moved, also through moveFolder() or a dialog opened before.
+test('OuiFileBrowser: a read-only or locked folder is not moved', { skip }, async () => {
+  const folders = ro => `[{ id: 'r', name: 'Root' }, { id: 'a', name: 'A', parent: 'r'${ro ? ', readonly: true' : ''} }, { id: 'b', name: 'B', parent: 'r' }]`;
+  const base = ro => `{ files: [], folders: ${folders(ro)}, folder: 'r', selected: [], foldersMovable: true, labels: ${FILE_LABELS} }`;
+  await mount('OuiFileBrowser', base(true), ['move-folder']);
+  await ev(`window.component.moveFolder('a')`);
+  await tick();
+  assert.equal(await ev(`!!document.querySelector('[data-files-moveto]')`), false);
+  await page.close();
+  await mount('OuiFileBrowser', base(false), ['move-folder']);
+  await ev(`window.component.moveFolder('a')`);
+  await until(`document.querySelector('[data-files-moveto]')`);
+  await click('[data-files-moveto]');
+  await until(`document.querySelector('[role="option"]')`);
+  await ev(`[...document.querySelectorAll('[role="option"]')].find(o => o.textContent.includes('B')).click()`);
+  await tick();
+  await ev(`window.props.folders = window.props.folders.map(f => (f.id === 'a' ? { ...f, locked: true } : f))`);
+  await tick();
+  await ev(`document.querySelector('[data-dlg="confirm"]')?.click()`);
+  await tick();
+  assert.deepEqual(await emitted('move-folder'), []);
+});
+
+// Review round 4: leaving edit mode, or the layout changing, mid-drag ends the drag (no window listeners, no moved card).
+test('OuiDashboard: a drag under way ends when editing stops or the layout changes', { skip }, async () => {
+  const items = ids => `[${ids.map((id, n) => `{ id: '${id}', x: ${n * 6}, y: 0, w: 6, h: 2 }`).join(', ')}]`;
+  for (const stop of ['window.component.cancel()', `window.props.modelValue = { v: 1, active: 0, layouts: [{ name: 'A', items: ${items(['b'])} }] }`]) {
+    await mount('OuiDashboard', `{ widgets: ['a', 'b'].map(id => ({ id, title: id, w: 6, h: 2, component: window.Widget })),
+      defaults: { name: 'A', items: ${items(['a', 'b'])} }, modelValue: { v: 1, active: 0, layouts: [{ name: 'A', items: ${items(['a', 'b'])} }] } }`, ['update:modelValue']);
+    await click('[data-test="dash-edit"]');
+    await until(`document.querySelector('[data-frame="a"]')`);
+    const at = await ev(`(r => ({ x: r.left + 20, y: r.top + 20 }))(document.querySelector('[data-frame="a"]').getBoundingClientRect())`);
+    const ptr = (type, target, p) => ev(`${target}.dispatchEvent(new PointerEvent('${type}', { bubbles: true, isPrimary: true, pointerId: 1, button: 0,
+      buttons: 1, clientX: ${p.x}, clientY: ${p.y} }))`);
+    await ptr('pointerdown', `document.querySelector('[data-frame="a"]')`, at);
+    await ptr('pointermove', 'window', { x: at.x + 40, y: at.y + 40 });
+    await tick();
+    assert.equal(await ev(`!!document.querySelector('[data-dragged]')`), true);
+    await ev(`window.onerror = (m) => { window.errors = (window.errors || []).concat(String(m)); }`);
+    await ev(stop);
+    await tick();
+    await ptr('pointermove', 'window', { x: at.x + 80, y: at.y + 80 });
+    await tick();
+    assert.equal(await ev(`!!document.querySelector('[data-dragged]')`), false, stop);
+    assert.deepEqual(await ev('window.errors || []'), [], stop);
+    await page.close();
+  }
+});
+
 test('OuiSpoolPick: a spool taken off the list leaves the open dialog and cannot be picked', { skip }, async () => {
   const spool = id => `{ id: ${id}, name: 'PLA ${id}', colour: '#112233', remaining: ${id * 100}, initial: 1000 }`;
   await mount('OuiSpoolPick', `{ spools: [${spool(1)}, ${spool(2)}], labels: { label: 'Spool', spools: '{n} spools', noColour: 'None',
