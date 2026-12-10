@@ -117,13 +117,17 @@ def _registry():
 
 
 def data_root(storage_path):
-    """OrcaSlicer's data folder above a plugin's storage path ("" when there is no orca_plugins folder above it)."""
+    """OrcaSlicer's data folder above a plugin's storage path: the parent of the nearest orca_plugins folder, only when
+    it holds the system/ preset folder OrcaSlicer makes at startup before any plugin loads. A source checkout that merely
+    sits in a folder named orca_plugins has none, so it is never taken for one ("" then, and when there is no
+    orca_plugins folder above it)."""
     if not storage_path:
         return ""
     cur = os.path.abspath(storage_path)
     while os.path.dirname(cur) != cur:
         if os.path.basename(cur) == "orca_plugins":
-            return os.path.dirname(cur)
+            parent = os.path.dirname(cur)
+            return parent if os.path.isdir(os.path.join(parent, "system")) else ""
         cur = os.path.dirname(cur)
     return ""
 
