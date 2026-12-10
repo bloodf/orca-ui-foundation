@@ -559,6 +559,8 @@ class ReviewRound3Test(unittest.TestCase):
 
     def test_unloading_cancels_a_pending_activation(self):
         # Review round 4: close() (on_unload) before ready() or during the opening delay opens nothing afterwards.
+        # setUp's wizard is ready already, so the "before ready()" half needs one that is not (else delay=0 races close()).
+        self.w = wizard.Wizard(SPEC, self.ui, self.state, ACTIONS)
         waiting = self.w.activate(delay=0)
         self.w.close()
         waiting.join(2)
