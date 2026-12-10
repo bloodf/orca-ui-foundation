@@ -103,7 +103,7 @@ export function useFileBackend(backend: OuiFileBackend, options: OuiFileBackendO
     try {
       if (op.kind === 'create') { const id = await backend.createFolder!(op.parent, op.name); if (id) open(id); options.onDone?.('create', [op.name], op.parent); }
       else { const id = await backend.rename!(op.id, op.name, op.folder); if (op.folder) follow(op.id, id); else if (id) selected.value = [id]; options.onDone?.('rename', [op.id], op.name); }
-    } catch (e) { busy.value = false; throw e; }
+    } catch (e) { busy.value = false; if (loading.value) void reload({ quiet: true }); throw e; }   // a folder opened before the failure is read
     try { await reload({ quiet: true }); } finally { busy.value = false; }
   }
   const on = {

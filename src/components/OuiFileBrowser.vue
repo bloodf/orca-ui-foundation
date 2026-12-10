@@ -102,7 +102,8 @@ const props = withDefaults(defineProps<{ /** The storage's folders, flat. None: 
 const emit = defineEmits<{ 'update:folder': [id: string]; 'update:selected': [ids: string[]]; move: [payload: { ids: string[]; to: string }]; delete: [ids: string[]]; open: [id: string]; retry: []; 'create-folder': [payload: { parent: string; name: string }];
   rename: [payload: { id: string; name: string; folder: boolean }]; 'move-folder': [payload: { id: string; to: string }]; 'delete-folder': [id: string]; 'update:view': [view: 'list' | 'grid']; /** Read the storage again (the context menus' Refresh). */ refresh: [] }>();
 const hasTree = computed(() => props.folders.length > 0);
-const locked = computed(() => props.readonly || props.busy || !!byId.value.get(props.folder)?.readonly);
+// Loading too: the list being read may not hold what is selected now.
+const locked = computed(() => props.readonly || props.busy || props.loading || !!byId.value.get(props.folder)?.readonly);
 
 // ---- folders -------------------------------------------------------------------------------------------------------
 const byId = computed(() => new Map(props.folders.map(f => [f.id, f])));
