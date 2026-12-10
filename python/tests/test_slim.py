@@ -57,7 +57,7 @@ class SlimTest(unittest.TestCase):
 
     def test_the_mesh_and_wizard_tests_pass_on_the_slim_copies(self):
         env = {**os.environ, "OUI_PYTHON": os.path.join(PYTHON, "slim")}
-        out = subprocess.run([sys.executable, "-m", "unittest", "test_mesh", "test_wizard"], cwd=HERE, env=env,
+        out = subprocess.run([sys.executable, "-m", "unittest", "test_mesh", "test_wizard", "test_data_dir_guard"], cwd=HERE, env=env,
                              capture_output=True, text=True, timeout=300)
         self.assertEqual(out.returncode, 0, out.stderr[-3000:])
         self.assertIn("OK", out.stderr)

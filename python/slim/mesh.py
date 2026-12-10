@@ -88,7 +88,8 @@ def data_root(storage_path):
     cur = os.path.abspath(storage_path)
     while os.path.dirname(cur) != cur:
         if os.path.basename(cur) == "orca_plugins":
-            return os.path.dirname(cur)
+            parent = os.path.dirname(cur)
+            return parent if os.path.isdir(os.path.join(parent, "system")) else ""
         cur = os.path.dirname(cur)
     return ""
 

@@ -524,6 +524,7 @@ class CompanionsTest(unittest.TestCase):
 class HelpersTest(unittest.TestCase):
     def test_data_root(self):
         root = tempdir(self)
+        os.makedirs(os.path.join(root, "system"))
         storage = os.path.join(root, "orca_plugins", "plugin_data", "abc")
         self.assertEqual(mesh.data_root(storage), root)
         self.assertEqual(mesh.data_root(""), "")
@@ -540,6 +541,22 @@ class HelpersTest(unittest.TestCase):
     def test_data_root_outside_orca(self):
         root = tempdir(self)
         self.assertEqual(mesh.data_root(os.path.join(root, "dev-install")), "")
+
+    def test_data_root_real_install_layouts_and_a_checkout_without_system(self):
+        """A real OrcaSlicer data folder always holds system/ (made at startup before plugins load): every install
+        layout resolves to it as before. The same layout without system/ is a source checkout folder named
+        orca_plugins and resolves to nothing."""
+        root = tempdir(self)
+        plugins = os.path.join(root, "orca_plugins")
+        paths = [os.path.join(plugins, "plugin_data", "spooler"),
+                 os.path.join(plugins, "plugin_data", "_subscribed", "user-1", "1111"),
+                 os.path.join(plugins, "spooler"),
+                 os.path.join(plugins, "_subscribed", "user-1", "1111", "__whl_extracted__", "spooler")]
+        for path in paths:
+            self.assertEqual(mesh.data_root(path), "", path)
+        os.makedirs(os.path.join(root, "system"))
+        for path in paths:
+            self.assertEqual(mesh.data_root(path), root, path)
 
     def test_a_beat_without_a_handler_drops_requests(self):
         fresh_registry(self)
@@ -630,6 +647,7 @@ class AuditTest(unittest.TestCase):
 
     def test_no_write_before_ready_and_every_open_by_path(self):
         root = tempdir(self)
+        os.makedirs(os.path.join(root, "system"))
         folder = os.path.join(root, "orca_plugins", "_subscribed", "u", "1")
         os.makedirs(folder)
         with open(os.path.join(folder, ".install_state.json"), "w") as f:
@@ -676,6 +694,7 @@ class DeniedInstallStateTest(unittest.TestCase):
 
     def test_install_state_is_never_opened_and_absent_is_not_missing(self):
         root = tempdir(self)
+        os.makedirs(os.path.join(root, "system"))
         for name, uuid in (("Spooler", "1111"), ("Kobra Control", "2222")):
             folder = os.path.join(root, "orca_plugins", "_subscribed", "user-1", uuid)
             os.makedirs(folder)
