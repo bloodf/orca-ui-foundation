@@ -48,6 +48,11 @@ export function useFileBackend(backend: OuiFileBackend, options: OuiFileBackendO
   const folders = ref<OuiFolder[]>([]); const files = ref<OuiFile[]>([]); const folder = ref(options.folder ?? ''); const selected = ref<string[]>([]);
   const loading = ref(true); const busy = ref(false); const error = ref<string | null>(null);
   const say = (e: unknown) => options.message?.(e) ?? (e instanceof Error ? e.message : String(e));
+  /** Opens another folder. The files of the one left behind go at once: shown under the new folder they could be
+   *  selected and sent with it (a delete of same-named files there). The read that follows clears `loading`. */
+  function open(id: string) { if (id === folder.value) return; folder.value = id; files.value = []; selected.value = []; loading.value = true; }
+  /** Only files on show in the open folder are sent: an id from elsewhere is never given with this folder. */
+  const here = (ids: string[]) => ids.filter(id => files.value.some(f => f.id === id));
   let turn = 0;   // only the newest read may write: a slow answer for a folder the user has left is dropped
   /** Reads the files of the open folder, and the folders too unless `filesOnly`. `quiet` keeps the rows on screen meanwhile. */
   async function reload({ filesOnly = false, quiet = false } = {}): Promise<void> {
@@ -65,7 +70,7 @@ export function useFileBackend(backend: OuiFileBackend, options: OuiFileBackendO
         const tree = backend.folders ? await backend.folders() : [];
         if (mine !== turn) return;
         folders.value = tree;
-        if (!tree.some(f => f.id === folder.value)) folder.value = (tree.find(f => !f.parent) ?? tree[0])?.id ?? '';
+        if (!tree.some(f => f.id === folder.value)) open((tree.find(f => !f.parent) ?? tree[0])?.id ?? '');
         if (early && folder.value === asked) list = await early;
       }
       list ??= await backend.list(folder.value);
@@ -89,27 +94,27 @@ export function useFileBackend(backend: OuiFileBackend, options: OuiFileBackendO
   /** The open folder follows a folder that was renamed or moved (it, or one it is in), and goes up from one deleted. */
   const inside = (id: string) => folder.value === id || folder.value.startsWith(id + '/');
   // ponytail: "inside" reads ids as paths (a/b/c), as every storage here has them; give the backend a parent lookup if one does not.
-  function follow(was: string, now: string | void) { if (now && inside(was)) { folder.value = now + folder.value.slice(was.length); selected.value = []; } }
+  function follow(was: string, now: string | void) { if (now && inside(was)) open(now + folder.value.slice(was.length)); }
   /** A new folder or a rename, typed in the browser: a rejection goes straight back to the name field (nothing changed, so
    *  nothing is read again); once done, the list is read again before the field closes. */
   async function typed(op: OuiFileOp): Promise<void> {
     if (busy.value) throw new Error('busy');
     busy.value = true;
     try {
-      if (op.kind === 'create') { const id = await backend.createFolder!(op.parent, op.name); if (id) { folder.value = id; selected.value = []; } options.onDone?.('create', [op.name], op.parent); }
+      if (op.kind === 'create') { const id = await backend.createFolder!(op.parent, op.name); if (id) open(id); options.onDone?.('create', [op.name], op.parent); }
       else { const id = await backend.rename!(op.id, op.name, op.folder); if (op.folder) follow(op.id, id); else if (id) selected.value = [id]; options.onDone?.('rename', [op.id], op.name); }
-    } catch (e) { busy.value = false; throw e; }
+    } catch (e) { busy.value = false; if (loading.value) void reload({ quiet: true }); throw e; }   // a folder opened before the failure is read
     try { await reload({ quiet: true }); } finally { busy.value = false; }
   }
   const on = {
-    'update:folder': (id: string) => { folder.value = id; selected.value = []; void reload({ filesOnly: true }); },
+    'update:folder': (id: string) => { open(id); void reload({ filesOnly: true }); },
     'update:selected': (ids: string[]) => { selected.value = ids; },
-    move: ({ ids, to }: { ids: string[]; to: string }) => { const from = folder.value; void act('move', ids, () => backend.move!(ids, to, from), to); },
-    delete: (ids: string[]) => { const from = folder.value; void act('delete', ids, () => backend.remove(ids, from)); },
+    move: ({ ids, to }: { ids: string[]; to: string }) => { const from = folder.value; ids = here(ids); if (ids.length && !loading.value) void act('move', ids, () => backend.move!(ids, to, from), to); },
+    delete: (ids: string[]) => { const from = folder.value; ids = here(ids); if (ids.length && !loading.value) void act('delete', ids, () => backend.remove(ids, from)); },
     retry: () => { void reload(); },
     refresh: () => { void reload(); },
     'move-folder': ({ id, to }: { id: string; to: string }) => { void act('move-folder', [id], async () => follow(id, await backend.moveFolder!(id, to)), to); },
-    'delete-folder': (id: string) => { void act('delete-folder', [id], async () => { await backend.removeFolder!(id); if (inside(id)) { folder.value = folders.value.find(f => f.id === id)?.parent ?? ''; selected.value = []; } }); },
+    'delete-folder': (id: string) => { void act('delete-folder', [id], async () => { await backend.removeFolder!(id); if (inside(id)) open(folders.value.find(f => f.id === id)?.parent ?? ''); }); },
   };
   void reload();
   return reactive({ props, on, reload, folders, files, folder, selected, loading, busy, error });

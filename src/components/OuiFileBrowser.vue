@@ -102,7 +102,8 @@ const props = withDefaults(defineProps<{ /** The storage's folders, flat. None: 
 const emit = defineEmits<{ 'update:folder': [id: string]; 'update:selected': [ids: string[]]; move: [payload: { ids: string[]; to: string }]; delete: [ids: string[]]; open: [id: string]; retry: []; 'create-folder': [payload: { parent: string; name: string }];
   rename: [payload: { id: string; name: string; folder: boolean }]; 'move-folder': [payload: { id: string; to: string }]; 'delete-folder': [id: string]; 'update:view': [view: 'list' | 'grid']; /** Read the storage again (the context menus' Refresh). */ refresh: [] }>();
 const hasTree = computed(() => props.folders.length > 0);
-const locked = computed(() => props.readonly || props.busy || !!byId.value.get(props.folder)?.readonly);
+// Loading too: the list being read may not hold what is selected now.
+const locked = computed(() => props.readonly || props.busy || props.loading || !!byId.value.get(props.folder)?.readonly);
 
 // ---- folders -------------------------------------------------------------------------------------------------------
 const byId = computed(() => new Map(props.folders.map(f => [f.id, f])));
@@ -162,6 +163,8 @@ const rows = computed(() => {
   const key = sortKey.value; const sign = sortDown.value ? -1 : 1;
   return [...props.files].sort((a, b) => sign * (key === 'name' ? a.name.localeCompare(b.name, undefined, { numeric: true }) : (a[key] ?? -1) - (b[key] ?? -1)));
 });
+// While a folder is read the rows on hand may still be another folder's: nothing is selected from them (select all, ranges, keys).
+const selectable = computed(() => (props.loading ? [] : rows.value));
 const picked = computed(() => new Set(props.selected));
 const pickedRows = computed(() => rows.value.filter(f => picked.value.has(f.id)));
 const all = computed(() => rows.value.length > 0 && pickedRows.value.length === rows.value.length);
@@ -175,12 +178,12 @@ const looking = computed(() => props.selected.length === 1 && props.selected[0] 
 const ticked = computed(() => (looking.value ? 0 : props.selected.length));
 const setSelected = (ids: string[], lookAt: string | null = null) => { looked.value = lookAt; if (!ids.length) anchor.value = null; emit('update:selected', ids); };
 function look(id: string) { setSelected([id], id); anchor.value = id; }
-function toggleAll() { const every = all.value && !looking.value; setSelected(every ? [] : rows.value.map(f => f.id)); }
+function toggleAll() { const every = all.value && !looking.value; setSelected(every ? [] : selectable.value.map(f => f.id)); }
 // A file that left the folder (moved, deleted, another folder opened) leaves the selection with it.
 watch(() => props.files, files => { const here = new Set(files.map(f => f.id)); const kept = props.selected.filter(id => here.has(id)); if (kept.length !== props.selected.length) setSelected(kept);
   if (rowFocus.value && !here.has(rowFocus.value)) rowFocus.value = null; });
 function range(to: string): string[] {
-  const ids = rows.value.map(f => f.id); const a = ids.indexOf(anchor.value ?? to); const b = ids.indexOf(to);
+  const ids = selectable.value.map(f => f.id); const a = ids.indexOf(anchor.value ?? to); const b = ids.indexOf(to);
   return a < 0 || b < 0 ? [to] : ids.slice(Math.min(a, b), Math.max(a, b) + 1);
 }
 // What a tick adds to: the ticked files. The file only looked at is not one of them, so ticking another leaves it out.
@@ -200,7 +203,7 @@ function onCheck(event: MouseEvent, id: string) { focusRow(id); if (event.shiftK
 function focusRow(id: string) { rowFocus.value = id; nextTick(() => table.value?.querySelector<HTMLElement>(`[data-file="${CSS.escape(id)}"]`)?.focus()); }
 function onTableKey(event: KeyboardEvent) {
   if ((event.target as HTMLElement).closest('input, button')) { if (event.key !== 'Escape') return; }
-  const ids = rows.value.map(f => f.id); if (!ids.length) return;
+  const ids = selectable.value.map(f => f.id); if (!ids.length) return;
   const at = Math.max(0, ids.indexOf(rowFocus.value ?? ids[0]));
   // In the grid, up and down go a whole line of cards; left and right go one.
   const cards = mode.value === 'grid' ? [...(table.value?.querySelectorAll<HTMLElement>('.oui-files-card[data-file]') ?? [])] : [];
@@ -466,7 +469,7 @@ function onListMenu(event: MouseEvent) {
   const grid = mode.value === 'grid';
   menu.value?.open(event, [
     ...newFolderItem(props.folder, true),
-    { label: props.labels.selectAll, icon: selectAllIcon, id: 'select-all', disabled: !rows.value.length, run: () => setSelected(rows.value.map(f => f.id)) },
+    { label: props.labels.selectAll, icon: selectAllIcon, id: 'select-all', disabled: !selectable.value.length, run: () => setSelected(selectable.value.map(f => f.id)) },
     ...(props.viewToggle ? [{ label: grid ? props.labels.listView ?? T.value.listView : props.labels.gridView ?? T.value.gridView, icon: grid ? viewListIcon : viewGridIcon, id: 'view', run: () => setView(grid ? 'list' : 'grid') }] : []),
     refreshItem(),
   ]);
@@ -496,6 +499,8 @@ function confirmMove() {
 const deletingFolder = ref<string | null>(null);
 function askDeleteFolder(id: string) { if (props.foldersRemovable && !editOff.value && canEditFolder(id)) deletingFolder.value = id; }
 function confirmDeleteFolder() { const id = deletingFolder.value; deletingFolder.value = null; if (id && props.foldersRemovable && !editOff.value && canEditFolder(id)) emit('delete-folder', id); }
+// Another folder opened: what was selected, and a delete or move question about it, were the old folder's.
+watch(() => props.folder, () => { confirming.value = []; if (moving.value && !moving.value.folder) moving.value = null; if (props.selected.length) setSelected([]); });
 // A question asked while it was allowed goes when it no longer is (a print starts: the page sets `readonly`).
 watch([locked, editOff], () => {
   if (locked.value) { confirming.value = []; if (moving.value && !moving.value.folder) moving.value = null; }
@@ -604,7 +609,7 @@ onUpdated(() => { if (hadFocus) holdFocus(); hadFocus = false; });
         </OuiEmpty>
         <table v-else-if="mode === 'list'" ref="table" class="oui-files-table" role="grid" aria-multiselectable="true" :aria-busy="loading || busy || undefined" @keydown="onTableKey">
           <thead><tr>
-            <th class="oui-files-check"><input type="checkbox" :checked="all && !looking" :indeterminate="ticked > 0 && !all" :aria-label="labels.selectAll" :disabled="!rows.length" @change="toggleAll"></th>
+            <th class="oui-files-check"><input type="checkbox" :checked="all && !looking" :indeterminate="ticked > 0 && !all" :aria-label="labels.selectAll" :disabled="!selectable.length" @change="toggleAll"></th>
             <template v-for="col in (['name', 'size', 'modified'] as const)" :key="col">
               <th :class="['oui-files-col-' + col, { 'oui-num': col !== 'name' }]" :aria-sort="sortKey === col ? (sortDown ? 'descending' : 'ascending') : 'none'">
                 <button type="button" class="oui-files-sort" @click="sortBy(col)">{{ labels[col] }}<OuiIcon v-if="sortKey === col" :icon="chevronDown" :size="12" :style="sortDown ? undefined : { transform: 'rotate(180deg)' }" /></button></th>
