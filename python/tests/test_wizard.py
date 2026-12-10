@@ -572,6 +572,26 @@ class ReviewRound3Test(unittest.TestCase):
         self.assertEqual(self.ui.windows, [])
         self.assertTrue(self.w.open())   # the user's own Run still opens it
 
+    def test_unloading_while_the_window_is_being_made_closes_only_that_window(self):
+        self.w.ready()
+        create = self.ui.create_window
+
+        def racing(html, **kwargs):   # on_unload runs while OrcaSlicer makes the window
+            window = create(html, **kwargs)
+            self.w.close()
+            return window
+        self.ui.create_window = racing
+        self.w.activate(delay=0).join(5)
+        self.assertEqual(len(self.ui.windows), 1)
+        self.assertFalse(self.ui.windows[0].open)
+        self.assertEqual(self.w.state(), {})   # not a skip
+        # two activations: the first is replaced, so only one window opens
+        self.ui.create_window = create
+        first, second = self.w.activate(delay=0.2), self.w.activate(delay=0.2)
+        first.join(5)
+        second.join(5)
+        self.assertEqual(len(self.ui.windows), 2)
+
     def test_a_refused_replace_is_tried_again(self):
         from unittest import mock
         real, calls = os.replace, []

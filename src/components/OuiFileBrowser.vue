@@ -500,6 +500,8 @@ watch([locked, editOff], () => {
   if (editOff.value) { deletingFolder.value = null; if (moving.value?.folder) moving.value = null; }
   if (editing.value && !editing.value.busy && !mayEdit(editing.value)) editing.value = null;
 });
+// A folder that turns read only or locked while its Move question is open: the question goes.
+watch(() => props.folders, () => { if (moving.value?.folder && !canEditFolder(moving.value.ids[0])) moving.value = null; });
 defineExpose({ newFolder: startNew, rename: startRename, moveFolder: askMoveFolder, deleteFolder: askDeleteFolder });
 
 // List or grid: the user's choice, kept per page and `viewKey` in this browser (as OuiSettings keeps its page).

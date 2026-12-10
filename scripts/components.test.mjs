@@ -134,8 +134,9 @@ test('OuiFileBrowser: a read-only or locked folder is not moved', { skip }, asyn
   await until(`document.querySelector('[role="option"]')`);
   await ev(`[...document.querySelectorAll('[role="option"]')].find(o => o.textContent.includes('B')).click()`);
   await tick();
+  assert.equal(await ev(`!!document.querySelector('[data-dlg="confirm"]')`), true);
   await ev(`window.props.folders = window.props.folders.map(f => (f.id === 'a' ? { ...f, locked: true } : f))`);
-  await tick();
+  await until(`!document.querySelector('[data-files-moveto]')`);   // the question goes
   await ev(`document.querySelector('[data-dlg="confirm"]')?.click()`);
   await tick();
   assert.deepEqual(await emitted('move-folder'), []);

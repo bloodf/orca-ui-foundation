@@ -296,6 +296,7 @@ class Wizard:
 
 
     def activate(self, needs_setup=None, wait=READY_WAIT, delay=OPEN_DELAY):
+        self._cancel.set()
         cancel = self._cancel = threading.Event()
         def run():
             with self._woken:
@@ -318,9 +319,13 @@ class Wizard:
             if self.window is not None and _is_open(self.window) or _cancel is not None and _cancel.is_set():
                 return False
             self._ended = False
-            self.window = self._create(self.spec, self.title)
+            window = self.window = self._create(self.spec, self.title)
         if _cancel is not None and _cancel.is_set():
-            self.close()
+            self._ended = True
+            try:
+                window.close()
+            except Exception as e:
+                self.log("wizard: close failed (%r)" % (e,))
             return False
         return True
 
@@ -545,7 +550,7 @@ function show(){var s=step(),o=ok[s.id]||{};m.textContent="";$("t").textContent=
    m.appendChild(a)}
   else{s.fields.forEach(function(f){m.appendChild(field(s,f))});msg("er",o.err)}}
  if(s.kind==="scan"){if(!o.items&&!o.asked){o.asked=true;ok[s.id]=o;return run(s.action,{},function(r){o.items=(r.data||{}).items||[];o.heads=(r.data||{}).heads;o.err=r.ok?"":r.text;
-   var p=pick[s.id];if(p&&p.item)p.item=o.items.filter(function(x){return x&&x.id===p.item.id})[0]||null;show()})}
+   var p=pick[s.id];if(r.ok&&p&&p.item)p.item=o.items.filter(function(x){return x&&x.id===p.item.id})[0]||null;show()})}
   var p=pick[s.id]=pick[s.id]||{};if(o.items&&!o.items.length)m.appendChild(el("p","mu",T.none));
   if(o.heads)heads(o.heads);if(o.items&&o.items.length)rows(o.items,function(it){var r=el("label","row"),c=el("input"),g=el("span","g",it.label);
    c.type="radio";c.name="pick";c.checked=p.item&&p.item.id===it.id;c.onchange=function(){p.item=it;p.typed="";if(mi)mi.value="";paint()};
