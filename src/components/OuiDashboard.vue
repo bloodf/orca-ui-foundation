@@ -81,8 +81,8 @@ function choose(i: number) { if (i !== state.value.active && !dirty.value) store
 // against the layout the draft came from, not the new one, or Save would write the old layout over the chosen one.
 watch(layout, (now, was) => { if (editing.value && JSON.stringify(draft.value) === JSON.stringify(was.items)) { if (op) end(); draft.value = now.items.map(i => ({ ...i })); } });
 // A widget the page no longer offers (another printer chosen during an edit) leaves the draft, its drag and its settings.
-watch(() => props.widgets, ws => {
-  const known = new Set(ws.map(w => w.id));
+watch(() => props.widgets.map(w => w.id).join(), () => {
+  const known = new Set(props.widgets.map(w => w.id));
   if (!editing.value || draft.value.every(i => known.has(i.id))) return;
   if (op) end();
   draft.value = draft.value.filter(i => known.has(i.id));

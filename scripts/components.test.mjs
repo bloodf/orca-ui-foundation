@@ -193,6 +193,12 @@ test('OuiSetpoint: Off pressed while validate is pending drops the Set', { skip 
   await tick();
   assert.deepEqual(await emitted('set'), []);
   assert.equal((await emitted('off')).length, 1);
+  await ev('window.answer = null');
+  await click('[data-set="bed"]');   // a later Set still goes
+  await until('window.answer');
+  await ev('window.answer(true)');
+  await tick();
+  assert.deepEqual(await emitted('set'), [[60]]);
 });
 
 // Review round 5: a file only looked at (plain click) is not ticked, so ticking or shift-ticking another leaves it out.
