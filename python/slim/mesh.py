@@ -251,6 +251,8 @@ class Mesh:
     def drain_inbox(self):
         reg = _registry()
         with reg.lock:
+            if reg.entries.get(self.id, {}).get("session") != self.session:
+                return []
             queue = reg.inbox.get(self.id) or []
             if queue:
                 reg.inbox = {**reg.inbox, self.id: []}

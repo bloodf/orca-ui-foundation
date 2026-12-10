@@ -178,6 +178,15 @@ class MatchesTest(unittest.TestCase):
             new = next((n for n in fm.recall([store], fm.toolhead_keys(head, tag)) if n in PickTest.NAMES), "")
             self.assertEqual(new, old, tag)
 
+    def test_a_damaged_store_given_as_a_path_object_is_set_aside(self):
+        import pathlib
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / fm.MATCHES_FILE
+            path.write_text("{broken", encoding="utf-8")
+            fm.remember(path, {"spool:1": "A"})
+            self.assertEqual(fm.load_matches(path)["entries"]["spool:1"]["default"], "A")
+            self.assertEqual((pathlib.Path(d) / (fm.MATCHES_FILE + ".bad")).read_text(encoding="utf-8"), "{broken")
+
     def test_store_round_trip(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "sub", fm.MATCHES_FILE)
