@@ -392,3 +392,72 @@ test('a form or a scan as the last step finishes the guide', { skip: !chrome && 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Review round 4: Search again forgets a printer no longer listed; a saved step shows no old error when you come back;
+// a form saved with other values has the checks after it run again.
+test('rescans, old errors and changed form values leave no stale state', { skip: !chrome && 'no Chrome' }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
+  const b = await launch();
+  try {
+    const open = async (name, steps) => {
+      const p = await b.newPage();
+      await p.init(ORCA);
+      const file = join(dir, `${name}.html`);
+      writeFileSync(file, page('en', 'light', steps));
+      await p.goto(pathToFileURL(file).href);
+      const ev = s => p.evaluate(s);
+      const lastRun = async () => (await ev('window.__sent.splice(0)')).filter(m => m.op === 'run').pop();
+      const reply = (run, o) => ev(`__reply(${JSON.stringify({ op: 'result', id: run.id, ...o })})`);
+      const click = sel => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
+      const state = () => ev(`({ t: document.getElementById('t').textContent, next: document.getElementById('next').disabled,
+        text: document.getElementById('m').innerText })`);
+      return { p, ev, lastRun, reply, click, state };
+    };
+
+    // Scan: A picked, Search again lists only B: nothing is picked and Next is off
+    let x = await open('scan', '[S["steps"][1], S["steps"][0]]');
+    await x.reply(await x.lastRun(), { ok: true, data: { items: [{ id: 'a', label: 'U1 A' }, { id: 'b', label: 'U1 B' }] } });
+    await x.click('main label.row:nth-child(1) input');
+    assert.equal((await x.state()).next, false);
+    await x.click('main button.again');
+    await x.reply(await x.lastRun(), { ok: true, data: { items: [{ id: 'b', label: 'U1 B' }] } });
+    assert.equal((await x.state()).next, true);
+    // a failed save, then a good one: back on the scan, the old error is gone
+    await x.click('main label.row:nth-child(1) input');
+    await x.click('#next');
+    await x.reply(await x.lastRun(), { ok: false, text: 'Nope' });
+    assert.match((await x.state()).text, /Nope/);
+    await x.click('#next');
+    await x.reply(await x.lastRun(), { ok: true });
+    assert.equal((await x.state()).t, 'Welcome');
+    await x.click('#back');
+    assert.doesNotMatch((await x.state()).text, /Nope/);
+    await x.p.close();
+
+    // Form then check: a failed save's error goes once saved; other values saved run the check again
+    x = await open('form', '[dict(S["steps"][4], load=None), S["steps"][2]]');
+    const name = v => x.ev(`(i => { i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input')); })(document.querySelector('main input[type=text]'))`);
+    await name('Mine');
+    await x.click('#next');
+    await x.reply(await x.lastRun(), { ok: false, text: 'Bad' });
+    assert.match((await x.state()).text, /Bad/);
+    await x.click('#next');
+    await x.reply(await x.lastRun(), { ok: true });
+    let run = await x.lastRun();
+    assert.equal(run.name, 'check');
+    await x.reply(run, { ok: true, data: { rows: [{ label: 'Reachable', ok: true }] } });
+    assert.equal((await x.state()).next, false);
+    await x.click('#back');
+    assert.doesNotMatch((await x.state()).text, /Bad/);
+    await name('Other');
+    await x.click('#next');
+    await x.reply(await x.lastRun(), { ok: true });
+    run = await x.lastRun();
+    assert.equal(run?.name, 'check');   // asked again, not the old pass
+    assert.equal((await x.state()).next, true);
+    await x.p.close();
+  } finally {
+    await b.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

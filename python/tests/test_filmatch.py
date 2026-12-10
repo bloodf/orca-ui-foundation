@@ -331,6 +331,10 @@ class OfdInstallTest(unittest.TestCase):
         self.assertEqual(fm.safe_preset_name("Confetti PLA (OFD)"), "C\u200bonfetti PLA (OFD)")
         self.assertEqual(fm.safe_preset_name("CON"), "_CON")
         self.assertEqual(len(fm.safe_preset_name("x" * 300)), 100)
+        # Review round 4: a name of wide characters fits a 255-byte file name with ".json", cut at whole characters.
+        wide = fm.safe_preset_name("\u754c" * 100)
+        self.assertLessEqual(len((wide + ".json").encode("utf-8")), 255)
+        self.assertEqual(wide, "\u754c" * 66)
 
     def test_install_bundle(self):
         root = self.dir

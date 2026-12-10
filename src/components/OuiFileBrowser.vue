@@ -484,11 +484,11 @@ function folderTargets(id: string) {
 }
 const moveChoices = computed(() => (moving.value?.folder ? folderTargets(moving.value.ids[0]) : targets.value));
 function askMoveFiles(ids: string[]) { if (canMove.value && !locked.value) moving.value = { ids, folder: false, to: null }; }
-function askMoveFolder(id: string) { if (props.foldersMovable && !editOff.value) moving.value = { ids: [id], folder: true, to: null }; }
+function askMoveFolder(id: string) { if (props.foldersMovable && !editOff.value && canEditFolder(id)) moving.value = { ids: [id], folder: true, to: null }; }
 function confirmMove() {
   const m = moving.value; if (!m?.to) return; moving.value = null;
   if (!m.folder) move(m.to, m.ids);   // move() checks the folder and the read-only state again
-  else if (props.foldersMovable && !editOff.value && folderTargets(m.ids[0]).some(t => t.id === m.to)) emit('move-folder', { id: m.ids[0], to: m.to });
+  else if (props.foldersMovable && !editOff.value && canEditFolder(m.ids[0]) && folderTargets(m.ids[0]).some(t => t.id === m.to)) emit('move-folder', { id: m.ids[0], to: m.to });
 }
 // Deleting a folder asks first, and says its contents go too.
 const deletingFolder = ref<string | null>(null);
@@ -500,6 +500,8 @@ watch([locked, editOff], () => {
   if (editOff.value) { deletingFolder.value = null; if (moving.value?.folder) moving.value = null; }
   if (editing.value && !editing.value.busy && !mayEdit(editing.value)) editing.value = null;
 });
+// A folder that turns read only or locked while its Move question is open: the question goes.
+watch(() => props.folders, () => { if (moving.value?.folder && !canEditFolder(moving.value.ids[0])) moving.value = null; });
 defineExpose({ newFolder: startNew, rename: startRename, moveFolder: askMoveFolder, deleteFolder: askDeleteFolder });
 
 // List or grid: the user's choice, kept per page and `viewKey` in this browser (as OuiSettings keeps its page).

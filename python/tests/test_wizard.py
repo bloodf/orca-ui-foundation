@@ -557,6 +557,41 @@ class ReviewRound3Test(unittest.TestCase):
         self.ui.windows[1].close()
         self.assertTrue(self.w.state()["skipped"])
 
+    def test_unloading_cancels_a_pending_activation(self):
+        # Review round 4: close() (on_unload) before ready() or during the opening delay opens nothing afterwards.
+        waiting = self.w.activate(delay=0)
+        self.w.close()
+        waiting.join(2)
+        self.assertFalse(waiting.is_alive())   # not held for the 300 s ready wait
+        self.w.ready()
+        delayed = self.w.activate(delay=5)
+        time.sleep(0.05)
+        self.w.close()
+        delayed.join(2)
+        self.assertFalse(delayed.is_alive())
+        self.assertEqual(self.ui.windows, [])
+        self.assertTrue(self.w.open())   # the user's own Run still opens it
+
+    def test_unloading_while_the_window_is_being_made_closes_only_that_window(self):
+        self.w.ready()
+        create = self.ui.create_window
+
+        def racing(html, **kwargs):   # on_unload runs while OrcaSlicer makes the window
+            window = create(html, **kwargs)
+            self.w.close()
+            return window
+        self.ui.create_window = racing
+        self.w.activate(delay=0).join(5)
+        self.assertEqual(len(self.ui.windows), 1)
+        self.assertFalse(self.ui.windows[0].open)
+        self.assertEqual(self.w.state(), {})   # not a skip
+        # two activations: the first is replaced, so only one window opens
+        self.ui.create_window = create
+        first, second = self.w.activate(delay=0.2), self.w.activate(delay=0.2)
+        first.join(5)
+        second.join(5)
+        self.assertEqual(len(self.ui.windows), 2)
+
     def test_a_refused_replace_is_tried_again(self):
         from unittest import mock
         real, calls = os.replace, []
