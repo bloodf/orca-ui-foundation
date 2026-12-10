@@ -118,11 +118,46 @@ test('opening another folder empties the list until its files arrive', async () 
   const f = useFileBackend(b, options());
   await settle();
   assert.deepEqual(f.files.map(x => x.id), ['1.gcode']);
+  f.on['update:selected'](['1.gcode']);
   f.on['update:folder']('a/b');
   assert.deepEqual([f.loading, f.files, f.props.files, f.selected], [true, [], [], []]);
+  // An id from the folder left behind, sent anyway (a page's own button): nothing is given to the storage.
+  f.on.delete(['1.gcode']);
   release();
   await settle();
   assert.deepEqual(f.files.map(x => x.id), ['2.gcode']);
+  f.on.delete(['1.gcode']);
+  await settle();
+  assert.equal(b.calls.filter(c => c[0] === 'remove').length, 0);
+  assert.deepEqual(b.store.a, ['1.gcode']);
+});
+
+test('a folder opened by a change (new folder, rename followed) shows none of the old files meanwhile', async () => {
+  let release;
+  const b = backend({
+    async createFolder(parent, name) { const id = parent ? parent + '/' + name : name; b.store[id] = ['1.gcode']; return id; },
+    async rename(id, name) { const now = name; b.store[now] = b.store[id]; delete b.store[id]; return now; },
+  });
+  const list = b.list;
+  const f = useFileBackend(b, options());
+  await settle();
+  b.list = async folder => { await new Promise(r => { release = r; }); return list(folder); };
+  const made = f.props.act({ kind: 'create', parent: 'a', name: 'n' });
+  await settle();
+  assert.deepEqual([f.folder, f.files, f.loading], ['a/n', [], true]);
+  f.on.delete(['1.gcode']);
+  release(); await made; await settle();
+  assert.deepEqual(f.files.map(x => x.id), ['1.gcode']);
+  assert.equal(b.calls.filter(c => c[0] === 'remove').length, 0);
+  b.list = list;
+  f.on['update:folder']('a');
+  await settle();
+  b.list = async folder => { await new Promise(r => { release = r; }); return list(folder); };
+  const renamed = f.props.act({ kind: 'rename', id: 'a', name: 'z', folder: true });
+  await settle();
+  assert.deepEqual([f.folder, f.files, f.loading], ['z', [], true]);
+  release(); await renamed; await settle();
+  assert.equal(f.loading, false);
 });
 
 test('delete and move: done or error, then the list is read again; one change at a time', async () => {
@@ -139,6 +174,8 @@ test('delete and move: done or error, then the list is read again; one change at
   assert.deepEqual(log, [['done', 'delete', ['1.gcode'], undefined]]);
   assert.deepEqual(f.files, []);
   assert.equal(f.busy, false);
+  b.store.a.push('x');
+  await f.reload();
   f.on.move({ ids: ['x'], to: 'c' });
   await settle();
   assert.equal(log[1][0], 'error');

@@ -224,12 +224,23 @@ test('OuiFileBrowser: ticking after looking at a file selects only what was tick
 // Review round 6: while a folder is read the rows on hand are not its files, so neither the header box nor Cmd/Ctrl-A selects them.
 test('OuiFileBrowser: nothing can be selected while the list is loading', { skip }, async () => {
   const files = ['a', 'b'].map(id => `{ id: '${id}', name: '${id}.gcode', size: 1, modified: 0 }`).join(', ');
-  await mount('OuiFileBrowser', `{ files: [${files}], selected: [], loading: true, labels: ${FILE_LABELS} }`, ['update:selected']);
+  await mount('OuiFileBrowser', `{ files: [${files}], selected: [], loading: true, labels: ${FILE_LABELS} }`, ['update:selected', 'delete']);
   assert.equal(await ev(`document.querySelector('.oui-files-table thead input[type="checkbox"]').disabled`), true);
   await ev(`document.querySelector('.oui-files-table thead input[type="checkbox"]').click()`);
   await ev(`document.querySelector('.oui-files-table').dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true }))`);
   await tick();
   assert.deepEqual(await emitted('update:selected'), []);
+  // Loaded: the same key selects (so the test above is not passing by accident).
+  await ev(`window.props.loading = false`);
+  await tick();
+  await ev(`document.querySelector('.oui-files-table').dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true }))`);
+  await until(`window.props.selected.length === 2`);
+  // A page that opens another folder itself: the selection, and a delete question about it, go with the old folder.
+  await ev(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Delete').click()`);
+  await until(`document.querySelector('[data-dlg="confirm"]')`);
+  await ev(`window.props.folder = 'other'`);
+  await until(`window.props.selected.length === 0 && !document.querySelector('[data-dlg="confirm"]')`);
+  assert.deepEqual(await emitted('delete'), []);
   await page.close();
 });
 

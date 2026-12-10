@@ -498,6 +498,8 @@ function confirmMove() {
 const deletingFolder = ref<string | null>(null);
 function askDeleteFolder(id: string) { if (props.foldersRemovable && !editOff.value && canEditFolder(id)) deletingFolder.value = id; }
 function confirmDeleteFolder() { const id = deletingFolder.value; deletingFolder.value = null; if (id && props.foldersRemovable && !editOff.value && canEditFolder(id)) emit('delete-folder', id); }
+// Another folder opened: what was selected, and a delete or move question about it, were the old folder's.
+watch(() => props.folder, () => { confirming.value = []; if (moving.value && !moving.value.folder) moving.value = null; if (props.selected.length) setSelected([]); });
 // A question asked while it was allowed goes when it no longer is (a print starts: the page sets `readonly`).
 watch([locked, editOff], () => {
   if (locked.value) { confirming.value = []; if (moving.value && !moving.value.folder) moving.value = null; }
