@@ -36,7 +36,7 @@
     "vue": "^3.5.46"
   },
   "devDependencies": {
-    "@babel/parser": "8.1.6",
+    "@babel/parser": "8.1.7",
     "@primeuix/themes": "3.1.1",
     "@typescript/typescript6": "6.0.2",
     "@vitejs/plugin-vue": "6.1.1",
