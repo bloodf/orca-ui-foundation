@@ -1,4 +1,4 @@
-# Orca UI foundation 5.26.0 — Vue and PrimeVue
+# Orca UI foundation 5.26.1 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.26.0" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.26.1" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -31,6 +31,13 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version.
 
+
+Version 5.26.1 (2026-12-11): review rounds 4 to 6 fixes. Plugins bump the tag, rebuild, and refresh their vendored Python copies (`filmatch.py`, `mesh.py`, `wizard.py` and the `python/slim/` copies); no API change.
+
+- The mesh data folder is only taken from an `orca_plugins` folder inside OrcaSlicer's data directory.
+- `OuiFileBrowser`: file actions are locked while a folder loads, nothing is selectable from another folder's files while one loads, and a folder opened before a file list is read correctly.
+- Fixes from review rounds 4, 5 and 6 (#101 to #104), including a wizard test that no longer unloads a wizard that is not ready.
+- Lucide icons updated to 1.90.0 (`lucide-static`), icons regenerated.
 
 Version 5.26.0 (2026-12-09): review round 3 fixes. Plugins bump the tag, rebuild, and refresh their vendored Python copies (`filmatch.py`, `mesh.py`, `wizard.py` and the `python/slim/` copies); no API change.
 
