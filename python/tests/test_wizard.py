@@ -196,6 +196,28 @@ class WizardTest(unittest.TestCase):
         newer = wizard.Wizard({**SPEC, "version": 2}, self.ui, self.state, ACTIONS)
         self.assertTrue(newer.should_show())
 
+    def test_a_finished_guide_reopened_and_closed_stays_finished(self):
+        # FND-002: closing (or skipping) a re-run of a finished guide stored done: false and told the mesh so.
+        published = []
+
+        class Mesh:
+            def update(self, **fields):
+                published.append(fields)
+        w = wizard.Wizard(SPEC, self.ui, self.state, ACTIONS, mesh=Mesh(), log=self.logs.append)
+        w.ready()
+        w.open()
+        self.ui.windows[0].send({"op": "finish"})
+        for leave in (lambda win: win.close(), lambda win: win.send({"op": "skip"})):
+            w.open()
+            leave(self.ui.windows[-1])
+            self.assertEqual({k: v for k, v in w.state().items() if k != "at"}, {"done": True, "skipped": False, "version": 1})
+        self.assertEqual(published, [{"wizard": {"done": True, "version": 1}}])
+        newer = wizard.Wizard({**SPEC, "version": 2}, self.ui, self.state, ACTIONS)   # a new version may still be skipped
+        newer.ready()
+        newer.open()
+        self.ui.windows[-1].send({"op": "skip"})
+        self.assertEqual((newer.state()["done"], newer.state()["skipped"]), (False, True))
+
     def test_needs_setup_and_never_ready(self):
         self.w.ready()
         self.w.activate(needs_setup=lambda: False, delay=0).join(5)
