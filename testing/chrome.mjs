@@ -49,6 +49,15 @@ export function findChrome() {
   throw new Error('Chrome/Chromium is needed for the page tests: install it or set CHROME=/path/to/chrome');
 }
 
+// For node:test's { skip }: false when Chrome is found, else a reason to skip. With REQUIRE_CHROME=1 (set in CI) a
+// missing Chrome throws instead, so the page tests cannot pass by skipping themselves.
+export function chromeSkip(env = process.env, find = findChrome) {
+  try { find(); return false; } catch (e) {
+    if (env.REQUIRE_CHROME === '1') throw e;
+    return 'no Chrome';
+  }
+}
+
 export const alive = pid => {
   if (!(pid > 0)) return false;
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }

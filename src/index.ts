@@ -3,14 +3,16 @@ import PrimeVue, { type PrimeVueConfiguration } from 'primevue/config';
 import { OrcaPreset, palette } from './theme';
 import { PRIMEUI_LICENSE } from './license';
 import { followPageLocale, type OuiLocale } from './components/locale';
+import { primeLocale } from './primeLocale';
 import './base.css';
 
-/** The page's language. PrimeVue's own texts come in English and pt-BR here (a plugin carries the others); the foundation's
- *  default texts come in every language of the family (OuiLocale). */
+/** The page's language. PrimeVue's own texts (primeLocale) and the foundation's default texts come in every language of
+ *  the family (OuiLocale). */
 export type OrcaLocale = 'en' | 'pt-BR' | OuiLocale;
 export type OrcaTheme = 'light' | 'dark';
 export const UI_VERSION = '5.26.1';
 export { PRIMEUI_LICENSE_EXPIRES } from './license';
+export { PRIME_TEXT, primeLocale, type PrimeTexts } from './primeLocale';
 // Shared components are a separate entry (./components) so a page only pays for the ones it imports.
 export { OrcaPreset, palette };
 
@@ -19,23 +21,8 @@ export function primeVueOptions(locale: OrcaLocale): PrimeVueConfiguration {
     ripple: false,
     license: PRIMEUI_LICENSE,
     theme: { preset: OrcaPreset, options: { darkModeSelector: '.orca-dark', cssLayer: false } },
-    ...(locale === 'pt-BR' ? { locale: {
-      accept: 'Confirmar', reject: 'Voltar', choose: 'Selecionar', upload: 'Enviar', cancel: 'Cancelar',
-      emptyMessage: 'Nenhum item encontrado', emptyFilterMessage: 'Nenhum resultado para estes filtros',
-      emptySearchMessage: 'Nenhum resultado encontrado', searchMessage: '{0} resultados encontrados',
-      selectionMessage: '{0} itens selecionados', emptySelectionMessage: 'Nenhum item selecionado',
-      fileSizeTypes: ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'],
-      dayNames: ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'],
-      dayNamesShort: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
-      dayNamesMin: ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'],
-      monthNames: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
-      monthNamesShort: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
-      dateFormat: 'dd/mm/yy', firstDayOfWeek: 0,
-      aria: { close: 'Fechar', previous: 'Anterior', next: 'Próximo',
-        firstPageLabel: 'Primeira página', lastPageLabel: 'Última página',
-        nextPageLabel: 'Próxima página', prevPageLabel: 'Página anterior',
-        selectRow: 'Selecionar linha', unselectRow: 'Desmarcar linha' },
-    } } : {}),
+    // PrimeVue merges these over its English defaults, so a partial set is enough (its type lists every key as required).
+    ...(primeLocale(locale) ? { locale: primeLocale(locale) as PrimeVueConfiguration['locale'] } : {}),
   };
 }
 

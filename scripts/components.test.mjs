@@ -9,12 +9,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { viteSingleFile } from 'vite-plugin-singlefile';
-import { findChrome, launch } from '../testing/chrome.mjs';
+import { chromeSkip, launch } from '../testing/chrome.mjs';
 
 const HARNESS = join(dirname(fileURLToPath(import.meta.url)), 'harness');
-let chrome = true;
-try { findChrome(); } catch { chrome = false; }
-const skip = !chrome && 'no Chrome';
+const skip = chromeSkip();
+const chrome = !skip;
 
 let out, browser, page;
 before(async () => {
@@ -32,10 +31,10 @@ async function until(expr, ms = 5000) {
   const end = Date.now() + ms;
   while (!(await ev(`!!(${expr})`))) { if (Date.now() > end) throw new Error('timed out: ' + expr); await tick(); }
 }
-async function mount(name, props, events) {
+async function mount(name, props, events, slots = {}, copies = 1) {
   page = await browser.newPage();
   await page.goto(pathToFileURL(join(out, 'index.html')).href);
-  await ev(`window.mount(${JSON.stringify(name)}, ${props}, ${JSON.stringify(events)})`);
+  await ev(`window.mount(${JSON.stringify(name)}, ${props}, ${JSON.stringify(events)}, ${JSON.stringify(slots)}, ${copies})`);
   await tick();
 }
 const emitted = name => ev(`window.emitted.filter(e => e[0] === ${JSON.stringify(name)}).map(e => e[1])`);
@@ -261,4 +260,165 @@ test('OuiDashboard: a widget dropped from widgets during a changed edit leaves t
   assert.deepEqual(await ev(`[...document.querySelectorAll('[data-widget]')].map(e => e.dataset.widget)`), ['b']);
   await click('[data-test="dash-save"]');
   assert.deepEqual((await emitted('update:modelValue')).pop()[0].layouts[0].items.map(i => i.id), ['b']);
+});
+
+// ---- Review 2026-12-13 (FND-xxx) ----------------------------------------------------------------------------------
+
+test('OuiFileBrowser: a plain reload of the same folder keeps an open rename and an open delete question (FND-007)', { skip }, async () => {
+  const files = `[{ id: 'f1', name: 'cube.gcode', size: 10, modified: 0 }, { id: 'f2', name: 'boat.gcode', size: 10, modified: 0 }]`;
+  await mount('OuiFileBrowser', `{ files: ${files}, selected: [], renamable: true, labels: ${FILE_LABELS} }`, ['rename', 'delete', 'update:selected']);
+  await ev(`window.component.rename('f1')`);
+  await until(`document.querySelector('[data-files-newname]')`);
+  await ev(`(i => { i.value = 'cube-2.gcode'; i.dispatchEvent(new Event('input')); })(document.querySelector('[data-files-newname]'))`);
+  await ev('window.props.loading = true'); await tick();
+  await ev(`window.props.files = window.props.files.map(f => ({ ...f }))`);
+  await ev('window.props.loading = false'); await tick();
+  assert.equal(await ev(`document.querySelector('[data-files-newname]')?.value`), 'cube-2.gcode');
+  await ev(`document.querySelector('[data-files-newname]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`);
+  await tick();
+  assert.deepEqual((await emitted('rename')).map(([p]) => [p.id, p.name]), [['f1', 'cube-2.gcode']]);
+  await page.close();
+  // The file being renamed is gone from the new list: the field goes.
+  await mount('OuiFileBrowser', `{ files: ${files}, selected: [], renamable: true, labels: ${FILE_LABELS} }`, ['rename']);
+  await ev(`window.component.rename('f1')`);
+  await until(`document.querySelector('[data-files-newname]')`);
+  await ev('window.props.loading = true'); await tick();
+  await ev(`window.props.files = window.props.files.filter(f => f.id !== 'f1')`);
+  await ev('window.props.loading = false'); await tick();
+  assert.equal(await ev(`!!document.querySelector('[data-files-newname]')`), false);
+  await page.close();
+  // A delete question survives a reload that keeps its file.
+  await mount('OuiFileBrowser', `{ files: ${files}, selected: ['f2'], labels: ${FILE_LABELS} }`, ['delete', 'update:selected']);
+  await ev(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Delete').click()`);
+  await until(`document.querySelector('[data-dlg="confirm"]')`);
+  await ev('window.props.loading = true'); await tick();
+  await ev('window.props.loading = false'); await tick();
+  await ev(`document.querySelector('[data-dlg="confirm"]')?.click()`);
+  await tick();
+  assert.deepEqual(await emitted('delete'), [[['f2']]]);
+  await page.close();
+});
+
+test('OuiDashboard: Remove layout moves focus into its question and back to the menu after (FND-008, FND-028)', { skip }, async () => {
+  const items = id => `[{ id: '${id}', x: 0, y: 0, w: 6, h: 2 }]`;
+  await mount('OuiDashboard', `{ widgets: ['a', 'b'].map(id => ({ id, title: id, w: 6, h: 2, component: window.Widget })),
+    defaults: { name: 'A', items: ${items('a')} },
+    modelValue: { v: 1, active: 0, layouts: [{ name: 'A', items: ${items('a')} }, { name: 'B', items: ${items('b')} }] } }`, ['update:modelValue']);
+  await click('[data-test="dash-edit"]');
+  await tick();
+  await click('[data-test="dash-menu"]');
+  await until(`document.querySelector('[data-menu="dash-delete"]')`);
+  await click('[data-menu="dash-delete"]');
+  await until(`document.querySelector('[role="alertdialog"]')`);
+  await tick();
+  assert.equal(await ev(`document.querySelector('[role="alertdialog"]').contains(document.activeElement)`), true, 'focus in the question');
+  assert.equal(await ev(`document.activeElement.textContent.trim()`), 'Keep it');
+  await ev('document.activeElement.click()');
+  await tick();
+  assert.equal(await ev(`document.activeElement?.dataset.test`), 'dash-menu');
+  // FND-028: the question open while another window leaves one layout: it closes instead of throwing.
+  await click('[data-test="dash-menu"]');
+  await until(`document.querySelector('[data-menu="dash-delete"]')`);
+  await click('[data-menu="dash-delete"]');
+  await until(`document.querySelector('[role="alertdialog"]')`);
+  await ev(`window.props.modelValue = { v: 1, active: 0, layouts: [{ name: 'A', items: ${items('a')} }] }`);
+  await tick();
+  assert.equal(await ev(`!!document.querySelector('[role="alertdialog"]')`), false);
+  await page.close();
+});
+
+test('OuiSlot / OuiLevel: the level bar is named or hidden, never an unnamed meter (FND-009)', { skip }, async () => {
+  await mount('OuiLevel', `{ fraction: 0.5 }`, []);
+  assert.equal(await ev(`document.querySelector('.oui-level').getAttribute('aria-hidden')`), 'true');
+  assert.equal(await ev(`document.querySelector('.oui-level').getAttribute('role')`), null);
+  await ev(`window.props.label = 'Left'`); await tick();
+  assert.deepEqual(await ev(`(l => [l.getAttribute('role'), l.getAttribute('aria-label'), l.getAttribute('aria-hidden')])(document.querySelector('.oui-level'))`), ['meter', 'Left', null]);
+  await page.close();
+  await mount('OuiSlot', `{ label: 'T1', name: 'PLA', material: 'PLA', remaining: 500, initial: 1000, unit: 'g', emptyLabel: 'Empty' }`, []);
+  assert.equal(await ev(`document.querySelectorAll('[role="meter"]:not([aria-label]), [role="meter"][aria-label=""]').length`), 0);
+  await page.close();
+});
+
+test('OuiPresetMatch: Escape and leaving close the list, focus moves in and back (FND-019)', { skip }, async () => {
+  await mount('OuiPresetMatch', `{ name: 'Generic PLA', candidates: [{ name: 'Generic PLA' }, { name: 'Generic PETG' }], labels: { change: 'Change', none: 'None' } }`, ['pick']);
+  assert.equal(await ev(`document.querySelector('.oui-match-change').hasAttribute('aria-controls')`), false);
+  await click('.oui-match-change');
+  await tick();
+  assert.equal(await ev(`document.activeElement.classList.contains('oui-match-option')`), true, 'focus on the first candidate');
+  const controls = await ev(`document.querySelector('.oui-match-change').getAttribute('aria-controls')`);
+  assert.equal(await ev(`!!document.getElementById(${JSON.stringify(controls)})`), true);
+  await ev(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await tick();
+  assert.equal(await ev(`!!document.querySelector('.oui-match-list')`), false);
+  assert.equal(await ev(`document.activeElement.classList.contains('oui-match-change')`), true, 'focus back on Change');
+  await click('.oui-match-change');
+  await tick();
+  await ev(`(b => { document.body.appendChild(b); b.focus(); })(Object.assign(document.createElement('button'), { textContent: 'elsewhere' }))`);
+  await tick();
+  assert.equal(await ev(`!!document.querySelector('.oui-match-list')`), false, 'focus left: closed');
+  // WKWebView: pressing a candidate blurs to nothing before the click; the pick still lands. A press outside closes.
+  await click('.oui-match-change');
+  await tick();
+  await ev(`document.activeElement.blur()`);
+  await tick();
+  await ev(`document.querySelectorAll('.oui-match-option')[1].click()`);
+  assert.deepEqual(await emitted('pick'), [['Generic PETG']]);
+  await click('.oui-match-change');
+  await tick();
+  await ev(`document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
+  await tick();
+  assert.equal(await ev(`!!document.querySelector('.oui-match-list')`), false, 'pressed outside: closed');
+  await page.close();
+});
+
+test('two instances on one page get distinct ids (FND-020); OuiSettings orientation follows its layout (FND-022)', { skip }, async () => {
+  const sections = `[{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]`;
+  await mount('OuiSettings', `{ sections: ${sections}, navLabel: 'Settings' }`, [], {}, 2);
+  await tick(150);
+  const ids = await ev(`[...document.querySelectorAll('[id]')].map(e => e.id)`);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate ids: ' + ids.join());
+  const refs = await ev(`[...document.querySelectorAll('[aria-controls],[aria-labelledby]')].flatMap(e => [e.getAttribute('aria-controls'), e.getAttribute('aria-labelledby')]).filter(Boolean)`);
+  for (const id of refs) assert.equal(await ev(`!!document.getElementById(${JSON.stringify(id)})`), true, id);
+  await ev(`document.body.style.width = '1100px'`);
+  await tick(200);
+  assert.equal(await ev(`document.querySelector('[role="tablist"]').getAttribute('aria-orientation')`), 'vertical');
+  for (const [name, props, start] of [['OuiFileBrowser', `{ files: [{ id: 'f1', name: 'a.gcode', size: 1, modified: 0 }, { id: 'f2', name: 'b.gcode', size: 1, modified: 0 }], selected: [], renamable: true, labels: ${FILE_LABELS} }`,
+    `(i => { i.value = 'b.gcode'; i.dispatchEvent(new Event('input')); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })`]]) {
+    const other = await browser.newPage();
+    await other.goto(pathToFileURL(join(out, 'index.html')).href);
+    await other.evaluate(`window.mount(${JSON.stringify(name)}, ${props}, [], {}, 2)`);
+    await other.evaluate(`window.component.rename('f1')`);
+    await other.evaluate(`new Promise(r => setTimeout(r, 100))`);
+    await other.evaluate(`${start}(document.querySelector('[data-files-newname]'))`);
+    await other.evaluate(`new Promise(r => setTimeout(r, 100))`);
+    const described = await other.evaluate(`document.querySelector('[data-files-newname]').getAttribute('aria-describedby')`);
+    assert.ok(described && described !== 'oui-files-nameerror', name + ' ' + described);
+    assert.equal(await other.evaluate(`document.querySelectorAll('[id=' + JSON.stringify(${JSON.stringify(described)}) + ']').length`), 1);
+    await other.close();
+  }
+  await ev(`document.body.style.width = '600px'`);
+  await tick(200);
+  assert.equal(await ev(`document.querySelector('[role="tablist"]').getAttribute('aria-orientation')`), 'horizontal');
+  await page.close();
+});
+
+test('OuiPrinterList and OuiCompanions put a name with $ signs in as it is (FND-021)', { skip }, async () => {
+  await mount('OuiPrinterList', `{ printers: [{ id: 'p', name: "$& $' $$", address: '192.0.2.10' }] }`, ['remove']);
+  await click('[data-test="printer-remove"]');
+  await until(`document.querySelector('[role="dialog"], [role="alertdialog"]')`);
+  assert.match(await ev(`document.querySelector('[role="dialog"], [role="alertdialog"]').textContent`), /\$& \$' \$\$/);
+  await page.close();
+  await mount('OuiCompanions', `{ rows: [{ id: 'x', name: '$&', state: 'running', open: 'tab' }], labels: { open: 'Open', get: 'Get', tab: 'Open the {name} tab.', states: {} } }`, []);
+  assert.match(await ev(`document.body.textContent`), /Open the \$& tab\./);
+  await page.close();
+});
+
+test('OuiPanel: no empty heading when it has only actions (FND-029)', { skip }, async () => {
+  await mount('OuiPanel', `{}`, [], { actions: 'Refresh' });
+  assert.equal(await ev(`!!document.querySelector('.oui-panel-head')`), true);
+  assert.equal(await ev(`document.querySelectorAll('h2').length`), 0);
+  await page.close();
+  await mount('OuiPanel', `{ title: 'Camera' }`, [], { actions: 'Refresh' });
+  assert.equal(await ev(`document.querySelector('h2').textContent`), 'Camera');
+  await page.close();
 });

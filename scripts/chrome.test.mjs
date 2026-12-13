@@ -4,7 +4,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readdirSync, existsSync, mkdirSync, readFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { acquireSlot, alive, findChrome, sweepProfiles, workers } from '../testing/chrome.mjs';
+import { acquireSlot, alive, chromeSkip, findChrome, sweepProfiles, workers } from '../testing/chrome.mjs';
 
 const quiet = () => {};
 const delay = ms => new Promise(r => setTimeout(r, ms));
@@ -54,10 +54,9 @@ test('WORKERS defaults to 2 and is clamped to 1..4', () => {
   } finally { if (was === undefined) delete process.env.WORKERS; else process.env.WORKERS = was; }
 });
 
-let chrome = true;
-try { findChrome(); } catch { chrome = false; }
+const skip = chromeSkip();
 
-test('SIGTERM to the test process leaves no Chrome and no profile', { skip: !chrome && 'no Chrome' }, async () => {
+test('SIGTERM to the test process leaves no Chrome and no profile', { skip }, async () => {
   const script = `import { launch } from ${JSON.stringify(new URL('../testing/chrome.mjs', import.meta.url).href)};
     const b = await launch(); const p = await b.newPage(); await p.goto('data:text/html,<p>hi');
     console.log(JSON.stringify({ pid: b.pid, profile: b.profile })); setInterval(() => {}, 1000);`;
@@ -107,7 +106,7 @@ test('a Chrome that exits at once: launch fails with its log, leaves no slot and
     && readFileSync(join(tmpdir(), n, 'orca-owner.pid'), 'utf8') === String(process.pid)).length, 0);
 });
 
-test('one browser: pages, scripts, errors, trusted input, screenshots, attaching, and close', { skip: !chrome && 'no Chrome' }, async () => {
+test('one browser: pages, scripts, errors, trusted input, screenshots, attaching, and close', { skip }, async () => {
   const { launch } = await import('../testing/chrome.mjs');
   const was = process.env.ORCA_CHROME_WS;
   delete process.env.ORCA_CHROME_WS;
@@ -181,4 +180,11 @@ test('a dead run\'s own Chrome (its profile in the command line) is killed with 
   const s = await acquireSlot({ dir, max: 1, poll: 20, log: quiet });
   assert.equal(await endsWithin(left, 2000), true, 'the left-behind Chrome is gone');
   s.release();
+});
+
+test('chromeSkip: skips locally without Chrome, throws when REQUIRE_CHROME=1', () => {
+  const none = () => { throw new Error('Chrome/Chromium is needed'); };
+  assert.equal(chromeSkip({}, none), 'no Chrome');
+  assert.throws(() => chromeSkip({ REQUIRE_CHROME: '1' }, none), /Chrome\/Chromium is needed/);
+  assert.equal(chromeSkip({ REQUIRE_CHROME: '1' }, () => '/bin/chrome'), false);
 });

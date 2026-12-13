@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import assert from 'node:assert/strict';
+import { licenseProblems } from './license-check.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(await readFile(resolve(root, 'manifest.json'), 'utf8'));
 const packageInfo = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
@@ -13,6 +14,8 @@ for (const [file, expected] of Object.entries(manifest.files)) {
   const actual = createHash('sha256').update(await readFile(resolve(root, file))).digest('hex');
   assert.equal(actual, expected, `Shared UI drift: ${file}`);
 }
+const licence = licenseProblems(await readFile(resolve(root, 'src/license.ts'), 'utf8'));
+assert.deepEqual(licence, [], licence.join('; '));
 const palettes = JSON.parse(await readFile(resolve(root, 'src/palette.json'), 'utf8'));
 function luminance(hex) {
   const rgb = hex.slice(1).match(/../g).map(x => parseInt(x, 16) / 255)

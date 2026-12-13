@@ -7,20 +7,21 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { findChrome, launch } from '../testing/chrome.mjs';
+import { chromeSkip, launch } from '../testing/chrome.mjs';
 import { writeFileSync as writeShot } from 'node:fs';
 
 const PY = join(dirname(fileURLToPath(import.meta.url)), '..', 'python');
-let chrome = true;
-try { findChrome(); } catch { chrome = false; }
+const skip = chromeSkip();
 
 // Built by Python, as a plugin would: the spec of python/tests/test_wizard.py.
 // steps: Python for a list of the spec's steps (by default all of them).
-function page(lang = 'en', theme = 'light', steps = 'S["steps"]') {
+// wait: seconds the page waits for an action's answer (wizard.ACTION_WAIT).
+function page(lang = 'en', theme = 'light', steps = 'S["steps"]', wait = null) {
   return execFileSync('python3', ['-c', `
 import sys; sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[1] + "/tests")
 import wizard, test_wizard
 S = test_wizard.SPEC
+${wait == null ? '' : `wizard.ACTION_WAIT = ${Number(wait)}`}
 print(wizard.html_for(wizard.validate({**S, "steps": ${steps}}), sys.argv[2], sys.argv[3]))`, PY, lang, theme], { encoding: 'utf8' });
 }
 
@@ -28,7 +29,7 @@ print(wizard.html_for(wizard.validate({**S, "steps": ${steps}}), sys.argv[2], sy
 const ORCA = `window.__sent = []; window.orca = { postMessage(m) { window.__sent.push(m.wizard); },
   onMessage(h) { window.__h = h; } }; window.__reply = m => window.__h({ wizard: m });`;
 
-test('every step kind, with the plugin answering through window.orca', { skip: !chrome && 'no Chrome' }, async () => {
+test('every step kind, with the plugin answering through window.orca', { skip }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
   const b = await launch();
   try {
@@ -257,7 +258,7 @@ print(wizard.html_for(spec, "en", sys.argv[3], wizard.toolhead_art(sys.argv[2]) 
 
 // Codex review 2026-12: another printer picked after its checks passed asks again; a form whose values can't be read
 // is never saved with its defaults.
-test('a new printer is checked again; a failed form load blocks Next', { skip: !chrome && 'no Chrome' }, async () => {
+test('a new printer is checked again; a failed form load blocks Next', { skip }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
   const b = await launch();
   try {
@@ -342,7 +343,7 @@ test('a new printer is checked again; a failed form load blocks Next', { skip: !
 });
 
 // Codex review round 3: a guide whose last step is a form or a scan finishes once that step is saved.
-test('a form or a scan as the last step finishes the guide', { skip: !chrome && 'no Chrome' }, async () => {
+test('a form or a scan as the last step finishes the guide', { skip }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
   const b = await launch();
   try {
@@ -395,7 +396,7 @@ test('a form or a scan as the last step finishes the guide', { skip: !chrome && 
 
 // Review round 4: Search again forgets a printer no longer listed; a saved step shows no old error when you come back;
 // a form saved with other values has the checks after it run again.
-test('rescans, old errors and changed form values leave no stale state', { skip: !chrome && 'no Chrome' }, async () => {
+test('rescans, old errors and changed form values leave no stale state', { skip }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
   const b = await launch();
   try {
@@ -456,6 +457,77 @@ test('rescans, old errors and changed form values leave no stale state', { skip:
     assert.equal(run?.name, 'check');   // asked again, not the old pass
     assert.equal((await x.state()).next, true);
     await x.p.close();
+  } finally {
+    await b.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Review 2026-12-13 (FND-003, FND-004, FND-015, FND-026).
+test('working line and timeout, companions feedback, worded check results, stale select values', { skip }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
+  const b = await launch();
+  try {
+    const p = await b.newPage();
+    await p.init(ORCA);
+    const file = join(dir, 'fable.html');
+    const ev = s => p.evaluate(s);
+    const sent = () => ev('window.__sent.splice(0)');
+    const lastRun = async () => (await sent()).filter(m => m.op === 'run').pop();
+    const status = () => ev(`document.getElementById('st').textContent`);
+    const text = () => ev(`document.getElementById('m').innerText`);
+    const tick = ms => new Promise(r => setTimeout(r, ms));
+
+    // FND-003: "Working…" in the live status while an action runs; no answer in time is a failure and Back works again.
+    writeFileSync(file, page('en', 'light', '[S["steps"][0], S["steps"][2]]', 0.4));
+    await p.goto(pathToFileURL(file).href);
+    assert.equal(await ev(`document.getElementById('m').hasAttribute('aria-live')`), false);
+    assert.equal(await ev(`document.getElementById('st').getAttribute('aria-live')`), 'polite');
+    await ev(`document.getElementById('next').click()`);
+    let run = await lastRun();
+    assert.equal(run.name, 'check');
+    assert.equal(await status(), 'Working…');
+    assert.equal(await ev(`document.getElementById('back').disabled`), true);
+    await tick(700);
+    assert.equal(await ev(`document.getElementById('back').disabled`), false);
+    assert.match(await text(), /This is taking too long\. Try again\./);
+    assert.equal(await status(), 'This is taking too long. Try again.');   // announced, not shown twice
+    assert.equal(await ev(`document.getElementById('st').className`), 'vh');
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true, data: { rows: [{ label: 'Late', ok: true }] } })`);
+    assert.doesNotMatch(await text(), /Late/);   // a late answer is dropped
+    // FND-015: each check result is worded for assistive technology, the glyph hidden from it.
+    await ev(`document.querySelector('main button:not(.again)').click()`);
+    run = await lastRun();
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true, data: { rows: [{ label: 'Reachable', ok: true }, { label: 'Ports', ok: false }] } })`);
+    assert.equal(await status(), '');
+    assert.deepEqual(await ev(`[...document.querySelectorAll('main .chip')].map(c => [c.querySelector('[aria-hidden=true]').textContent, c.querySelector('.vh').textContent])`),
+      [['✓', 'Passed'], ['✕', 'Failed']]);
+
+    // FND-026: a loaded select value that is no longer an option shows and saves the first option.
+    writeFileSync(file, page('en', 'light', '[S["steps"][4]]'));
+    await p.goto(pathToFileURL(file).href);
+    run = await lastRun();
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true, data: { values: { mode: 'removed', name: 'Mine' } } })`);
+    assert.equal(await ev(`document.querySelector('select').value`), 'auto');
+    await ev(`document.getElementById('next').click()`);
+    run = await lastRun();
+    assert.equal(run.args.values.mode, 'auto');
+
+    // FND-004: a waiting line, a line for no rows, Check again asks anew, and an Open that could not be sent says so.
+    writeFileSync(file, page('en', 'light', '[S["steps"][5]]'));
+    await p.goto(pathToFileURL(file).href);
+    assert.deepEqual((await sent()).filter(m => m.op === 'companions'), [{ op: 'companions', step: 'friends' }]);
+    assert.match(await text(), /Working…/);
+    await ev(`__reply({ op: 'companions', step: 'friends', rows: [] })`);
+    assert.match(await text(), /No companion plugins found\./);
+    await ev(`document.querySelector('main button.again').click()`);
+    assert.deepEqual(await sent(), [{ op: 'companions', step: 'friends' }]);
+    await ev(`__reply({ op: 'companions', step: 'friends', rows: [{ id: 'spooler', name: 'Spooler', state: 'running', open: 'window' }] })`);
+    await ev(`document.querySelector('main .row button').click()`);
+    assert.deepEqual(await sent(), [{ op: 'open_companion', id: 'spooler' }]);
+    await ev(`__reply({ op: 'opened', id: 'spooler', ok: false })`);
+    assert.match(await text(), /Couldn't ask Spooler to open\./);
+    await p.close();
   } finally {
     await b.close();
     rmSync(dir, { recursive: true, force: true });

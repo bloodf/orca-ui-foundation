@@ -26,7 +26,7 @@ const total = (SPOOLS.reduce((sum, s) => sum + (s.remaining ?? 0), 0) / 1000).to
 <template>
   <OuiAppBar v-model="tab" name="Spooler" :tabs="tabs">
     <template #mark><span v-html="MARKS.spooler" /></template>
-    <template #status><OuiStatus state="ok">Spoolman</OuiStatus><span class="oui-truncate">192.168.1.10:7912 · {{ t('read 34 s ago', 'lido há 34 s') }}</span></template>
+    <template #status><OuiStatus state="ok">Spoolman</OuiStatus><span class="oui-truncate">192.0.2.10:7912 · {{ t('read 34 s ago', 'lido há 34 s') }}</span></template>
   </OuiAppBar>
   <main class="oui-page" role="tabpanel" aria-labelledby="oui-tab-spools">
     <OuiPageHeader :title="t('Spools', 'Bobinas')" :meta="t(`${SPOOLS.length} spools · ${total} kg left · 3 low`, `${SPOOLS.length} bobinas · ${total} kg restantes · 3 baixas`)">

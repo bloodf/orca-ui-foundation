@@ -20,7 +20,7 @@ const props = defineProps<{ rows: OuiCompanionRow[];
     states: Partial<Record<OuiCompanionState, string>> };
   checking?: boolean }>();
 const emit = defineEmits<{ open: [id: string]; page: [url: string]; get: [url: string]; check: [] }>();
-const tab = (name: string) => props.labels.tab.replace('{name}', name);
+const tab = (name: string) => props.labels.tab.replace('{name}', () => name);
 const heard = getCurrentInstance()?.vnode.props ?? {};
 const listens = { page: !!heard.onPage, get: !!heard.onGet };
 </script>

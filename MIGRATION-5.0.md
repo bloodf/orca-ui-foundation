@@ -117,7 +117,7 @@ Every main page is, in this order: `OuiAppBar`, then inside `<main class="oui-pa
   <template #actions><!-- emergency stop --></template>
 </OuiAppBar>
 <main class="oui-page" role="tabpanel" aria-labelledby="oui-tab-dashboard">
-  <OuiPageHeader title="Snapmaker U1" meta="192.168.1.60 · firmware …"><template #actions>…</template></OuiPageHeader>
+  <OuiPageHeader title="Snapmaker U1" meta="192.0.2.60 · firmware …"><template #actions>…</template></OuiPageHeader>
   <OuiBanner … />
   <div class="oui-dash">
     <OuiPanel class="oui-dash-top"><OuiJob …/></OuiPanel>

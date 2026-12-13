@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import OuiIcon from './OuiIcon.vue';
 import { check, chevronDown, warning } from '../icons';
 import { presetDisplayName } from './presetName';
@@ -35,7 +35,26 @@ const props = withDefaults(defineProps<{ name?: string | null; /** False: the pi
 const emit = defineEmits<{ pick: [name: string | null] }>();
 const open = ref(false);
 const listId = useId();
+const root = ref<HTMLElement>();
 function pick(name: string | null) { open.value = false; emit('pick', name); }
+// Open: focus on the first choice. Escape closes and gives focus back to the trigger; focus leaving the component closes.
+function toggle() {
+  open.value = !open.value;
+  if (open.value) void nextTick(() => root.value?.querySelector<HTMLElement>('.oui-match-option:not(:disabled)')?.focus());
+}
+function close(back: boolean) {
+  if (!open.value) return;
+  open.value = false;
+  if (back) void nextTick(() => root.value?.querySelector<HTMLElement>('.oui-match-change')?.focus());
+}
+// Only an open list takes the Escape: inside a dialog, the next Escape closes the dialog.
+function onEscape(event: KeyboardEvent) { if (open.value) { event.stopPropagation(); close(true); } }
+// Focus moving to another element closes it. Not a blur to nowhere: WKWebView (OrcaSlicer on macOS) does not focus a
+// clicked button, so pressing a candidate blurs to nothing first; a press outside closes it instead (as OuiMenu does).
+function onOut(event: FocusEvent) { const to = event.relatedTarget; if (to instanceof Node && !root.value?.contains(to)) close(false); }
+function onOutside(event: PointerEvent) { if (!root.value?.contains(event.target as Node | null)) close(false); }
+watch(open, on => { if (on) window.addEventListener('pointerdown', onOutside, true); else window.removeEventListener('pointerdown', onOutside, true); });
+onBeforeUnmount(() => window.removeEventListener('pointerdown', onOutside, true));
 const unsure = computed(() => !!props.name && props.confident === false && !!props.labels.review);
 // Candidates by the name shown; those that would read the same keep their printer.
 const options = computed(() => {
@@ -44,9 +63,9 @@ const options = computed(() => {
 });
 </script>
 <template>
-  <div class="oui-match" :data-open="open || undefined" :data-inline="inline || undefined">
-    <button v-if="inline" type="button" class="oui-match-change oui-match-trigger" :aria-expanded="open" :aria-controls="listId" :disabled="busy || (!candidates.length && !remembered)"
-      :aria-label="[labels.change + ': ' + (name ? presetDisplayName(name) : labels.none), unsure ? labels.review : ''].filter(Boolean).join(', ')" :title="name ? presetDisplayName(name, true) : undefined" @click="open = !open">
+  <div ref="root" class="oui-match" :data-open="open || undefined" :data-inline="inline || undefined" @keydown.escape="onEscape" @focusout="onOut">
+    <button v-if="inline" type="button" class="oui-match-change oui-match-trigger" :aria-expanded="open" :aria-controls="open ? listId : undefined" :disabled="busy || (!candidates.length && !remembered)"
+      :aria-label="[labels.change + ': ' + (name ? presetDisplayName(name) : labels.none), unsure ? labels.review : ''].filter(Boolean).join(', ')" :title="name ? presetDisplayName(name, true) : undefined" @click="toggle">
       <span class="oui-truncate" :data-none="!name || undefined">{{ name ? presetDisplayName(name) : labels.none }}</span>
       <span v-if="unsure" class="oui-match-unsure" :title="labels.review"><OuiIcon :icon="warning" :size="14" /></span>
       <OuiIcon class="oui-match-chevron" :icon="chevronDown" :size="14" />
@@ -56,8 +75,8 @@ const options = computed(() => {
         <span>{{ name ? presetDisplayName(name) : labels.none }}</span>
         <span v-if="unsure" class="oui-match-unsure" role="img" :aria-label="labels.review" :title="labels.review"><OuiIcon :icon="warning" :size="14" /></span>
       </p>
-      <button type="button" class="oui-match-change" :aria-expanded="open" :aria-controls="listId" :disabled="busy || (!candidates.length && !remembered)"
-        @click="open = !open"><span>{{ labels.change }}</span><OuiIcon class="oui-match-chevron" :icon="chevronDown" :size="14" /></button>
+      <button type="button" class="oui-match-change" :aria-expanded="open" :aria-controls="open ? listId : undefined" :disabled="busy || (!candidates.length && !remembered)"
+        @click="toggle"><span>{{ labels.change }}</span><OuiIcon class="oui-match-chevron" :icon="chevronDown" :size="14" /></button>
     </div>
     <ul v-if="open" :id="listId" class="oui-match-list">
       <li v-if="remembered && labels.auto">

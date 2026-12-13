@@ -50,7 +50,7 @@ const speed = ref(100); const cover = ref<string | null>(null); const light = re
     </OuiPanel>
   </main>
   <main v-else class="oui-page" role="tabpanel" aria-labelledby="oui-tab-dashboard">
-    <OuiPageHeader title="Snapmaker U1" :meta="loading ? undefined : '192.168.1.60 · Extended firmware 2.0.0-paxx12-24'">
+    <OuiPageHeader title="Snapmaker U1" :meta="loading ? undefined : '192.0.2.60 · Extended firmware 2.0.0-paxx12-24'">
       <template v-if="loading" #meta><span class="oui-skeleton" style="display: inline-block; width: 220px" /></template>
       <template #actions>
         <OuiHint end :label="t('About applying to the project', 'Sobre aplicar ao projeto')">{{ t('Picks the matching OrcaSlicer filament profile and colour for each project slot from the loaded spools and RFID tags.', 'Escolhe o perfil de filamento e a cor do OrcaSlicer para cada slot do projeto a partir das bobinas carregadas e das etiquetas RFID.') }}</OuiHint>
@@ -144,7 +144,7 @@ const speed = ref(100); const cover = ref<string | null>(null); const light = re
         </OuiPanel>
         <OuiPanel :title="t('Printer', 'Impressora')" :icon="I.printer">
           <div v-if="loading" class="oui-stack" aria-busy="true"><span class="oui-skeleton" style="width: 70%" /><span class="oui-skeleton" style="width: 50%" /><span class="oui-skeleton" style="width: 60%" /></div>
-          <OuiKeyValue v-else :items="[{ label: t('Model', 'Modelo'), value: 'Snapmaker U1' }, { label: 'Firmware', value: '2.0.0-paxx12-24' }, { label: t('Address', 'Endereço'), value: '192.168.1.60', mono: true },
+          <OuiKeyValue v-else :items="[{ label: t('Model', 'Modelo'), value: 'Snapmaker U1' }, { label: 'Firmware', value: '2.0.0-paxx12-24' }, { label: t('Address', 'Endereço'), value: '192.0.2.60', mono: true },
             { label: t('Total print time', 'Tempo total de impressão'), value: '312 h 40 min' }, { label: t('Prints', 'Impressões'), value: 148 }]" />
         </OuiPanel>
       </div>

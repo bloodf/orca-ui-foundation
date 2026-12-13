@@ -12,7 +12,9 @@ async function setup({ protocol = 'http:', orca, answer } = {}) {
   const win = {
     orca, location: { protocol },
     crypto: { getRandomValues: a => a.fill(171) },
-    setTimeout: (fn) => { setTimeout(fn, 0); },
+    // Retry waits (at most 10 s) run at once; request deadlines (longer) are real timers that never hold the run open.
+    setTimeout: (fn, ms) => setTimeout(fn, ms > 10000 ? ms : 0).unref(),
+    clearTimeout: id => clearTimeout(id),
     fetch: async (path, init) => {
       calls.push({ path, init, body: JSON.parse(init.body) });
       if (answer) return answer(path, init);
@@ -171,4 +173,43 @@ test('a refused message (403) or a locked plugin (429) gives the waiting reply a
     for (let i = 0; i < 5; i++) await flush();
     assert.deepEqual([mod.browserHostState(), got], [state, [{ type: 'reply', id: 'x', error: 'gone' }]]);
   }
+});
+
+test('a message that never completes is lost after its deadline and does not hold back the next one (FND-006)', async () => {
+  const { mod, win, calls } = await setup({ answer: (path, init) => {
+    if (path === '/orca/poll') return new Promise(() => {});
+    return JSON.parse(init.body).id === 1 ? new Promise(() => {}) : { status: 204, ok: true };
+  } });
+  mod.installBrowserHost({ messageTimeoutMs: 5, offlineText: () => 'Not sent' }, win);
+  const got = [];
+  win.orca.onMessage(m => got.push(m));
+  win.orca.postMessage({ type: 'cmd', id: 1 });
+  win.orca.postMessage({ type: 'cmd', id: 2 });
+  for (let i = 0; i < 10; i++) await flush();
+  assert.deepEqual(got, [{ type: 'reply', id: 1, error: 'Not sent' }]);
+  assert.deepEqual(calls.filter(c => c.path === '/orca/message').map(c => c.body.id), [1, 2]);
+  assert.ok(calls[0].init.signal, 'the request can be aborted');
+});
+
+test('a poll that hangs goes offline and polls again (FND-006)', async () => {
+  let n = 0;
+  // The first poll hangs, the second answers, the rest wait (as the plugin's long poll does).
+  const { mod, win } = await setup({ answer: path => path !== '/orca/poll' ? { status: 204, ok: true }
+    : ++n === 2 ? ok([]) : new Promise(() => {}) });
+  mod.installBrowserHost({ pollTimeoutMs: 5 }, win);
+  const states = [];
+  mod.onBrowserHostState(s => states.push(s));
+  for (let i = 0; i < 10; i++) await flush();
+  assert.deepEqual(states.slice(0, 2), ['offline', 'connected']);
+});
+
+test('each poll acknowledges the last batch it got, so the plugin can send a lost one again (KBR-007)', async () => {
+  const { mod, win, calls, polls } = await setup();
+  mod.installBrowserHost({}, win);
+  await flush();
+  polls.shift()({ status: 200, ok: true, json: async () => ({ messages: [{ type: 'status' }], seq: 4 }) });
+  await flush(); await flush();
+  polls.shift()({ status: 200, ok: true, json: async () => ({ messages: [] }) });   // an older plugin: no seq
+  await flush(); await flush();
+  assert.deepEqual(calls.filter(c => c.path === '/orca/poll').map(c => c.body), [{ ack: 0 }, { ack: 4 }, { ack: 4 }]);
 });

@@ -63,6 +63,34 @@ class Channel(unittest.TestCase):
         self.assertEqual(ch.poll(SID, 5), [{"type": "status"}])
         self.assertLess(time.monotonic() - started, 2)
 
+    def test_a_lost_answer_is_sent_again_until_acknowledged(self):
+        # KBR-007: poll() emptied the queue before the HTTP answer arrived; a lost answer lost its replies.
+        ch = pagehost.Channel()
+        ch.batch(SID, 0, ack=0)
+        ch.push({"type": "status", "n": 1})
+        seq, got = ch.batch(SID, 0, ack=0)
+        self.assertEqual((seq, got), (1, [{"type": "status", "n": 1}]))
+        ch.push({"type": "status", "n": 2})
+        self.assertEqual(ch.batch(SID, 0, ack=0), (2, [{"type": "status", "n": 1}, {"type": "status", "n": 2}]))   # 1 never arrived
+        self.assertEqual(ch.batch(SID, 0, ack=2), (2, []))   # arrived: nothing again
+        ch.push({"type": "status", "n": 3})
+        self.assertEqual(ch.poll(SID, 0), [{"type": "status", "n": 3}])   # no ack (an older page): as before
+        self.assertEqual(ch.poll(SID, 0), [])
+
+    def test_a_page_asleep_for_minutes_keeps_its_replies(self):
+        now = [0.0]
+        ch = pagehost.Channel(clock=lambda: now[0])
+        msg = ch.incoming(SID, {"type": "cmd", "id": 5})
+        ch.batch(SID, 0, ack=0)
+        now[0] += pagehost.SESSION_IDLE + 120   # asleep: no poll for three minutes
+        self.assertFalse(ch.active())
+        self.assertTrue(ch.push({"type": "reply", "id": msg["id"], "result": "ok"}))
+        self.assertEqual(ch.batch(SID, 0, ack=0)[1], [{"type": "reply", "id": 5, "result": "ok"}])
+        now[0] += pagehost.SESSION_KEEP + 1
+        ch.push({"type": "status"})
+        self.assertEqual(ch.poll("e" * 32, 0), [])   # long gone: dropped, its queue with it
+        self.assertNotIn(SID, ch._sessions)
+
     def test_idle_pages_are_forgotten_and_queues_are_bounded(self):
         now = [0.0]
         ch = pagehost.Channel(clock=lambda: now[0])
@@ -72,7 +100,7 @@ class Channel(unittest.TestCase):
         got = ch.poll(SID, 0)
         self.assertEqual((len(got), got[0]["n"]), (pagehost.QUEUE_MAX, 10))
         self.assertTrue(ch.active())
-        now[0] += pagehost.SESSION_IDLE + 1
+        now[0] += pagehost.SESSION_KEEP + 1
         self.assertFalse(ch.active())
         ch.push({"type": "status"})
         self.assertEqual(ch.poll("e" * 32, 0), [])   # the idle page went, and nothing was queued for it
@@ -158,7 +186,12 @@ class Http(unittest.TestCase):
                   "Referer": "http://127.0.0.1:%d/" % self.port}
         self.assertEqual(self.request("POST", "/orca/message", {"type": "hello", "id": 1}, headers=origin)[0], 204)
         status, data, _ = self.request("POST", "/orca/poll", {}, headers=origin)
-        self.assertEqual((status, json.loads(data)), (200, {"messages": [{"type": "reply", "id": 1, "result": "hi"}]}))
+        self.assertEqual((status, json.loads(data)), (200, {"messages": [{"type": "reply", "id": 1, "result": "hi"}], "seq": 1}))
+        # The page did not get that answer (ack 0): the reply comes again; once acknowledged, not again.
+        self.assertEqual(json.loads(self.request("POST", "/orca/poll", {"ack": 0}, headers=origin)[1])["messages"],
+                         [{"type": "reply", "id": 1, "result": "hi"}])
+        self.host.channel.push({"type": "status"})
+        self.assertEqual(json.loads(self.request("POST", "/orca/poll", {"ack": 2}, headers=origin)[1]), {"messages": [{"type": "status"}], "seq": 3})
 
     def test_localhost_is_the_same_page(self):
         host = "localhost:%d" % self.port
@@ -204,10 +237,13 @@ class Http(unittest.TestCase):
         conn.close()
         self.assertEqual(self.messages, [])
 
-    def test_two_polls_at_most(self):
+    def test_one_waiting_poll_per_page_at_most(self):
+        # FND-023: every page the host keeps (SESSIONS_MAX) may hold its poll; one more gets 503.
+        self.assertEqual(pagehost.POLLS_MAX, pagehost.SESSIONS_MAX)
         done = []
+        sids = [c * 32 for c in "abcdef"[:pagehost.POLLS_MAX]]
         threads = [threading.Thread(target=lambda sid=sid: done.append(self.request("POST", "/orca/poll", {}, headers={"X-Orca-Session": sid})[0]),
-                                    daemon=True) for sid in ("a" * 32, "b" * 32)]
+                                    daemon=True) for sid in sids]
         for t in threads:
             t.start()
         time.sleep(0.3)
@@ -215,7 +251,21 @@ class Http(unittest.TestCase):
         self.host.channel.push({"type": "status"})
         for t in threads:
             t.join(10)
-        self.assertEqual(done, [200, 200])
+        self.assertEqual(done, [200] * pagehost.POLLS_MAX)
+
+    def test_a_closed_channel_answers_polls_with_503(self):
+        # FND-024: an empty 200 at once made a page left open spin; 503 makes it back off.
+        self.host.channel.close()
+        self.assertEqual(self.request("POST", "/orca/poll", {})[0], 503)
+
+    def test_a_poll_waiting_when_the_channel_closes_gets_503(self):
+        got = []
+        t = threading.Thread(target=lambda: got.append(self.request("POST", "/orca/poll", {})[0]), daemon=True)
+        t.start()
+        time.sleep(0.3)
+        self.host.channel.close()
+        t.join(10)
+        self.assertEqual(got, [503])
 
     def test_handles_only_its_paths(self):
         self.assertTrue(pagehost.PageHost.handles("GET", "/?x=1"))
@@ -223,6 +273,34 @@ class Http(unittest.TestCase):
         self.assertFalse(pagehost.PageHost.handles("GET", "/orca/poll"))
         self.assertFalse(pagehost.PageHost.handles("GET", "/api/version"))
 
+
+
+class ConnectSources(unittest.TestCase):
+    """FND-013: a plugin adds hosts to connect-src through PageHost, not by patching the module's CSP."""
+
+    def test_default_policy_is_unchanged(self):
+        html, csp = pagehost.page_with_nonce("<script>1</script>")
+        nonce = re.search(r'nonce="([^"]+)"', html).group(1)
+        self.assertEqual(csp, pagehost.CSP % nonce)
+        self.assertIn("connect-src 'self';", csp)
+
+    def test_sources_are_appended_to_connect_src_only(self):
+        _, csp = pagehost.page_with_nonce("<script>1</script>", ("https://*.example.com:*", "wss://cam.example.net"))
+        self.assertIn("connect-src 'self' https://*.example.com:* wss://cam.example.net;", csp)
+        self.assertEqual(csp.count("example"), 2)
+
+    def test_page_host_serves_its_sources(self):
+        host = pagehost.PageHost(lambda: "<p>x</p>", lambda m: None, lambda: KEY, connect_src=["https://*.example.com"])
+        _, csp = pagehost.page_with_nonce("<p>x</p>", host.connect_src)
+        self.assertIn("connect-src 'self' https://*.example.com;", csp)
+
+    def test_a_source_that_could_change_the_policy_is_refused(self):
+        for bad in ("https://a.example.com; script-src *", "'unsafe-inline'", "*", "https://a b", "", "data:",
+                    "javascript:alert(1)", "https://a.example.com,x", None, 5):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                pagehost.PageHost(lambda: "", lambda m: None, lambda: KEY, connect_src=[bad])
+        with self.assertRaises(ValueError):
+            pagehost.PageHost(lambda: "", lambda m: None, lambda: KEY, connect_src="https://a.example.com")
 
 
 class HandlerFailure(Http):

@@ -53,7 +53,7 @@ onMounted(() => {
 <template>
   <PrinterBar plugin="kobra" tab="dashboard" state="busy" />
   <main class="oui-page" role="tabpanel" aria-labelledby="oui-tab-dashboard">
-    <OuiPageHeader title="Anycubic Kobra X" meta="192.168.1.50 · Firmware 2.0.2.8">
+    <OuiPageHeader title="Anycubic Kobra X" meta="192.0.2.50 · Firmware 2.0.2.8">
       <template #actions><span v-if="state === 'header'" id="dash-actions" /><Button :label="t('Rename', 'Renomear')" severity="secondary" text><template #icon><OuiIcon :icon="I.edit" :size="14" /></template></Button></template>
     </OuiPageHeader>
     <OuiDashboard ref="dash" v-model="stored" :widgets="widgets" :defaults="defaults" :narrow-at="900" :edit-to="state === 'header' ? '#dash-actions' : state === 'lost' ? '#not-on-this-page' : undefined" />

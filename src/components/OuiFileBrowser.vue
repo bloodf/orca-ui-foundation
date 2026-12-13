@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, useId, watch } from 'vue';
 import Button from 'primevue/button';
 import Select from 'primevue/select';
 import OuiConfirm from './OuiConfirm.vue';
@@ -102,8 +102,12 @@ const props = withDefaults(defineProps<{ /** The storage's folders, flat. None: 
 const emit = defineEmits<{ 'update:folder': [id: string]; 'update:selected': [ids: string[]]; move: [payload: { ids: string[]; to: string }]; delete: [ids: string[]]; open: [id: string]; retry: []; 'create-folder': [payload: { parent: string; name: string }];
   rename: [payload: { id: string; name: string; folder: boolean }]; 'move-folder': [payload: { id: string; to: string }]; 'delete-folder': [id: string]; 'update:view': [view: 'list' | 'grid']; /** Read the storage again (the context menus' Refresh). */ refresh: [] }>();
 const hasTree = computed(() => props.folders.length > 0);
-// Loading too: the list being read may not hold what is selected now.
-const locked = computed(() => props.readonly || props.busy || props.loading || !!byId.value.get(props.folder)?.readonly);
+const nameErrorId = `${useId()}-nameerror`;   // per instance: two browsers on one page must not share it
+// What forbids changing anything here: a question or an edit begun before goes when this turns true.
+const held = computed(() => props.readonly || props.busy || !!byId.value.get(props.folder)?.readonly);
+// Loading too: the list being read may not hold what is selected now, so nothing starts or is sent while it loads. A plain
+// reload of the same folder keeps an open question or edit (`held` does not include loading); the new list re-checks it.
+const locked = computed(() => held.value || props.loading);
 
 // ---- folders -------------------------------------------------------------------------------------------------------
 const byId = computed(() => new Map(props.folders.map(f => [f.id, f])));
@@ -238,7 +242,7 @@ function move(to: string, ids = props.selected) { if (!canMove.value || locked.v
 function onMoveChoice(to: string | null) { if (to) move(to); nextTick(() => { moveChoice.value = null; }); }
 const confirming = ref<string[]>([]);
 function askDelete(ids: string[] = props.selected) { if (!locked.value && ids.length) confirming.value = [...ids]; }
-function confirmDelete() { const ids = confirming.value; confirming.value = []; if (!locked.value && ids.length) emit('delete', ids); }
+function confirmDelete() { if (props.loading) return; const ids = confirming.value; confirming.value = []; if (!locked.value && ids.length) emit('delete', ids); }
 const confirmNames = computed(() => confirming.value.slice(0, 4).map(id => props.files.find(f => f.id === id)?.name ?? id));
 
 // Dragging files onto a folder. Pointer events, not HTML5 drag and drop: OrcaSlicer on macOS replaces WKWebView's drop
@@ -380,7 +384,8 @@ const editOff = computed(() => props.readonly || props.busy);
 const canCreate = (id: string) => props.creatable && hasTree.value && !!byId.value.get(id) && !byId.value.get(id)?.readonly;
 const canEditFolder = (id: string) => !!byId.value.get(id)?.parent && !byId.value.get(id)?.readonly && !byId.value.get(id)?.locked;
 const parentOf = (id: string) => byId.value.get(id)?.parent ?? '';
-/** The names already used where the edited name goes (any case), the edited item itself left out. */
+/** The names already used where the edited name goes (any case), the edited item itself left out. Case is ignored on
+ *  purpose: stricter than a printer's case-sensitive storage, and right for a FAT-formatted USB stick. */
 function takenNames(e: Editing): Set<string> {
   const list = e.folder ? (children.value.get(e.op === 'new' ? e.id : parentOf(e.id)) ?? []) : props.files;
   return new Set(list.filter(f => f.id !== (e.op === 'rename' ? e.id : null)).map(f => f.name.toLowerCase()));
@@ -411,9 +416,10 @@ function nameError(e: Editing): OuiFolderNameError | null {
 }
 /** The edit is still allowed as the props are now (a print may have started since it began: the page sets `readonly`). */
 const mayEdit = (e: Editing) => !editOff.value && (e.op === 'new' ? canCreate(e.id)
-  : props.renamable && (e.folder ? canEditFolder(e.id) : !locked.value));
+  : props.renamable && (e.folder ? canEditFolder(e.id) : !held.value));
 async function commitEdit() {
   const e = editing.value; if (!e || e.busy) return;
+  if (props.loading && !e.folder) return;   // the file list is being read again: the field stays until it is in
   if (!mayEdit(e)) { endEdit(); return; }
   if (e.op === 'rename' && e.name === e.was) { endEdit(); return; }
   const reason = nameError(e);
@@ -491,7 +497,7 @@ const moveChoices = computed(() => (moving.value?.folder ? folderTargets(moving.
 function askMoveFiles(ids: string[]) { if (canMove.value && !locked.value) moving.value = { ids, folder: false, to: null }; }
 function askMoveFolder(id: string) { if (props.foldersMovable && !editOff.value && canEditFolder(id)) moving.value = { ids: [id], folder: true, to: null }; }
 function confirmMove() {
-  const m = moving.value; if (!m?.to) return; moving.value = null;
+  const m = moving.value; if (!m?.to || (props.loading && !m.folder)) return; moving.value = null;
   if (!m.folder) move(m.to, m.ids);   // move() checks the folder and the read-only state again
   else if (props.foldersMovable && !editOff.value && canEditFolder(m.ids[0]) && folderTargets(m.ids[0]).some(t => t.id === m.to)) emit('move-folder', { id: m.ids[0], to: m.to });
 }
@@ -502,10 +508,20 @@ function confirmDeleteFolder() { const id = deletingFolder.value; deletingFolder
 // Another folder opened: what was selected, and a delete or move question about it, were the old folder's.
 watch(() => props.folder, () => { confirming.value = []; if (moving.value && !moving.value.folder) moving.value = null; if (props.selected.length) setSelected([]); });
 // A question asked while it was allowed goes when it no longer is (a print starts: the page sets `readonly`).
-watch([locked, editOff], () => {
-  if (locked.value) { confirming.value = []; if (moving.value && !moving.value.folder) moving.value = null; }
+watch([held, editOff], () => {
+  if (held.value) { confirming.value = []; if (moving.value && !moving.value.folder) moving.value = null; }
   if (editOff.value) { deletingFolder.value = null; if (moving.value?.folder) moving.value = null; }
   if (editing.value && !editing.value.busy && !mayEdit(editing.value)) editing.value = null;
+});
+// A new file list (a reload): a question or a rename about files no longer in it goes, or keeps only those still there.
+watch(() => props.files, files => {
+  const ids = new Set(files.map(f => f.id));
+  if (confirming.value.some(id => !ids.has(id))) confirming.value = confirming.value.filter(id => ids.has(id));
+  if (moving.value && !moving.value.folder && moving.value.ids.some(id => !ids.has(id))) {
+    const left = moving.value.ids.filter(id => ids.has(id));
+    moving.value = left.length ? { ...moving.value, ids: left } : null;
+  }
+  if (editing.value && editing.value.op === 'rename' && !editing.value.folder && !editing.value.busy && !ids.has(editing.value.id)) editing.value = null;
 });
 // A folder that turns read only or locked while its Move question is open: the question goes.
 watch(() => props.folders, () => { if (moving.value?.folder && !canEditFolder(moving.value.ids[0])) moving.value = null; });
@@ -561,17 +577,17 @@ onUpdated(() => { if (hadFocus) holdFocus(); hadFocus = false; });
           @contextmenu="onFolderMenu($event, node.folder.id)" @pointerdown="onFolderPointerDown($event, node.folder.id)" @dragstart.prevent>
           <span class="oui-files-twisty" :data-branch="node.branch || undefined" aria-hidden="true" @click.stop="node.branch && toggle(node.folder.id)"><OuiIcon v-if="node.branch" :icon="node.open ? chevronDown : chevronRight" :size="14" /></span>
           <OuiIcon :icon="folderIcon" :size="15" /><template v-if="editing?.op === 'rename' && editing.id === node.folder.id"><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
-              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? 'oui-files-nameerror' : undefined" maxlength="300"
+              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
-              <span v-if="editing.error" id="oui-files-nameerror" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></template><span v-else class="oui-truncate oui-files-foldername">{{ node.folder.name }}</span>
+              <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></template><span v-else class="oui-truncate oui-files-foldername">{{ node.folder.name }}</span>
           <span v-if="node.folder.count != null" class="oui-meta oui-num">{{ node.folder.count }}</span>
         </div>
         <div v-if="editing?.op === 'new' && !editing.inList && editing.id === node.folder.id" role="treeitem" class="oui-files-newfolder" :aria-level="node.depth + 1" :style="{ paddingInlineStart: 4 + node.depth * 16 + 'px' }">
           <span class="oui-files-twisty" aria-hidden="true" /><OuiIcon :icon="folderIcon" :size="15" />
           <span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
-              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? 'oui-files-nameerror' : undefined" maxlength="300"
+              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
-              <span v-if="editing.error" id="oui-files-nameerror" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span>
+              <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span>
         </div></template>
       </div>
       <div v-if="$slots.rail" class="oui-files-railfoot"><slot name="rail" /></div>
@@ -619,16 +635,16 @@ onUpdated(() => { if (hadFocus) holdFocus(); hadFocus = false; });
           <tbody v-if="loading"><tr v-for="n in 6" :key="n" class="oui-files-skeleton"><td /><td><span class="oui-skeleton" :style="{ width: 40 + (n * 37) % 45 + '%' }" /></td><td v-for="c in columns ?? []" :key="c.key" class="oui-files-extra"><span class="oui-skeleton" /></td><td><span class="oui-skeleton" /></td><td class="oui-files-col-modified"><span class="oui-skeleton" /></td></tr></tbody>
           <tbody v-else>
             <tr v-if="editing?.op === 'new' && editing.inList" class="oui-files-newrow"><td /><td :colspan="3 + (columns?.length ?? 0)"><div class="oui-files-name"><OuiThumb :size="32" :icon="folderIcon" /><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
-              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? 'oui-files-nameerror' : undefined" maxlength="300"
+              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
-              <span v-if="editing.error" id="oui-files-nameerror" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></div></td></tr>
+              <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></div></td></tr>
             <tr v-for="f in rows" :key="f.id" class="oui-files-row" :data-file="f.id" :aria-selected="picked.has(f.id) && !looking" :aria-current="(looking && looked === f.id) || undefined" :tabindex="(rowFocus ?? rows[0].id) === f.id ? 0 : -1"
               :data-dragged="dragging.includes(f.id) || undefined" @click="onRowClick($event, f.id)" @dblclick="emit('open', f.id)" @focus="rowFocus = f.id" @pointerdown="onRowPointerDown($event, f.id)" @contextmenu="onFileMenu($event, f.id)" @dragstart.prevent>
               <td class="oui-files-check" @click.stop><input type="checkbox" tabindex="-1" :checked="picked.has(f.id) && !looking" :aria-label="labels.select(f.name)" @click="onCheck($event, f.id)"></td>
               <td><div class="oui-files-name"><OuiThumb :src="f.thumb" :size="32" :icon="fileIcon" /><template v-if="editing?.op === 'rename' && editing.id === f.id"><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
-              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? 'oui-files-nameerror' : undefined" maxlength="300"
+              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
-              <span v-if="editing.error" id="oui-files-nameerror" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></template>
+              <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></template>
                 <span v-else class="oui-truncate" :title="f.name"><template v-for="(part, i) in nameParts(f)" :key="i"><mark v-if="part.hit" class="oui-files-hit">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span><span v-if="f.kind" class="oui-chip">{{ f.kind }}</span></div></td>
               <td v-for="c in columns ?? []" :key="c.key" class="oui-files-extra" :class="{ 'oui-num': c.numeric !== false }" :data-column="c.key">{{ cellText(f, c.key) }}</td>
               <td class="oui-num oui-files-col-size">{{ f.sizeText ?? '—' }}</td><td class="oui-num oui-muted oui-files-col-modified">{{ f.modifiedText ?? '—' }}</td>
@@ -639,16 +655,16 @@ onUpdated(() => { if (hadFocus) holdFocus(); hadFocus = false; });
           <template v-if="loading"><div v-for="n in 8" :key="n" class="oui-files-card oui-files-skeleton"><span class="oui-skeleton oui-files-cardpic" /><span class="oui-skeleton" /></div></template>
           <template v-else>
             <div v-if="editing?.op === 'new' && editing.inList" class="oui-files-card oui-files-newrow"><span class="oui-files-cardpic"><OuiIcon :icon="folderIcon" :size="40" /></span><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
-              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? 'oui-files-nameerror' : undefined" maxlength="300"
+              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
-              <span v-if="editing.error" id="oui-files-nameerror" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></div>
+              <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></div>
             <div v-for="f in rows" :key="f.id" role="row" class="oui-files-row oui-files-card" :title="f.name" :data-file="f.id" :aria-selected="picked.has(f.id) && !looking" :aria-current="(looking && looked === f.id) || undefined" :tabindex="(rowFocus ?? rows[0].id) === f.id ? 0 : -1"
               :data-dragged="dragging.includes(f.id) || undefined" @click="onRowClick($event, f.id)" @dblclick="emit('open', f.id)" @focus="rowFocus = f.id" @pointerdown="onRowPointerDown($event, f.id)" @contextmenu="onFileMenu($event, f.id)" @dragstart.prevent>
               <span role="gridcell" class="oui-files-cardpic"><img v-if="f.thumb" :src="f.thumb" alt="" draggable="false" loading="lazy"><OuiIcon v-else :icon="fileIcon" :size="40" /></span>
               <span role="gridcell" class="oui-files-cardtext"><template v-if="editing?.op === 'rename' && editing.id === f.id"><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
-              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? 'oui-files-nameerror' : undefined" maxlength="300"
+              :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
-              <span v-if="editing.error" id="oui-files-nameerror" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></template>
+              <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></template>
                 <span v-else class="oui-files-cardname" :title="f.name"><template v-for="(part, i) in cardParts(f)" :key="i"><mark v-if="part.hit" class="oui-files-hit">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
                 <span class="oui-meta oui-files-cardmeta">{{ [extOf(f.name), f.sizeText ?? '—'].filter(Boolean).join(' · ') }}</span></span>
             </div>

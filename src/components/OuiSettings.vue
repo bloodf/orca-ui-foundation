@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import OuiIcon from './OuiIcon.vue';
 import { error, warning, type OuiIconData } from '../icons';
 import { toastList } from './toast';
@@ -28,6 +28,12 @@ const root = ref<HTMLElement>();
 const body = ref<HTMLElement>();
 const tabs = ref<HTMLElement>();
 const foot = ref<HTMLElement>();
+// Per instance: two settings blocks on one page must not share ids.
+const uid = useId(), panelId = `${uid}-panel`, tabId = (id: string) => `${uid}-tab-${id}`;
+// The tabs are a vertical list, or a horizontal strip in a narrow container (the CSS container query): say which.
+const orientation = ref<'vertical' | 'horizontal'>('vertical');
+function orient() { if (tabs.value) orientation.value = getComputedStyle(tabs.value).display === 'flex' ? 'horizontal' : 'vertical'; }
+let shape: ResizeObserver | undefined;
 // While the save bar is on screen the toast stack sits above it (--oui-toast-bottom on the root, read by OuiToastHost).
 // A settings view kept mounted but hidden (v-show on another tab) has a bar of height 0 and gives the space back.
 let footSet = false;
@@ -70,7 +76,7 @@ function sync() {
     if (el) el.hidden = !stacked() && s.id !== current.value;
   }
 }
-watch(() => props.layout, sync, { flush: 'post' });
+watch(() => props.layout, () => { sync(); orient(); }, { flush: 'post' });
 watch(current, (id) => {
   sync();
   if (stacked()) { body.value?.querySelector<HTMLElement>(`#${CSS.escape(id)}`)?.scrollIntoView?.({ block: 'start' }); return; }
@@ -160,6 +166,7 @@ function watchAround() {
 const onHash = () => { const id = fromHash(); if (known(id)) select(id); };
 onMounted(() => {
   sync();
+  orient();
   if (stacked() && known(fromHash())) body.value?.querySelector<HTMLElement>(`#${CSS.escape(current.value)}`)?.scrollIntoView?.({ block: 'start' });
   if (body.value && typeof MutationObserver !== 'undefined') {
     mutations = new MutationObserver(sync);
@@ -177,12 +184,14 @@ onMounted(() => {
     footSizes.observe(document.body);
     if (root.value) footSizes.observe(root.value);
     sizes = new ResizeObserver(remeasure);
+    shape = new ResizeObserver(orient);
+    if (root.value) shape.observe(root.value);
     if (typeof MutationObserver !== 'undefined') around = new MutationObserver(watchAround);
     watchAround();
   }
 });
 onBeforeUnmount(() => {
-  mutations?.disconnect(); sizes?.disconnect(); around?.disconnect(); footSizes?.disconnect(); cancelAnimationFrame(liftFrame);
+  shape?.disconnect(); mutations?.disconnect(); sizes?.disconnect(); around?.disconnect(); footSizes?.disconnect(); cancelAnimationFrame(liftFrame);
   window.removeEventListener('resize', relift); window.removeEventListener('scroll', relift);
   if (footSet) document.documentElement.style.removeProperty('--oui-toast-bottom');
   cancelAnimationFrame(frame);
@@ -192,16 +201,16 @@ onBeforeUnmount(() => {
 <template>
   <div ref="root" class="oui-settings"><div class="oui-settings-grid" :data-layout="layout === 'stack' ? 'stack' : undefined">
     <nav v-if="layout !== 'stack'" class="oui-settings-nav" :aria-label="navLabel">
-      <div ref="tabs" class="oui-settings-tabs" role="tablist" aria-orientation="vertical" :aria-label="navLabel" @keydown="onKey">
-        <button v-for="s in sections" :key="s.id" type="button" role="tab" class="oui-settings-link" :id="'oui-settings-tab-' + s.id" :data-section="s.id"
-          :aria-selected="current === s.id" :aria-current="current === s.id ? 'true' : undefined" aria-controls="oui-settings-panel"
+      <div ref="tabs" class="oui-settings-tabs" role="tablist" :aria-orientation="orientation" :aria-label="navLabel" @keydown="onKey">
+        <button v-for="s in sections" :key="s.id" type="button" role="tab" class="oui-settings-link" :id="tabId(s.id)" :data-section="s.id"
+          :aria-selected="current === s.id" :aria-current="current === s.id ? 'true' : undefined" :aria-controls="panelId"
           :tabindex="current === s.id ? 0 : -1" :data-state="s.state" @click="select(s.id)">
           <OuiIcon v-if="s.icon" :icon="s.icon" :size="15" /><span>{{ s.label }}</span>
           <OuiIcon v-if="s.state" :icon="s.state === 'error' ? error : warning" :size="13" class="oui-settings-flag" />
         </button>
       </div>
     </nav>
-    <div id="oui-settings-panel" ref="body" class="oui-settings-body" :role="layout === 'stack' ? 'region' : 'tabpanel'" :aria-labelledby="layout === 'stack' ? undefined : 'oui-settings-tab-' + current"
+    <div :id="panelId" ref="body" class="oui-settings-body" :role="layout === 'stack' ? 'region' : 'tabpanel'" :aria-labelledby="layout === 'stack' ? undefined : tabId(current)"
       :aria-label="layout === 'stack' ? navLabel : undefined" tabindex="-1"><slot /></div>
     <footer v-if="$slots.footer" ref="foot" class="oui-settings-foot"><slot name="footer" /></footer>
   </div></div>

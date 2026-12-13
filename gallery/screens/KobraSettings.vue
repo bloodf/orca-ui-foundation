@@ -36,9 +36,9 @@ const sections = [
   { id: 'interface', label: t('Interface', 'Interface'), icon: I.languages },
   { id: 'about', label: t('About', 'Sobre'), icon: I.info },
 ];
-const name = ref('Bench Kobra'); const host = ref('192.168.1.50'); const language = ref('auto'); const refresh = ref(30);
+const name = ref('Bench Kobra'); const host = ref('192.0.2.50'); const language = ref('auto'); const refresh = ref(30);
 // What is stored: the two fields differ from it unless state=clean.
-const stored = ref(props.state === 'clean' ? { name: name.value, host: host.value } : { name: 'Kobra', host: '192.168.1.49' });
+const stored = ref(props.state === 'clean' ? { name: name.value, host: host.value } : { name: 'Kobra', host: '192.0.2.49' });
 const changed = computed(() => [name.value !== stored.value.name && t('Printer name', 'Nome da impressora'), host.value !== stored.value.host && t('Address', 'Endereço')].filter(Boolean).join(', '));
 const waiting = ref(props.state === 'banner');
 onMounted(() => { if (waiting.value) setTimeout(() => { waiting.value = false; }, 700); });
@@ -61,7 +61,7 @@ onMounted(async () => {
   if (field) { field.value = printerState === 'printers-error' ? '192.0.2.11' : '192.0.2.20'; field.dispatchEvent(new Event('input')); }
   if (printerState === 'printers-error') { await new Promise(r => setTimeout(r, 30)); document.querySelector<HTMLElement>('[data-test="printer-edit-save"]')?.click(); }
 });
-const spoolman = ref('http://192.168.1.10:7912'); const auto = ref(true); const report = ref(true);
+const spoolman = ref('http://192.0.2.10:7912'); const auto = ref(true); const report = ref(true);
 </script>
 
 <template>
