@@ -122,7 +122,7 @@ function remove() { if (removing.value) emit('remove', removing.value.id); remov
 
   <slot name="found" />
 
-  <OuiConfirm :visible="!!removing" :title="L.removeTitle.replace('{name}', removing?.name ?? '')" :confirm-label="L.remove" :cancel-label="L.cancel" danger
+  <OuiConfirm :visible="!!removing" :title="L.removeTitle.replace('{name}', () => removing?.name ?? '')" :confirm-label="L.remove" :cancel-label="L.cancel" danger
     @update:visible="v => v || (removing = null)" @confirm="remove" />
 </template>
 <style>

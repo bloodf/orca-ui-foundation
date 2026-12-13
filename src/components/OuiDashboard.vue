@@ -28,7 +28,7 @@ export type { OuiDashboardState, OuiLayoutItem, OuiWidgetValue };
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, ref, shallowRef, watch, type RendererElement } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, ref, shallowRef, useId, watch, type RendererElement } from 'vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
@@ -96,10 +96,15 @@ const strip = ref<Strip | null>(null);
 const name = ref('');
 const nameError = ref('');
 const nameField = ref<{ $el: HTMLInputElement } | null>(null);
+// Per instance: two dashboards on one page must not share ids.
+const uid = useId(), stripId = `${uid}-strip`, nameId = `${uid}-name`, nameErrorId = `${uid}-name-error`;
+const keepButton = ref<{ $el: HTMLElement } | null>(null);
 function open(s: Strip) {
   strip.value = strip.value?.kind === s.kind && (s.kind !== 'settings' || (strip.value as { id: string }).id === s.id) ? null : s;
   name.value = s.kind === 'rename' ? layout.value.name : ''; nameError.value = '';
   if (s.kind === 'new' || s.kind === 'rename') void nextTick(() => nameField.value?.$el.focus());
+  // The delete question is an alertdialog: announced only when focus moves into it. Keep is the safe choice.
+  if (s.kind === 'delete' && strip.value) void nextTick(() => keepButton.value?.$el.focus());
   if (s.kind === 'settings' && strip.value) void nextTick(() => grid.value?.querySelector<HTMLElement>('.oui-dash-pop :is(input, [role="combobox"], button)')?.focus());
 }
 function closeSettings() {
@@ -137,10 +142,18 @@ function commitName() {
 }
 function deleteLayout() {
   const ls = state.value.layouts.filter((_, i) => i !== state.value.active);
+  if (!ls.length) { closeDelete(); return; }   // the stored state changed under the open question: nothing to delete
   store({ active: 0, layouts: ls });
   draft.value = ls[0].items.map(i => ({ ...i }));
-  strip.value = null;
+  closeDelete();
 }
+/** The delete question goes; focus back to the layout menu's button it came from. */
+function closeDelete() {
+  strip.value = null;
+  void nextTick(() => document.querySelector<HTMLElement>(`[data-test="dash-menu"][data-dash="${uid}"]`)?.focus());
+}
+// Another window left this one layout while the question was open: it can't be answered any more.
+watch(() => state.value.layouts.length, n => { if (n < 2 && strip.value?.kind === 'delete') closeDelete(); });
 function resetLayout() { draft.value = validate(null, props.widgets, props.defaults).layouts[0].items; say(L.value.reset); }
 function addWidget(id: string) { const s = sizeOf(id); if (!s) return; draft.value = add(draft.value, id, s); say(placeText(id)); }
 function removeWidget(id: string) { draft.value = remove(draft.value, id); if (strip.value?.kind === 'settings' && strip.value.id === id) strip.value = null; say(L.value.removed(titleOf(id))); }
@@ -332,13 +345,13 @@ defineExpose({ edit: startEdit, save: saveEdit, cancel: stopEdit });
         <Select v-if="options.length > 1 || editing" :model-value="state.active" :options="options" option-label="label" option-value="value" size="small"
                 :aria-label="L.layout" :disabled="dirty" class="oui-dash-pick" data-test="dash-layout" @update:model-value="choose" />
         <template v-if="editing">
-          <Button severity="secondary" text size="small" :aria-label="L.layoutMenu" :title="L.layoutMenu" aria-haspopup="menu" :aria-expanded="menu?.isOpen ?? false" data-test="dash-menu"
+          <Button severity="secondary" text size="small" :aria-label="L.layoutMenu" :title="L.layoutMenu" aria-haspopup="menu" :aria-expanded="menu?.isOpen ?? false" data-test="dash-menu" :data-dash="uid"
                   @click="menu?.isOpen ? menu.close(true) : menu?.open($event, layoutItems)">
             <template #icon><OuiIcon :icon="more" :size="14" /></template></Button>
           <Button severity="secondary" text size="small" :label="L.reset" data-test="dash-reset" @click="resetLayout">
             <template #icon><OuiIcon :icon="undo" :size="14" /></template></Button>
           <span class="oui-spacer" />
-          <Button severity="secondary" size="small" :label="L.add" :aria-expanded="strip?.kind === 'add'" aria-controls="oui-dash-strip" data-test="dash-add" @click="open({ kind: 'add' })">
+          <Button severity="secondary" size="small" :label="L.add" :aria-expanded="strip?.kind === 'add'" :aria-controls="stripId" data-test="dash-add" @click="open({ kind: 'add' })">
             <template #icon><OuiIcon :icon="plus" :size="14" /></template></Button>
           <Button severity="secondary" text size="small" :label="L.cancel" data-test="dash-cancel" @click="stopEdit" />
           <Button size="small" :label="L.save" data-test="dash-save" @click="saveEdit"><template #icon><OuiIcon :icon="check" :size="14" /></template></Button>
@@ -351,19 +364,19 @@ defineExpose({ edit: startEdit, save: saveEdit, cancel: stopEdit });
       </div>
     </Teleport>
 
-    <div v-if="editing && strip && strip.kind !== 'settings'" id="oui-dash-strip" class="oui-dash-strip" data-test="dash-strip">
+    <div v-if="editing && strip && strip.kind !== 'settings'" :id="stripId" class="oui-dash-strip" data-test="dash-strip">
       <form v-if="strip.kind === 'new' || strip.kind === 'rename'" class="oui-dash-name" @submit.prevent="commitName">
-        <label for="oui-dash-name" class="oui-strong">{{ strip.kind === 'new' ? L.newLayout : L.rename }}</label>
-        <InputText id="oui-dash-name" ref="nameField" v-model="name" size="small" :maxlength="40" :invalid="!!nameError" :aria-describedby="nameError ? 'oui-dash-name-error' : undefined"
+        <label :for="nameId" class="oui-strong">{{ strip.kind === 'new' ? L.newLayout : L.rename }}</label>
+        <InputText :id="nameId" ref="nameField" v-model="name" size="small" :maxlength="40" :invalid="!!nameError" :aria-describedby="nameError ? nameErrorId : undefined" data-test="dash-name"
                    @input="nameError = ''" @keydown.escape.prevent="strip = null" />
         <Button type="submit" size="small" :label="strip.kind === 'new' ? L.create : L.apply" data-test="dash-name-ok" />
         <Button severity="secondary" text size="small" :label="L.cancel" @click="strip = null" />
-        <span v-if="nameError" id="oui-dash-name-error" class="oui-dash-error" role="alert">{{ nameError }}</span>
+        <span v-if="nameError" :id="nameErrorId" class="oui-dash-error" role="alert">{{ nameError }}</span>
       </form>
       <div v-else-if="strip.kind === 'delete'" class="oui-dash-name" role="alertdialog" :aria-label="L.remove">
         <span>{{ L.removeAsk(layout.name) }}</span>
         <Button severity="danger" size="small" :label="L.remove" data-test="dash-delete-ok" @click="deleteLayout" />
-        <Button severity="secondary" text size="small" :label="L.keep" @click="strip = null" />
+        <Button ref="keepButton" severity="secondary" text size="small" :label="L.keep" @click="closeDelete" @keydown.escape.prevent="closeDelete" />
       </div>
       <div v-else-if="strip.kind === 'add'" class="oui-dash-cat" role="group" :aria-label="L.addTitle" data-test="dash-catalogue">
         <div v-for="w in widgets" :key="w.id" class="oui-dash-cat-item" :data-widget="w.id">

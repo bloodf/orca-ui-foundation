@@ -11,7 +11,9 @@ const known = computed(() => typeof props.fraction === 'number' && Number.isFini
 const pct = computed(() => (known.value ? Math.max(0, Math.min(1, props.fraction as number)) * 100 : 0));
 </script>
 <template>
-  <span class="oui-level" role="meter" :aria-label="label" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="known ? Math.round(pct) : undefined"
+  <!-- Without a label it is decoration (the amount is in text beside it): hidden from assistive technology, not an unnamed meter. -->
+  <span class="oui-level" :role="label ? 'meter' : undefined" :aria-label="label || undefined" :aria-hidden="label ? undefined : 'true'"
+    :aria-valuemin="label ? 0 : undefined" :aria-valuemax="label ? 100 : undefined" :aria-valuenow="label && known ? Math.round(pct) : undefined"
     :data-tone="tone ?? 'normal'" :data-unknown="!known || undefined"><span :style="{ width: pct + '%' }" /></span>
 </template>
 <style>

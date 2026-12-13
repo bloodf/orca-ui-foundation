@@ -16,7 +16,7 @@ defineProps<{ title?: string; icon?: OuiIconData; /** Colour of the header icon:
   <section class="oui-panel" :data-flush="flush || undefined" :data-fill="fill || undefined">
     <header v-if="title || $slots.title || $slots.actions" class="oui-panel-head">
       <OuiIcon v-if="icon" :icon="icon" :size="16" :tone="tone ?? 'neutral'" class="oui-panel-icon" />
-      <h2 class="oui-panel-title"><slot name="title">{{ title }}</slot></h2>
+      <h2 v-if="title || $slots.title" class="oui-panel-title"><slot name="title">{{ title }}</slot></h2>
       <OuiHint v-if="hint || $slots.hint" :id="hintId" :label="hintLabel ?? title ?? ''"><slot name="hint">{{ hint }}</slot></OuiHint>
       <span v-if="meta || $slots.meta" class="oui-panel-meta oui-meta"><slot name="meta">{{ meta }}</slot></span>
       <div v-if="$slots.actions" class="oui-panel-actions"><slot name="actions" /></div>
