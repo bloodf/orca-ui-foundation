@@ -40,7 +40,8 @@ CSP = ("default-src 'none'; script-src 'nonce-%s'; style-src 'unsafe-inline'; im
        "font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 BODY_MAX = 256 * 1024
 POLL_WAIT = 25.0        # s a poll waits for a message
-SESSION_IDLE = 60.0     # s without a poll before a page is forgotten
+SESSION_IDLE = 60.0     # s without a poll before a page counts as gone (active())
+SESSION_KEEP = 600.0    # s without a poll before its queue is dropped: a laptop asleep a few minutes keeps its replies
 SESSIONS_MAX = 4
 QUEUE_MAX = 200         # messages kept for a page between two polls; the oldest go first
 POLLS_MAX = SESSIONS_MAX   # polls waiting at once, one per page kept: more get a 503 and try again
@@ -62,13 +63,14 @@ class Channel:
 
     def _session(self, sid):
         now = self.clock()
-        for old in [s for s, v in self._sessions.items() if now - v["seen"] > SESSION_IDLE]:
+        for old in [s for s, v in self._sessions.items() if now - v["seen"] > SESSION_KEEP]:
             del self._sessions[old]
         entry = self._sessions.get(sid)
         if entry is None:
             if len(self._sessions) >= SESSIONS_MAX:   # ponytail: the oldest page goes; a 5th tab is not a use case
                 del self._sessions[min(self._sessions, key=lambda s: self._sessions[s]["seen"])]
-            entry = self._sessions[sid] = {"queue": collections.deque(maxlen=QUEUE_MAX), "seen": now}
+            # sent: the last batch answered, kept until the next poll says it arrived (seq); a lost answer is sent again.
+            entry = self._sessions[sid] = {"queue": collections.deque(maxlen=QUEUE_MAX), "seen": now, "seq": 0, "sent": []}
         entry["seen"] = now
         return entry
 
@@ -107,11 +109,20 @@ class Channel:
                 self._cond.notify_all()
             return False
 
-    def poll(self, sid, wait=POLL_WAIT):
-        """The page's queued messages; waits up to `wait` s for one."""
+    def poll(self, sid, wait=POLL_WAIT, ack=None):
+        """The page's queued messages; waits up to `wait` s for one. See batch()."""
+        return self.batch(sid, wait, ack)[1]
+
+    def batch(self, sid, wait=POLL_WAIT, ack=None):
+        """(seq, messages): the page's queued messages, waiting up to `wait` s for one, numbered. ack: the seq of the
+        last batch the page got; another number means that answer was lost, and its messages come again first. None
+        (a page built before 5.27) acknowledges whatever was sent."""
         deadline = self.clock() + wait
         with self._cond:
             entry = self._session(sid)
+            if entry["sent"] and ack is not None and ack != entry["seq"]:
+                entry["queue"].extendleft(reversed(entry["sent"]))
+            entry["sent"] = []
             while not entry["queue"] and not self._closed:
                 left = deadline - self.clock()
                 if left <= 0:
@@ -120,7 +131,10 @@ class Channel:
                 entry = self._session(sid)
             out = list(entry["queue"])
             entry["queue"].clear()
-            return out
+            if out:
+                entry["seq"] += 1
+                entry["sent"] = out
+            return entry["seq"], out
 
     def active(self):
         """Whether a page polled lately."""
@@ -222,13 +236,14 @@ class PageHost:
         if path == POLL_PATH:
             if not self.polls.acquire(blocking=False):
                 return self._send(handler, 503, {"error": "busy"})
+            ack = message.get("ack") if isinstance(message, dict) else None
             try:
-                messages = self.channel.poll(sid)
+                seq, messages = self.channel.batch(sid, ack=ack if isinstance(ack, int) and not isinstance(ack, bool) else None)
             finally:
                 self.polls.release()
             if not messages and self.channel.closed:   # an empty 200 at once would make the page poll again at once
                 return self._send(handler, 503, {"error": "closed"})
-            return self._send(handler, 200, {"messages": messages})
+            return self._send(handler, 200, {"messages": messages, "seq": seq})
         try:
             self.on_message(self.channel.incoming(sid, message))
         except Exception as e:   # a bug in the plugin's handler: a failure status, so the page answers it (lost())

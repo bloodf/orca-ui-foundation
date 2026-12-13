@@ -63,6 +63,34 @@ class Channel(unittest.TestCase):
         self.assertEqual(ch.poll(SID, 5), [{"type": "status"}])
         self.assertLess(time.monotonic() - started, 2)
 
+    def test_a_lost_answer_is_sent_again_until_acknowledged(self):
+        # KBR-007: poll() emptied the queue before the HTTP answer arrived; a lost answer lost its replies.
+        ch = pagehost.Channel()
+        ch.batch(SID, 0, ack=0)
+        ch.push({"type": "status", "n": 1})
+        seq, got = ch.batch(SID, 0, ack=0)
+        self.assertEqual((seq, got), (1, [{"type": "status", "n": 1}]))
+        ch.push({"type": "status", "n": 2})
+        self.assertEqual(ch.batch(SID, 0, ack=0), (2, [{"type": "status", "n": 1}, {"type": "status", "n": 2}]))   # 1 never arrived
+        self.assertEqual(ch.batch(SID, 0, ack=2), (2, []))   # arrived: nothing again
+        ch.push({"type": "status", "n": 3})
+        self.assertEqual(ch.poll(SID, 0), [{"type": "status", "n": 3}])   # no ack (an older page): as before
+        self.assertEqual(ch.poll(SID, 0), [])
+
+    def test_a_page_asleep_for_minutes_keeps_its_replies(self):
+        now = [0.0]
+        ch = pagehost.Channel(clock=lambda: now[0])
+        msg = ch.incoming(SID, {"type": "cmd", "id": 5})
+        ch.batch(SID, 0, ack=0)
+        now[0] += pagehost.SESSION_IDLE + 120   # asleep: no poll for three minutes
+        self.assertFalse(ch.active())
+        self.assertTrue(ch.push({"type": "reply", "id": msg["id"], "result": "ok"}))
+        self.assertEqual(ch.batch(SID, 0, ack=0)[1], [{"type": "reply", "id": 5, "result": "ok"}])
+        now[0] += pagehost.SESSION_KEEP + 1
+        ch.push({"type": "status"})
+        self.assertEqual(ch.poll("e" * 32, 0), [])   # long gone: dropped, its queue with it
+        self.assertNotIn(SID, ch._sessions)
+
     def test_idle_pages_are_forgotten_and_queues_are_bounded(self):
         now = [0.0]
         ch = pagehost.Channel(clock=lambda: now[0])
@@ -72,7 +100,7 @@ class Channel(unittest.TestCase):
         got = ch.poll(SID, 0)
         self.assertEqual((len(got), got[0]["n"]), (pagehost.QUEUE_MAX, 10))
         self.assertTrue(ch.active())
-        now[0] += pagehost.SESSION_IDLE + 1
+        now[0] += pagehost.SESSION_KEEP + 1
         self.assertFalse(ch.active())
         ch.push({"type": "status"})
         self.assertEqual(ch.poll("e" * 32, 0), [])   # the idle page went, and nothing was queued for it
@@ -158,7 +186,12 @@ class Http(unittest.TestCase):
                   "Referer": "http://127.0.0.1:%d/" % self.port}
         self.assertEqual(self.request("POST", "/orca/message", {"type": "hello", "id": 1}, headers=origin)[0], 204)
         status, data, _ = self.request("POST", "/orca/poll", {}, headers=origin)
-        self.assertEqual((status, json.loads(data)), (200, {"messages": [{"type": "reply", "id": 1, "result": "hi"}]}))
+        self.assertEqual((status, json.loads(data)), (200, {"messages": [{"type": "reply", "id": 1, "result": "hi"}], "seq": 1}))
+        # The page did not get that answer (ack 0): the reply comes again; once acknowledged, not again.
+        self.assertEqual(json.loads(self.request("POST", "/orca/poll", {"ack": 0}, headers=origin)[1])["messages"],
+                         [{"type": "reply", "id": 1, "result": "hi"}])
+        self.host.channel.push({"type": "status"})
+        self.assertEqual(json.loads(self.request("POST", "/orca/poll", {"ack": 2}, headers=origin)[1]), {"messages": [{"type": "status"}], "seq": 3})
 
     def test_localhost_is_the_same_page(self):
         host = "localhost:%d" % self.port

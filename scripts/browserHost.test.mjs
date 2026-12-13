@@ -202,3 +202,14 @@ test('a poll that hangs goes offline and polls again (FND-006)', async () => {
   for (let i = 0; i < 10; i++) await flush();
   assert.deepEqual(states.slice(0, 2), ['offline', 'connected']);
 });
+
+test('each poll acknowledges the last batch it got, so the plugin can send a lost one again (KBR-007)', async () => {
+  const { mod, win, calls, polls } = await setup();
+  mod.installBrowserHost({}, win);
+  await flush();
+  polls.shift()({ status: 200, ok: true, json: async () => ({ messages: [{ type: 'status' }], seq: 4 }) });
+  await flush(); await flush();
+  polls.shift()({ status: 200, ok: true, json: async () => ({ messages: [] }) });   // an older plugin: no seq
+  await flush(); await flush();
+  assert.deepEqual(calls.filter(c => c.path === '/orca/poll').map(c => c.body), [{ ack: 0 }, { ack: 4 }, { ack: 4 }]);
+});

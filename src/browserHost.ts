@@ -100,16 +100,20 @@ export function installBrowserHost(options: BrowserHostOptions = {}, win: HostWi
   const sleep = (ms: number) => new Promise<void>(resolve => { win.setTimeout(resolve, ms); });
   void (async () => {
     let failures = 0;
+    // The seq of the last batch received: the plugin sends a batch again until a poll acknowledges it, so an answer
+    // lost on the way (Wi-Fi drop, a poll past its deadline) loses no message.
+    let ack = 0;
     for (;;) {
       if (failures) await sleep(RETRY_MS[Math.min(failures, RETRY_MS.length) - 1]);
       try {
-        const r = await call(POLL, {}, pollMs);
+        const r = await call(POLL, { ack }, pollMs);
         // Refused: no key (a browser outside OrcaSlicer, or OrcaSlicer's first load before it adds the key) or a wrong
         // one. Polling on would count wrong keys against the plugin's lockout: stop. Anything else not ok (429 while
         // locked, 503 while every poll slot is taken or the plugin is closing, a poll past its deadline) is tried again later.
         if (refusedStatus(r.status)) { setState('refused'); return; }
         if (!r.ok) throw new Error(String(r.status));
         const data = await r.json();
+        if (Number.isInteger(data?.seq)) ack = data.seq;
         failures = 0;
         setState('connected');
         for (const m of Array.isArray(data?.messages) ? data.messages : []) dispatch(m);
