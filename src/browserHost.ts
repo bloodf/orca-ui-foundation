@@ -13,15 +13,21 @@ interface HostWindow {
   fetch: typeof fetch;
   crypto: { getRandomValues<T extends ArrayBufferView>(array: T): T };
   setTimeout: (fn: () => void, ms: number) => unknown;
+  clearTimeout?: (id: any) => void;
 }
 
 export interface BrowserHostOptions {
   /** The error of a reply the page waits for when its message could not be sent (in the page's language). */
   offlineText?: () => string;
+  /** ms a message may take before it counts as lost (default 20 s): one stuck request never holds back the rest. */
+  messageTimeoutMs?: number;
+  /** ms a poll may take (default 35 s, a little over the plugin's 25 s wait) before the channel counts as offline. */
+  pollTimeoutMs?: number;
 }
 
 const MESSAGE = '/orca/message', POLL = '/orca/poll';
 const RETRY_MS = [1000, 2000, 5000, 10000];
+const MESSAGE_TIMEOUT_MS = 20000, POLL_TIMEOUT_MS = 35000;
 let installed = false;
 let state: BrowserHostState = 'connecting';
 const stateListeners = new Set<(s: BrowserHostState) => void>();
@@ -53,10 +59,20 @@ export function installBrowserHost(options: BrowserHostOptions = {}, win: HostWi
   const session = newSession(win);
   const handlers: Handler[] = [];
   const dispatch = (m: unknown) => handlers.forEach(h => { try { h(m); } catch { /* the page reports its own errors */ } });
-  const call = (path: string, body: unknown) => win.fetch(path, {
-    method: 'POST', cache: 'no-store', credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'X-Orca-Session': session }, body: JSON.stringify(body ?? null),
-  });
+  // Every request has a deadline (AbortController with a timer: AbortSignal.timeout is newer than the Safari 14 target).
+  const call = (path: string, body: unknown, ms: number) => {
+    const abort = typeof AbortController === 'function' ? new AbortController() : undefined;
+    let timer: unknown;
+    const late = new Promise<never>((_, reject) => {
+      timer = win.setTimeout(() => { abort?.abort(); reject(new Error('timeout')); }, ms);
+    });
+    const sent = win.fetch(path, {
+      method: 'POST', cache: 'no-store', credentials: 'same-origin', signal: abort?.signal,
+      headers: { 'Content-Type': 'application/json', 'X-Orca-Session': session }, body: JSON.stringify(body ?? null),
+    });
+    return Promise.race([sent, late]).finally(() => win.clearTimeout?.(timer));
+  };
+  const messageMs = options.messageTimeoutMs ?? MESSAGE_TIMEOUT_MS, pollMs = options.pollTimeoutMs ?? POLL_TIMEOUT_MS;
   // 429 is the plugin's one-minute lockout after wrong keys: the poll waits and tries again (with the right key it is
   // never counted). 401/403: no key, or a wrong one.
   const refusedStatus = (status: number) => status === 401 || status === 403;
@@ -73,7 +89,7 @@ export function installBrowserHost(options: BrowserHostOptions = {}, win: HostWi
     postMessage(m: unknown) {
       sending = sending.then(async () => {
         try {
-          const r = await call(MESSAGE, m);
+          const r = await call(MESSAGE, m, messageMs);
           if (refusedStatus(r.status) || r.status === 429) { setState(r.status === 429 ? 'offline' : 'refused'); lost(m); }
           else if (!r.ok) lost(m);
         } catch { setState('offline'); lost(m); }
@@ -87,10 +103,10 @@ export function installBrowserHost(options: BrowserHostOptions = {}, win: HostWi
     for (;;) {
       if (failures) await sleep(RETRY_MS[Math.min(failures, RETRY_MS.length) - 1]);
       try {
-        const r = await call(POLL, {});
+        const r = await call(POLL, {}, pollMs);
         // Refused: no key (a browser outside OrcaSlicer, or OrcaSlicer's first load before it adds the key) or a wrong
         // one. Polling on would count wrong keys against the plugin's lockout: stop. Anything else not ok (429 while
-        // locked, 503 while two polls wait) is tried again later.
+        // locked, 503 while every poll slot is taken or the plugin is closing, a poll past its deadline) is tried again later.
         if (refusedStatus(r.status)) { setState('refused'); return; }
         if (!r.ok) throw new Error(String(r.status));
         const data = await r.json();
