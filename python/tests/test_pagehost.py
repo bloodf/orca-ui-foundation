@@ -204,10 +204,13 @@ class Http(unittest.TestCase):
         conn.close()
         self.assertEqual(self.messages, [])
 
-    def test_two_polls_at_most(self):
+    def test_one_waiting_poll_per_page_at_most(self):
+        # FND-023: every page the host keeps (SESSIONS_MAX) may hold its poll; one more gets 503.
+        self.assertEqual(pagehost.POLLS_MAX, pagehost.SESSIONS_MAX)
         done = []
+        sids = [c * 32 for c in "abcdef"[:pagehost.POLLS_MAX]]
         threads = [threading.Thread(target=lambda sid=sid: done.append(self.request("POST", "/orca/poll", {}, headers={"X-Orca-Session": sid})[0]),
-                                    daemon=True) for sid in ("a" * 32, "b" * 32)]
+                                    daemon=True) for sid in sids]
         for t in threads:
             t.start()
         time.sleep(0.3)
@@ -215,7 +218,21 @@ class Http(unittest.TestCase):
         self.host.channel.push({"type": "status"})
         for t in threads:
             t.join(10)
-        self.assertEqual(done, [200, 200])
+        self.assertEqual(done, [200] * pagehost.POLLS_MAX)
+
+    def test_a_closed_channel_answers_polls_with_503(self):
+        # FND-024: an empty 200 at once made a page left open spin; 503 makes it back off.
+        self.host.channel.close()
+        self.assertEqual(self.request("POST", "/orca/poll", {})[0], 503)
+
+    def test_a_poll_waiting_when_the_channel_closes_gets_503(self):
+        got = []
+        t = threading.Thread(target=lambda: got.append(self.request("POST", "/orca/poll", {})[0]), daemon=True)
+        t.start()
+        time.sleep(0.3)
+        self.host.channel.close()
+        t.join(10)
+        self.assertEqual(got, [503])
 
     def test_handles_only_its_paths(self):
         self.assertTrue(pagehost.PageHost.handles("GET", "/?x=1"))
@@ -223,6 +240,34 @@ class Http(unittest.TestCase):
         self.assertFalse(pagehost.PageHost.handles("GET", "/orca/poll"))
         self.assertFalse(pagehost.PageHost.handles("GET", "/api/version"))
 
+
+
+class ConnectSources(unittest.TestCase):
+    """FND-013: a plugin adds hosts to connect-src through PageHost, not by patching the module's CSP."""
+
+    def test_default_policy_is_unchanged(self):
+        html, csp = pagehost.page_with_nonce("<script>1</script>")
+        nonce = re.search(r'nonce="([^"]+)"', html).group(1)
+        self.assertEqual(csp, pagehost.CSP % nonce)
+        self.assertIn("connect-src 'self';", csp)
+
+    def test_sources_are_appended_to_connect_src_only(self):
+        _, csp = pagehost.page_with_nonce("<script>1</script>", ("https://*.example.com:*", "wss://cam.example.net"))
+        self.assertIn("connect-src 'self' https://*.example.com:* wss://cam.example.net;", csp)
+        self.assertEqual(csp.count("example"), 2)
+
+    def test_page_host_serves_its_sources(self):
+        host = pagehost.PageHost(lambda: "<p>x</p>", lambda m: None, lambda: KEY, connect_src=["https://*.example.com"])
+        _, csp = pagehost.page_with_nonce("<p>x</p>", host.connect_src)
+        self.assertIn("connect-src 'self' https://*.example.com;", csp)
+
+    def test_a_source_that_could_change_the_policy_is_refused(self):
+        for bad in ("https://a.example.com; script-src *", "'unsafe-inline'", "*", "https://a b", "", "data:",
+                    "javascript:alert(1)", "https://a.example.com,x", None, 5):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                pagehost.PageHost(lambda: "", lambda m: None, lambda: KEY, connect_src=[bad])
+        with self.assertRaises(ValueError):
+            pagehost.PageHost(lambda: "", lambda m: None, lambda: KEY, connect_src="https://a.example.com")
 
 
 class HandlerFailure(Http):

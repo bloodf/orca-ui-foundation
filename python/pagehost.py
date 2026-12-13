@@ -43,9 +43,11 @@ POLL_WAIT = 25.0        # s a poll waits for a message
 SESSION_IDLE = 60.0     # s without a poll before a page is forgotten
 SESSIONS_MAX = 4
 QUEUE_MAX = 200         # messages kept for a page between two polls; the oldest go first
-POLLS_MAX = 2           # polls waiting at once (a page and its reload): more get a 503 and try again
+POLLS_MAX = SESSIONS_MAX   # polls waiting at once, one per page kept: more get a 503 and try again
 REPLY_PREFIX = "pagehost:"
 SESSION_RE = re.compile(r"[0-9a-f]{32}")
+# A connect-src host source a plugin may add (PageHost connect_src): scheme, host or *.domain, optional port or *.
+SOURCE_RE = re.compile(r"(?:https|wss|http|ws)://(?:\*\.)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*(?::(?:[0-9]{1,5}|\*))?")
 FRAME = "frame"         # the type of a camera picture message: only the latest is kept
 
 
@@ -126,6 +128,10 @@ class Channel:
         with self._cond:
             return any(now - v["seen"] <= SESSION_IDLE for v in self._sessions.values())
 
+    @property
+    def closed(self):
+        return self._closed
+
     def close(self):
         with self._cond:
             self._closed = True
@@ -137,10 +143,26 @@ class Channel:
 SCRIPT_RE = re.compile(r"(<script)(\b[^>]*>.*?(?:</script\s*>|\Z))", re.I | re.S)
 
 
-def page_with_nonce(html):
-    """(html with a fresh nonce on each of its <script> tags, the CSP that allows exactly those)."""
+def connect_sources(sources):
+    """The validated tuple of extra connect-src sources; ValueError for anything that is not a plain host source."""
+    if isinstance(sources, str):
+        raise ValueError("connect_src is a list of sources, not one string")
+    out = tuple(sources or ())
+    for source in out:
+        if not isinstance(source, str) or not SOURCE_RE.fullmatch(source):
+            raise ValueError("not a connect-src host source: %r" % (source,))
+    return out
+
+
+def page_with_nonce(html, connect_src=()):
+    """(html with a fresh nonce on each of its <script> tags, the CSP that allows exactly those). connect_src: more
+    sources the page may fetch from or open a WebSocket to, after 'self' (validated by connect_sources)."""
     nonce = secrets.token_urlsafe(18)
-    return SCRIPT_RE.sub(lambda m: '%s nonce="%s"%s' % (m.group(1), nonce, m.group(2)), html), CSP % nonce
+    csp = CSP % nonce
+    extra = connect_sources(connect_src)
+    if extra:
+        csp = csp.replace("connect-src 'self'", "connect-src 'self' " + " ".join(extra), 1)
+    return SCRIPT_RE.sub(lambda m: '%s nonce="%s"%s' % (m.group(1), nonce, m.group(2)), html), csp
 
 
 def refusal(headers, port, post=False):
@@ -164,10 +186,12 @@ def refusal(headers, port, post=False):
 class PageHost:
     """page(): the page's HTML. on_message(message): one message from a page, on the request's thread (ids already
     rewritten; answer with publish(), through Channel.push). key(): the expected X-Api-Key ("" refuses all).
-    limiter: the plugin's, with wrong_key() and locked(); None counts nothing."""
+    limiter: the plugin's, with wrong_key() and locked(); None counts nothing. connect_src: host sources the page may
+    also connect to ("https://*.example.com:*"), added to the CSP's connect-src; ValueError for anything else."""
 
-    def __init__(self, page, on_message, key, limiter=None, log=print):
+    def __init__(self, page, on_message, key, limiter=None, log=print, connect_src=()):
         self.page, self.on_message, self.key, self.limiter, self.log = page, on_message, key, limiter, log
+        self.connect_src = connect_sources(connect_src)
         self.channel = Channel()
         self.polls = threading.BoundedSemaphore(POLLS_MAX)
 
@@ -184,7 +208,7 @@ class PageHost:
             self.log("page request refused (%s)" % refused[1])
             return self._send(handler, refused[0], {"error": "refused"})
         if path == PAGE_PATH:
-            html, csp = page_with_nonce(self.page())
+            html, csp = page_with_nonce(self.page(), self.connect_src)
             return self._send(handler, 200, html.encode("utf-8"), "text/html; charset=utf-8", csp)
         status = self._authorise(handler)
         if status:
@@ -199,9 +223,12 @@ class PageHost:
             if not self.polls.acquire(blocking=False):
                 return self._send(handler, 503, {"error": "busy"})
             try:
-                return self._send(handler, 200, {"messages": self.channel.poll(sid)})
+                messages = self.channel.poll(sid)
             finally:
                 self.polls.release()
+            if not messages and self.channel.closed:   # an empty 200 at once would make the page poll again at once
+                return self._send(handler, 503, {"error": "closed"})
+            return self._send(handler, 200, {"messages": messages})
         try:
             self.on_message(self.channel.incoming(sid, message))
         except Exception as e:   # a bug in the plugin's handler: a failure status, so the page answers it (lost())
