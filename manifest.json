@@ -105,7 +105,7 @@
     "testing/chrome.mjs": "68f9f13741f8e082fc7f7aa79985af2947d4767a2540b965c8676cd3cfe82ade",
     "package.json": "4c2f03c3ef1763733ae83311be7e33069aa52ebb6a5d40f0ba4b4b6db060a4d2",
     "package-lock.json": "69f1072873adfdedb327147df039ba9de8806b31a0fd5c841544cace058238d2",
-    "scripts/check.mjs": "1cedec7f8a1768b4e3c01dcbdde1a5f5bd652e750ac448b7408bd0ee8cce183f",
+    "scripts/check.mjs": "dacc5fadae908656556ffc5ce16fcf3818c22c2c8110cfaaf2c51d7719dc038a",
     "scripts/vue-tsc.mjs": "5c3fe9ba1f0e824dda0fc987836bcdf47401fe6cbce39012e2935d1e7437fd68",
     "README.md": "7d3b77735daa05bff8ddb9b50a97b69b7ec47dc8c0087a4eb19c1380965aec59",
     "DESIGN.md": "5c5eed6afc7df85d6261bb848b87358bdd4d4e07c26c48eafb07ea2c4bda4314",
