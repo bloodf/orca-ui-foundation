@@ -354,7 +354,9 @@ def _preset_scorer(head, tag, printer_hint):
     vendor = (tag.get("vendor") or tag.get("manufacturer") or head.get("vendor") or "").lower()
     # The subtype words of the type itself ("PLA Matte") count as the filament's subtype.
     sub = (_words(tag.get("sub_type") or head.get("sub_type")) | (_words(ftype) & SUB_TYPE_WORDS)) - {"basic"}
-    on_printer = re.compile(r"@\s*(snapmaker\s*)?%s\b" % re.escape(printer_hint), re.I)
+    # No printer known: no preset is "this printer's" (an empty hint matched every "@printer") and none is another's.
+    hint = str(printer_hint or "").strip()
+    on_printer = re.compile(r"@\s*(snapmaker\s*)?%s\b" % re.escape(hint), re.I) if hint else None
 
     def score(name):
         n, up = name.lower(), name.upper()
@@ -371,7 +373,9 @@ def _preset_scorer(head, tag, printer_hint):
         elif "generic" in n:
             s += 5
             reasons.append(["generic", ""])
-        if on_printer.search(name):
+        if on_printer is None:
+            pass
+        elif on_printer.search(name):
             s += 10
             reasons.append(["printer", ""])
         elif "@" in name:
@@ -595,6 +599,8 @@ def _remember(path, choices, printer, now):
     try:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(store, f, indent=1, sort_keys=True, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())   # on disk before the replace: a crash never leaves an empty matches file
         if damaged:
             _replace(path, path + ".bad")
         _replace(tmp, path)
@@ -697,6 +703,8 @@ def _write_bytes(path, data):
     try:
         with open(tmp, "wb") as f:
             f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
         _replace(tmp, path)
     except OSError:
         try:

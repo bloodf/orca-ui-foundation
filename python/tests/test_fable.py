@@ -118,5 +118,29 @@ class OfdOfflineReadersDoNotWait(unittest.TestCase):
         self.assertTrue(got and got[0]["profiles"], "the offline reader waited for the fetch")
 
 
+class KobraReview(unittest.TestCase):
+    """KBR-024 (Kobra Control review): an empty printer hint, and a matches file written without fsync."""
+
+    NAMES = ["Generic PLA @Other Printer", "Generic PLA", "Generic PLA @Snapmaker U1"]
+
+    def test_an_empty_printer_hint_favours_no_printer(self):
+        for hint in ("", None, "  "):
+            ranked = fm.rank_filament_presets(self.NAMES, {"type": "PLA"}, printer_hint=hint)
+            scores = {r["name"]: r["score"] for r in ranked}
+            self.assertEqual(len(set(scores.values())), 1, (hint, scores))
+            self.assertFalse(any(c in ("printer", "other_printer") for r in ranked for c, _ in r["reasons"]), hint)
+        ranked = fm.rank_filament_presets(self.NAMES, {"type": "PLA"}, printer_hint="U1")
+        self.assertEqual(ranked[0]["name"], "Generic PLA @Snapmaker U1")
+
+    def test_remember_syncs_before_replacing(self):
+        path = os.path.join(tempdir(self), "matches.json")
+        calls = []
+        real_fsync, real_replace = os.fsync, fm._replace
+        with mock.patch.object(fm.os, "fsync", side_effect=lambda fd: (calls.append("fsync"), real_fsync(fd))[1]), \
+                mock.patch.object(fm, "_replace", side_effect=lambda a, b: (calls.append("replace"), real_replace(a, b))[1]):
+            fm.remember(path, {"spool:1": "Generic PLA"}, "U1")
+        self.assertEqual(calls[:2], ["fsync", "replace"])
+
+
 if __name__ == "__main__":
     unittest.main()
