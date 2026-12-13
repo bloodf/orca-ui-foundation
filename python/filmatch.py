@@ -181,10 +181,14 @@ def material_key(material):
     return re.sub(r"[^A-Z0-9+]", "", str(material or "").upper())
 
 
+# A nylon grade between the polymer and its filler: 'PA6-CF', 'PA12', 'PAHT-CF', 'PPA6'.
+_GRADE_RE = re.compile(r"(?<![A-Z0-9])(P?PA)(?:6|11|12|66|612|HT)(?![A-Z0-9])")
+
+
 def generic_family(material, families=FILAMENT_FAMILIES):
     """OrcaFilamentLibrary family of a material, or None: the table, else the longest family named in it as a
-    whole word."""
-    text = " ".join(str(material or "").split()).upper()
+    whole word. A nylon grade is its nylon ('PA6-CF' -> 'PA-CF', 'PA12' -> 'PA'), never no family."""
+    text = _GRADE_RE.sub(r"\1", " ".join(str(material or "").split()).upper())
     return families.get(text) or next(
         (families[k] for k in sorted(families, key=len, reverse=True)
          if re.search(r"(?<![A-Z0-9])%s(?![A-Z0-9])" % re.escape(k), text)), None)
