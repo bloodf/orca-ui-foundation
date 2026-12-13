@@ -181,19 +181,19 @@ class OfdEdges(unittest.TestCase):
             self.body = f.read()
 
     def test_get(self):
-        with mock.patch.object(fm.urllib.request, "urlopen", return_value=Response(b"{}")) as urlopen:
+        with mock.patch.object(fm._OFD_OPENER, "open", return_value=Response(b"{}")) as urlopen:
             self.assertEqual(fm._ofd_get("https://example.com/x", {"If-None-Match": "y"}), (200, b"{}", {"ETag": "x"}))
             request = urlopen.call_args[0][0]
             self.assertEqual(request.get_header("If-none-match"), "y")
             self.assertEqual(urlopen.call_args[1]["timeout"], fm.OFD_TIMEOUT)
-        with mock.patch.object(fm.urllib.request, "urlopen", return_value=Response(b"x" * (fm.OFD_MAX_BYTES + 1))):
+        with mock.patch.object(fm._OFD_OPENER, "open", return_value=Response(b"x" * (fm.OFD_MAX_BYTES + 1))):
             with self.assertRaises(ValueError):
                 fm._ofd_get("https://example.com/x")
         not_modified = urllib.error.HTTPError("u", 304, "Not Modified", None, None)
-        with mock.patch.object(fm.urllib.request, "urlopen", side_effect=not_modified):
+        with mock.patch.object(fm._OFD_OPENER, "open", side_effect=not_modified):
             self.assertEqual(fm._ofd_get("https://example.com/x"), (304, b"", {}))
         gone = urllib.error.HTTPError("u", 404, "Not Found", None, None)
-        with mock.patch.object(fm.urllib.request, "urlopen", side_effect=gone):
+        with mock.patch.object(fm._OFD_OPENER, "open", side_effect=gone):
             with self.assertRaises(urllib.error.HTTPError):
                 fm._ofd_get("https://example.com/x")
 
