@@ -27,7 +27,7 @@ const heat = { set: t('Set', 'Definir'), off: t('Off', 'Desligar'), target: t('T
 <template>
   <PrinterBar plugin="kobra" tab="dashboard" :state="offline ? 'offline' : 'busy'" :state-label="offline ? t('Offline', 'Sem conexão') : undefined" />
   <main class="oui-page" role="tabpanel" aria-labelledby="oui-tab-dashboard">
-    <OuiPageHeader title="Anycubic Kobra X" :meta="offline ? t('192.168.1.50 · last seen 4 min ago', '192.168.1.50 · vista há 4 min') : '192.168.1.50 · Firmware 2.0.2.8'">
+    <OuiPageHeader title="Anycubic Kobra X" :meta="offline ? t('192.0.2.50 · last seen 4 min ago', '192.0.2.50 · vista há 4 min') : '192.0.2.50 · Firmware 2.0.2.8'">
       <template #actions><Button :label="t('Rename', 'Renomear')" severity="secondary" text><template #icon><OuiIcon :icon="I.edit" :size="14" /></template></Button></template>
     </OuiPageHeader>
     <OuiBanner v-if="offline" tone="error" :title="t('The printer stopped answering.', 'A impressora parou de responder.')" dismissible :close-label="t('Close', 'Fechar')">

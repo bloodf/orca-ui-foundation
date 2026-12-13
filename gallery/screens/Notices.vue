@@ -36,7 +36,7 @@ onMounted(() => {
   toast.show({ tone: 'success', title: t('Saved.', 'Salvo.'), body: t('Settings are in effect.', 'Os ajustes já valem.'), timeout: 0 });
   toast.show({ tone: 'info', title: t('Spool #7 linked to slot 2.', 'Bobina #7 vinculada ao slot 2.'), action: { label: t('Undo', 'Desfazer'), run: () => undefined }, timeout: 0 });
   toast.show({ tone: 'warn', title: t('1 filament use is not confirmed.', '1 consumo de filamento não foi confirmado.'), body: t('Spoolman timed out.', 'O Spoolman não respondeu.'), timeout: 0 });
-  toast.show({ tone: 'error', title: t('Could not reach the printer.', 'Não foi possível falar com a impressora.'), body: '192.168.1.50' });
+  toast.show({ tone: 'error', title: t('Could not reach the printer.', 'Não foi possível falar com a impressora.'), body: '192.0.2.50' });
 });
 </script>
 <template>
@@ -44,7 +44,7 @@ onMounted(() => {
     <template #mark><span v-html="MARKS.kobra" /></template>
   </OuiAppBar>
   <main class="oui-page">
-    <OuiBanner tone="warn" :show="spoolmanDown" dismissible dismiss-key="gallery-spoolman:http://192.168.1.10:7912" data-test="banner-spoolman" :close-label="t('Close', 'Fechar')"
+    <OuiBanner tone="warn" :show="spoolmanDown" dismissible dismiss-key="gallery-spoolman:http://192.0.2.10:7912" data-test="banner-spoolman" :close-label="t('Close', 'Fechar')"
       :title="t('Spoolman is not reachable.', 'O Spoolman não responde.')">{{ t('Stock and usage wait until it answers.', 'Estoque e consumo esperam até ele responder.') }}
       <template #actions><Button :label="t('Retry', 'Tentar de novo')" severity="secondary" size="small" /></template>
     </OuiBanner>

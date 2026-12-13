@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the tags, for the release check
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
@@ -25,3 +27,5 @@ jobs:
           REQUIRE_CHROME: "1"
       # The build regenerates src/icons.ts, licenses/ and manifest.json; what is committed must match.
       - run: git diff --exit-code
+      # A released version's files never change under the same number: a warning on branches, an error on a tag push.
+      - run: node scripts/check-release.mjs ${{ github.ref_type == 'tag' && ' ' || '--warn' }}
