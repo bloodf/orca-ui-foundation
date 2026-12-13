@@ -19,6 +19,9 @@ jobs:
           node-version: "26"
       - run: npm ci --ignore-scripts
       - run: npm run build
+      # The page tests fail instead of skipping when Chrome is missing (testing/chrome.mjs chromeSkip).
       - run: npm run check
+        env:
+          REQUIRE_CHROME: "1"
       # The build regenerates src/icons.ts, licenses/ and manifest.json; what is committed must match.
       - run: git diff --exit-code

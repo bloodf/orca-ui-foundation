@@ -7,12 +7,11 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { findChrome, launch } from '../testing/chrome.mjs';
+import { chromeSkip, launch } from '../testing/chrome.mjs';
 import { writeFileSync as writeShot } from 'node:fs';
 
 const PY = join(dirname(fileURLToPath(import.meta.url)), '..', 'python');
-let chrome = true;
-try { findChrome(); } catch { chrome = false; }
+const skip = chromeSkip();
 
 // Built by Python, as a plugin would: the spec of python/tests/test_wizard.py.
 // steps: Python for a list of the spec's steps (by default all of them).
@@ -28,7 +27,7 @@ print(wizard.html_for(wizard.validate({**S, "steps": ${steps}}), sys.argv[2], sy
 const ORCA = `window.__sent = []; window.orca = { postMessage(m) { window.__sent.push(m.wizard); },
   onMessage(h) { window.__h = h; } }; window.__reply = m => window.__h({ wizard: m });`;
 
-test('every step kind, with the plugin answering through window.orca', { skip: !chrome && 'no Chrome' }, async () => {
+test('every step kind, with the plugin answering through window.orca', { skip }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
   const b = await launch();
   try {
@@ -257,7 +256,7 @@ print(wizard.html_for(spec, "en", sys.argv[3], wizard.toolhead_art(sys.argv[2]) 
 
 // Codex review 2026-12: another printer picked after its checks passed asks again; a form whose values can't be read
 // is never saved with its defaults.
-test('a new printer is checked again; a failed form load blocks Next', { skip: !chrome && 'no Chrome' }, async () => {
+test('a new printer is checked again; a failed form load blocks Next', { skip }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
   const b = await launch();
   try {
@@ -342,7 +341,7 @@ test('a new printer is checked again; a failed form load blocks Next', { skip: !
 });
 
 // Codex review round 3: a guide whose last step is a form or a scan finishes once that step is saved.
-test('a form or a scan as the last step finishes the guide', { skip: !chrome && 'no Chrome' }, async () => {
+test('a form or a scan as the last step finishes the guide', { skip }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
   const b = await launch();
   try {
@@ -395,7 +394,7 @@ test('a form or a scan as the last step finishes the guide', { skip: !chrome && 
 
 // Review round 4: Search again forgets a printer no longer listed; a saved step shows no old error when you come back;
 // a form saved with other values has the checks after it run again.
-test('rescans, old errors and changed form values leave no stale state', { skip: !chrome && 'no Chrome' }, async () => {
+test('rescans, old errors and changed form values leave no stale state', { skip }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
   const b = await launch();
   try {

@@ -9,12 +9,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { viteSingleFile } from 'vite-plugin-singlefile';
-import { findChrome, launch } from '../testing/chrome.mjs';
+import { chromeSkip, launch } from '../testing/chrome.mjs';
 
 const HARNESS = join(dirname(fileURLToPath(import.meta.url)), 'harness');
-let chrome = true;
-try { findChrome(); } catch { chrome = false; }
-const skip = !chrome && 'no Chrome';
+const skip = chromeSkip();
+const chrome = !skip;
 
 let out, browser, page;
 before(async () => {
