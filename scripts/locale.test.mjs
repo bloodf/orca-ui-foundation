@@ -90,3 +90,25 @@ test('no component or wizard page opens a link itself (OrcaSlicer loads it in th
   pages.push(['python/wizard.py', readFileSync(new URL('../python/wizard.py', import.meta.url), 'utf8')]);
   for (const [file, src] of pages) assert.doesNotMatch(src, /target\s*=\s*["']_blank|\.target\s*=\s*["']|<a\s[^>]*:?href=/, file);
 });
+
+// FND-014: PrimeVue's own texts in every language of the family, from the foundation (no plugin copies).
+test('PrimeVue texts: every translated language has every key, translated', async () => {
+  const { PRIME_TEXT, primeLocale } = await import('../src/primeLocale.ts');
+  const want = ['accept', 'reject', 'choose', 'upload', 'cancel', 'emptyMessage', 'emptyFilterMessage', 'emptySearchMessage',
+    'searchMessage', 'selectionMessage', 'emptySelectionMessage', 'aria.close', 'aria.previous', 'aria.next', 'aria.firstPageLabel',
+    'aria.lastPageLabel', 'aria.nextPageLabel', 'aria.prevPageLabel', 'aria.selectRow', 'aria.unselectRow'];
+  const english = { accept: 'Yes', reject: 'No', choose: 'Choose', upload: 'Upload', cancel: 'Cancel', emptyMessage: 'No available options',
+    emptyFilterMessage: 'No results found', emptySearchMessage: 'No results found', 'aria.close': 'Close', 'aria.previous': 'Previous', 'aria.next': 'Next' };
+  for (const locale of OUI_LOCALES.filter(l => l !== 'en')) {
+    const t = primeLocale(locale);
+    assert.equal(t, PRIME_TEXT[locale], locale);
+    for (const k of want) {
+      const v = get(t, k);
+      assert.ok(typeof v === 'string' && v.trim(), `${locale} ${k}`);
+      if (english[k]) assert.notEqual(v, english[k], `${locale} ${k} is PrimeVue's English`);
+    }
+    for (const k of ['searchMessage', 'selectionMessage']) assert.match(get(t, k), /\{0\}/, `${locale} ${k}`);
+  }
+  assert.equal(primeLocale('en'), undefined);
+  assert.equal(primeLocale('xx'), undefined);
+});
