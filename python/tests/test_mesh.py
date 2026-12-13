@@ -201,6 +201,27 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(len({id(r.lock) for r in regs}), 1)
 
 
+class MalformedEntryTest(unittest.TestCase):
+    def setUp(self):
+        fresh_registry(self)
+        self.u1 = mesh.Mesh("u1control", "U1 Control", "1")
+        self.u1.join()
+
+    def test_fields_of_the_wrong_shape_read_as_empty(self):
+        # FND-025: another plugin's copy (any version) wrote the entry; a truthy non-dict must not break readers.
+        sp = mesh.Mesh("spooler", "Spooler", "1")
+        sp.join()
+        reg = sys.modules[mesh.REGISTRY]
+        reg.entries = {**reg.entries, "spooler": {**reg.entries["spooler"], "caps": ["x"], "page": "tab",
+                                                  "wizard": 1, "printers": {"a": 1}}}
+        peer = self.u1.peer("spooler")
+        self.assertEqual((peer.caps, peer.page, peer.wizard, peer.printers), ({}, {}, {}, []))
+        self.assertIsNone(peer.cap("spool_source"))
+        self.assertEqual(peer.cap_state("spool_source"), "update")
+        row = self.u1.companions(["spooler"])[0]
+        self.assertEqual((row["open"], row["wizard_done"]), ("tab", False))
+
+
 class MailboxTest(unittest.TestCase):
     def setUp(self):
         fresh_registry(self)
@@ -262,6 +283,22 @@ class MailboxTest(unittest.TestCase):
             raise RuntimeError("plugin bug")
         self.u1.send("spooler", "refresh")
         sp.beat(boom)
+        self.assertIn("plugin bug", logs[0])
+
+    def test_a_failing_request_does_not_drop_the_others_drained_with_it(self):
+        # FND-005: drained requests are out of the registry; one raising handler must not lose the rest.
+        handled, logs = [], []
+        sp = mesh.Mesh("spooler", "Spooler", "1", log=logs.append)
+        sp.join()
+        self.u1.send("spooler", "refresh", {"n": 1})
+        self.u1.send("spooler", "refresh", {"n": 2})
+
+        def handle(request):
+            if request["args"]["n"] == 1:
+                raise RuntimeError("plugin bug")
+            handled.append(request["args"]["n"])
+        sp.beat(handle)
+        self.assertEqual(handled, [2])
         self.assertIn("plugin bug", logs[0])
 
     def test_start_runs_the_beat_and_leave_stops_it(self):
