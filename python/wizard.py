@@ -615,7 +615,7 @@ function go(d){i=Math.max(0,Math.min(S.length-1,i+d));show()}
 function can(){var s=step(),o=ok[s.id]||{};if(busy)return false;
  if(s.kind==="form")return !("load" in o);if(s.kind==="check")return !!(o.pass||o.anyway);if(s.kind==="permission")return !!o.pass;
  if(s.kind==="scan")return !!((pick[s.id]||{}).item||((pick[s.id]||{}).typed||"").trim());return true}
-function paint(){$("back").disabled=i===0||busy;$("next").disabled=!can();$("st").textContent=busy?T.working:note;
+function paint(){$("back").disabled=i===0||busy;$("next").disabled=!can();$("st").textContent=busy?T.working:note;$("st").className=busy?"":"vh";
  $("next").textContent=B.spec.panel?T.close:i===S.length-1?T.finish:T.next}
 function field(s,f){var v=vals[s.id],w;
  if(f.kind==="switch"){w=el("label","sw");var c=el("input");c.type="checkbox";c.checked=!!v[f.key];

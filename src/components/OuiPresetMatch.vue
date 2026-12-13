@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import OuiIcon from './OuiIcon.vue';
 import { check, chevronDown, warning } from '../icons';
 import { presetDisplayName } from './presetName';
@@ -49,7 +49,12 @@ function close(back: boolean) {
 }
 // Only an open list takes the Escape: inside a dialog, the next Escape closes the dialog.
 function onEscape(event: KeyboardEvent) { if (open.value) { event.stopPropagation(); close(true); } }
-function onOut(event: FocusEvent) { if (!root.value?.contains(event.relatedTarget as Node | null)) close(false); }
+// Focus moving to another element closes it. Not a blur to nowhere: WKWebView (OrcaSlicer on macOS) does not focus a
+// clicked button, so pressing a candidate blurs to nothing first; a press outside closes it instead (as OuiMenu does).
+function onOut(event: FocusEvent) { const to = event.relatedTarget; if (to instanceof Node && !root.value?.contains(to)) close(false); }
+function onOutside(event: PointerEvent) { if (!root.value?.contains(event.target as Node | null)) close(false); }
+watch(open, on => { if (on) window.addEventListener('pointerdown', onOutside, true); else window.removeEventListener('pointerdown', onOutside, true); });
+onBeforeUnmount(() => window.removeEventListener('pointerdown', onOutside, true));
 const unsure = computed(() => !!props.name && props.confident === false && !!props.labels.review);
 // Candidates by the name shown; those that would read the same keep their printer.
 const options = computed(() => {

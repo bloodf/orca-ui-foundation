@@ -491,7 +491,8 @@ test('working line and timeout, companions feedback, worded check results, stale
     await tick(700);
     assert.equal(await ev(`document.getElementById('back').disabled`), false);
     assert.match(await text(), /This is taking too long\. Try again\./);
-    assert.equal(await status(), 'This is taking too long. Try again.');
+    assert.equal(await status(), 'This is taking too long. Try again.');   // announced, not shown twice
+    assert.equal(await ev(`document.getElementById('st').className`), 'vh');
     await ev(`__reply({ op: 'result', id: ${run.id}, ok: true, data: { rows: [{ label: 'Late', ok: true }] } })`);
     assert.doesNotMatch(await text(), /Late/);   // a late answer is dropped
     // FND-015: each check result is worded for assistive technology, the glyph hidden from it.

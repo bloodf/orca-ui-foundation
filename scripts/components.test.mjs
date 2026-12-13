@@ -356,6 +356,18 @@ test('OuiPresetMatch: Escape and leaving close the list, focus moves in and back
   await ev(`(b => { document.body.appendChild(b); b.focus(); })(Object.assign(document.createElement('button'), { textContent: 'elsewhere' }))`);
   await tick();
   assert.equal(await ev(`!!document.querySelector('.oui-match-list')`), false, 'focus left: closed');
+  // WKWebView: pressing a candidate blurs to nothing before the click; the pick still lands. A press outside closes.
+  await click('.oui-match-change');
+  await tick();
+  await ev(`document.activeElement.blur()`);
+  await tick();
+  await ev(`document.querySelectorAll('.oui-match-option')[1].click()`);
+  assert.deepEqual(await emitted('pick'), [['Generic PETG']]);
+  await click('.oui-match-change');
+  await tick();
+  await ev(`document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
+  await tick();
+  assert.equal(await ev(`!!document.querySelector('.oui-match-list')`), false, 'pressed outside: closed');
   await page.close();
 });
 
