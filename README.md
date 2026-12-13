@@ -18,7 +18,7 @@ import { OuiPanel, OuiIcon } from '@orca-plugins/ui-foundation/src/components';
 import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 ```
 
-`vue`, `primevue` and `@primeuix/themes` are peer dependencies pinned to exact versions: the plugin pins the same versions in its own `ui/package.json`, so the page bundles one Vue. Type-check with `node node_modules/@orca-plugins/ui-foundation/scripts/vue-tsc.mjs --noEmit` (vue-tsc on the TypeScript 6 compiler; the plugin needs `vue-tsc` and `@typescript/typescript6` as dev dependencies). The licence texts the page bundles are in `node_modules/@orca-plugins/ui-foundation/licenses/`.
+`vue`, `primevue` and `@primeuix/themes` are peer dependencies with caret ranges (the versions the foundation is built and tested with are its dev dependencies); each plugin pins exact versions itself in its own `ui/package.json`, so the page bundles one Vue. Type-check with `node node_modules/@orca-plugins/ui-foundation/scripts/vue-tsc.mjs --noEmit` (vue-tsc on the TypeScript 6 compiler; the plugin needs `vue-tsc` and `@typescript/typescript6` as dev dependencies). The licence texts the page bundles are in `node_modules/@orca-plugins/ui-foundation/licenses/`.
 
 ## Releasing
 
@@ -27,7 +27,7 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 3. `npm ci --ignore-scripts && npm run build && npm run check && node scripts/check-release.mjs` (the build regenerates `src/icons.ts`, `licenses/` and `manifest.json`; commit them). `node scripts/shots.mjs` for screenshots of the reference gallery when the look changed.
 4. Open a PR; CI runs the build and the check and fails if a regenerated file differs from what is committed. Merge it.
 5. Tag the merge commit and push the tag: `git tag v5.0.9 && git push origin v5.0.9`.
-6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that changes `vue`, `primevue` or `@primeuix/themes` also needs the plugin's own pins changed in the same PR (the peer pins otherwise fail the install, so that PR stays open for a person).
+6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that raises the lowest `vue`, `primevue` or `@primeuix/themes` version in the peer ranges also needs the plugin's own pins raised in the same PR (a plugin below the range fails the install, so that PR stays open for a person). A Renovate PR that changes a hashed file after a release needs a version bump to pass `scripts/check-release.mjs`.
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version. `scripts/check-release.mjs` fails when the tag `v<version>` exists and `manifest.json` differs from that tag's (a hashed file changed under a released number, as a Renovate update after a release does): bump the version first. CI runs it as a warning on branches and as an error on a tag push, where the tag must also be `v<version>`.
 
@@ -45,6 +45,8 @@ Unreleased (review of 2026-12-13: FND-001 to FND-030, and KBR-007, KBR-024, ORG-
 - The start wizard: a finished guide reopened and closed stays finished; a running action shows "Working…" in a status line (now the only live region), and one with no answer in 120 s (`ACTION_WAIT`) fails with "Try again" so Back works again; the companions step shows a waiting line, "No companion plugins found.", Check again, and an error when Open could not be sent; check results are worded ("Passed" / "Failed") for screen readers; a loaded select value that is no longer an option becomes the first option. New texts in all eight languages.
 - `primeVueOptions(locale)` passes PrimeVue's own texts for every language of the family (`PRIME_TEXT`, `primeLocale(locale)`, exported); plugins can delete their copies of those tables.
 - Components: a plain reload of the same folder keeps an open rename or delete question in `OuiFileBrowser` (one about a file no longer listed goes); `OuiDashboard` moves focus into the Remove layout question and back, and closes it when only one layout is left; `OuiPresetMatch` closes its list on Escape and when focus leaves, and focuses the first candidate; `OuiDashboard`, `OuiSettings` and `OuiFileBrowser` ids are per instance (the fixed `#oui-dash-name` id is now `data-test="dash-name"`); `OuiSettings` says `aria-orientation="horizontal"` when its tabs are a strip; `OuiLevel` without a label is hidden from assistive technology (no unnamed meter in `OuiSlot`); `OuiPanel` has no empty heading when it has only actions; `OuiPrinterList` and `OuiCompanions` insert names with `$` as they are.
+- `OuiFileBrowser` refuses a name already used in another case (`benchy.gcode` next to `Benchy.gcode`) on purpose: stricter than a printer's case-sensitive storage, right for a FAT-formatted USB stick. Documented in the component; no behaviour change.
+- README: the peer dependencies are caret ranges (as `package.json` has them), not exact pins.
 - Tests: `testing/chrome.mjs` exports `chromeSkip()`: the page tests skip without Chrome locally and fail with `REQUIRE_CHROME=1` (set in CI).
 - Lucide icons updated to 1.91.0 (`lucide-static`), icons regenerated (merged after 5.26.1).
 

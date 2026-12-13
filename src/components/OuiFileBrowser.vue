@@ -384,7 +384,8 @@ const editOff = computed(() => props.readonly || props.busy);
 const canCreate = (id: string) => props.creatable && hasTree.value && !!byId.value.get(id) && !byId.value.get(id)?.readonly;
 const canEditFolder = (id: string) => !!byId.value.get(id)?.parent && !byId.value.get(id)?.readonly && !byId.value.get(id)?.locked;
 const parentOf = (id: string) => byId.value.get(id)?.parent ?? '';
-/** The names already used where the edited name goes (any case), the edited item itself left out. */
+/** The names already used where the edited name goes (any case), the edited item itself left out. Case is ignored on
+ *  purpose: stricter than a printer's case-sensitive storage, and right for a FAT-formatted USB stick. */
 function takenNames(e: Editing): Set<string> {
   const list = e.folder ? (children.value.get(e.op === 'new' ? e.id : parentOf(e.id)) ?? []) : props.files;
   return new Set(list.filter(f => f.id !== (e.op === 'rename' ? e.id : null)).map(f => f.name.toLowerCase()));
