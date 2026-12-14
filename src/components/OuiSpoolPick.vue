@@ -103,7 +103,14 @@ function rootKey(e: KeyboardEvent) {
 // a colour with none left closes it.
 const openKey = ref<string | null>(null);
 const open = computed(() => (openKey.value == null ? null : groups.value.find(g => g.key === openKey.value) ?? null));
-watch(open, g => { if (!g && visible.value) { pending = null; visible.value = false; } });
+watch(open, g => {
+  if (!visible.value) return;
+  if (!g) { pending = null; visible.value = false; return; }
+  const row = document.activeElement;
+  if (row && list.value?.contains(row)) nextTick(() => {
+    if (visible.value && !row.isConnected && document.activeElement === document.body) list.value?.querySelector<HTMLElement>('button[autofocus]')?.focus();
+  });
+});
 const visible = ref(false);
 let opener: HTMLElement | null = null;
 let pending: { spool: T } | null = null;
@@ -126,6 +133,7 @@ function afterHide() {
   const back = opener, chosen = pending;
   opener = null; pending = null; openKey.value = null;
   if (back?.isConnected) back.focus();
+  else if (document.activeElement === document.body) (grid.value?.querySelector<HTMLElement>('button[tabindex="0"]') ?? input.value?.$el ?? grid.value)?.focus();
   const now = chosen && props.spools.find(s => s.id === chosen.spool.id);   // still on the list
   if (now) emit('pick', now.id, now);
 }
@@ -140,7 +148,7 @@ function afterHide() {
       <button v-for="m in materials" :key="m" type="button" class="oui-chip oui-spick-mat" :aria-pressed="material === m" :data-material="m"
         @click="material = material === m ? '' : m">{{ m }}</button>
     </div>
-    <div ref="grid" class="oui-spick-grid" :data-named="named || undefined" @keydown="gridKey">
+    <div ref="grid" class="oui-spick-grid" tabindex="-1" :data-named="named || undefined" @keydown="gridKey">
       <button v-if="labels.none" type="button" class="oui-spick-none" :aria-current="selected == null || undefined" data-spick="none" @click="emit('pick', null, null)">{{ labels.none }}</button>
       <button v-for="(g, i) in groups" :key="g.key" type="button" class="oui-spick-c" :tabindex="i === at ? 0 : -1" :data-colour="g.key || 'none'"
         :aria-current="g.key === selectedKey || undefined" :aria-haspopup="g.spools.length > 1 ? 'dialog' : undefined" :aria-label="groupLabel(g)" :title="groupLabel(g)"
@@ -153,7 +161,7 @@ function afterHide() {
     <p v-if="labels.hint && groups.length" class="oui-meta oui-spick-hint">{{ labels.hint }}</p>
     <p v-if="!groups.length" class="oui-meta oui-spick-empty">{{ query.trim() && labels.noMatch ? labels.noMatch : labels.empty }}</p>
     <Dialog v-model:visible="visible" modal :header="labels.choose" :style="{ width: '440px', maxWidth: 'calc(100vw - 32px)' }" data-spick="dialog"
-    @after-hide="afterHide">
+    :close-on-escape="false" @keydown.esc.stop="!$event.isComposing && !$event.defaultPrevented && (visible = false)" @after-hide="afterHide">
     <template v-if="open">
       <p class="oui-meta oui-spick-sub"><OuiSwatch :color="open.colour" :colors="open.colours" :size="14" />{{ groupLabel(open) }}</p>
       <div ref="list" class="oui-spick-list" @keydown="rowKey">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 
@@ -11,26 +11,54 @@ import Dialog from 'primevue/dialog';
  */
 const props = defineProps<{ visible: boolean; title: string; confirmLabel: string; cancelLabel: string; danger?: boolean; busy?: boolean }>();
 const emit = defineEmits<{ 'update:visible': [value: boolean]; confirm: []; cancel: []; closed: [] }>();
-function cancel() { emit('cancel'); emit('update:visible', false); }
+function cancel() { if (!props.busy && props.visible) { emit('cancel'); emit('update:visible', false); } }
+// PrimeVue listens on document. Consume Escape in this dialog before an enclosing dialog can also close.
+function escape(event: KeyboardEvent) {
+  if (!event.isComposing) { event.preventDefault(); cancel(); }
+}
+const body = ref<HTMLElement>();
+// When the footer becomes disabled, keep a real tab stop inside the dialog. Restore the safe action on retry.
+watch(() => props.busy, busy => {
+  const dialog = body.value?.closest('[role="dialog"]');
+  if (!props.visible || !dialog?.contains(document.activeElement)) return;
+  nextTick(() => {
+    if (!props.visible || (document.activeElement !== document.body && !dialog.contains(document.activeElement))) return;
+    if (busy) body.value?.focus();
+    else if (document.activeElement === body.value || document.activeElement === document.body) dialog.querySelector<HTMLElement>('button[autofocus]')?.focus();
+  });
+});
 let opener: HTMLElement | null = null;
+let parentDialog: HTMLElement | null = null;
 // Remembered before the dialog takes focus, and given back only after it has gone (PrimeVue keeps focus inside it until then).
-watch(() => props.visible, (on) => { if (on) opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null; });
+watch(() => props.visible, on => {
+  if (!on) return;
+  opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+  parentDialog = opener?.closest<HTMLElement>('[role="dialog"]') ?? null;
+});
 function afterHide() {
-  const back = opener; opener = null;
-  if (back?.isConnected && back.getClientRects().length) back.focus();
+  const back = opener, parent = parentDialog;
+  opener = null; parentDialog = null;
+  if (document.activeElement === document.body && back?.isConnected && back.getClientRects().length) back.focus();
   emit('closed');
+  // Give the owner first choice of a replacement, then keep focus inside a still-open parent dialog.
+  if (document.activeElement === document.body && parent?.isConnected) {
+    parent.querySelector<HTMLElement>('button:enabled, input:enabled, [tabindex="0"]:not([aria-hidden])')?.focus();
+  }
 }
 </script>
 <template>
-  <Dialog :visible="visible" modal :header="title" :closable="!busy" :close-on-escape="!busy" :style="{ width: '420px', maxWidth: 'calc(100vw - 32px)' }"
+  <Dialog :visible="visible" modal :header="title" :closable="!busy" :close-on-escape="false" @keydown.esc.stop="escape" :style="{ width: '420px', maxWidth: 'calc(100vw - 32px)' }"
     data-dlg @update:visible="(v: boolean) => v || cancel()" @after-hide="afterHide">
-    <div class="oui-confirm-body"><slot /></div>
+    <div ref="body" class="oui-confirm-body" :tabindex="busy ? 0 : undefined" :autofocus="busy || undefined" :aria-busy="busy || undefined"><slot /></div>
     <template #footer>
-      <Button :label="cancelLabel" severity="secondary" :autofocus="danger" :disabled="busy" data-dlg="cancel" @click="cancel" />
-      <Button :label="confirmLabel" :severity="danger ? 'danger' : undefined" :autofocus="!danger" :loading="busy" data-dlg="confirm" @click="emit('confirm')" />
+      <Button :label="cancelLabel" severity="secondary" :autofocus="danger && !busy" :disabled="busy" data-dlg="cancel" @click="cancel" />
+      <Button :label="confirmLabel" :severity="danger ? 'danger' : undefined" :autofocus="!danger && !busy" :loading="busy" data-dlg="confirm" @click="emit('confirm')" />
     </template>
   </Dialog>
 </template>
 <style>
 .oui-confirm-body { display: grid; gap: var(--oui-s2); color: var(--oui-text); }
+.orca-ui .p-dialog[data-dlg] .p-dialog-title { min-width: 0; overflow-wrap: anywhere; }
+.orca-ui .p-dialog[data-dlg] .p-dialog-footer { flex-wrap: wrap; }
+.orca-ui .p-dialog-footer .p-button[data-dlg] { white-space: normal; overflow-wrap: anywhere; }
 </style>

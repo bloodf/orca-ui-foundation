@@ -5,10 +5,11 @@ import type { OuiIconData } from '../icons';
 
 /*
  * A context menu: a short list of actions at the pointer (right-click), or under the element (the keyboard's menu key or
- * Shift+F10, which send a contextmenu event with no coordinates). One instance per component:
+ * Shift+F10, passed as a keydown or a contextmenu event with no coordinates). One instance per component:
  *   <OuiMenu ref="menu" />   @contextmenu="menu.open($event, items)"
- * The first item takes focus, arrows move, Enter picks, Escape closes; picking or Escape gives focus back to what opened it. It closes
- * when focus moves to another element or the pointer is pressed outside it; focus merely lost (another window) keeps it.
+ * Focus starts on the first enabled item or the menu itself if all items are disabled. Arrows move, Enter picks,
+ * Escape closes. Picking or Escape restores focus to the opener. The menu closes on focus moving to another element
+ * or a pointer press outside. Losing focus to another window keeps it open.
  * Opened by a button's click (`@click="menu.isOpen ? menu.close(true) : menu.open($event, items)"`), a press on that button
  * does not close it first, so the click can: give the button `aria-haspopup="menu"` and `:aria-expanded="menu?.isOpen"`.
  * `label` names the menu for screen readers.
@@ -21,16 +22,18 @@ defineProps<{ /** The menu's accessible name. */ label?: string }>();
 const state = ref<{ x: number; y: number; items: OuiMenuItem[]; back: HTMLElement | null; /** Opened by a click on `back` (a menu button), not a right-click. */ button: boolean } | null>(null);
 const el = ref<HTMLElement>();
 /** Opens at the event; no items: nothing opens and the browser's own menu is left alone. */
-function open(event: MouseEvent, items: OuiMenuItem[]) {
+function open(event: MouseEvent | KeyboardEvent, items: OuiMenuItem[]) {
   if (!items.length) return;
   event.preventDefault(); event.stopPropagation();
-  const at = event.currentTarget instanceof HTMLElement ? event.currentTarget : null; const r = at?.getBoundingClientRect();
-  const keyboard = !event.clientX && !event.clientY && r;
+  const target = event.type === 'keydown' ? event.target : event.currentTarget;
+  const at = target instanceof HTMLElement ? target : null; const r = at?.getBoundingClientRect();
+  const { clientX, clientY } = 'clientX' in event ? event : { clientX: 0, clientY: 0 };
+  const keyboard = !clientX && !clientY && r;
   const button = event.type === 'click';
   // A right-click opens at the pointer; the menu key under the element; a menu button's click under the button, at its left.
-  const [x, y] = button && r ? [r.left, r.bottom + 4] : keyboard ? [r.left + 16, r.bottom] : [event.clientX, event.clientY];
+  const [x, y] = button && r ? [r.left, r.bottom + 4] : keyboard ? [r.left + 16, r.bottom] : [clientX, clientY];
   state.value = { x, y, items, back: at, button };
-  nextTick(() => { position(); el.value?.querySelector<HTMLElement>('button:not(:disabled)')?.focus(); });
+  nextTick(() => { position(); (el.value?.querySelector<HTMLElement>('button:not(:disabled)') ?? el.value)?.focus(); });
 }
 // Fixed, from wherever the containing block puts (0, 0). A dock can resize while the menu is open.
 function position() {
@@ -43,10 +46,12 @@ function close(refocus = false) { const back = state.value?.back; state.value = 
 // Focus goes back to the opener first, so an action that opens a dialog or a field takes it from there, and one that does not leaves it there.
 function pick(item: OuiMenuItem) { close(true); item.run(); }
 function onKey(event: KeyboardEvent) {
-  if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); close(true); return; }
+  if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); event.stopPropagation(); close(true); return; }
+  if (event.target === el.value && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.stopPropagation(); return; }
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
   event.preventDefault();
   const items = [...(el.value?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? [])]; const at = items.indexOf(document.activeElement as HTMLElement);
+  if (!items.length) return;
   const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
   items[next]?.focus();
 }
@@ -69,7 +74,7 @@ watch(state, (on, _, cleanup) => {
 defineExpose({ open, close, contains: (node: Node | null) => !!node && !!el.value?.contains(node), get isOpen() { return !!state.value; } });
 </script>
 <template>
-  <div v-if="state" ref="el" class="oui-menu" role="menu" :aria-label="label" @keydown="onKey" @focusout="onOut" @contextmenu.prevent>
+  <div v-if="state" ref="el" class="oui-menu" role="menu" tabindex="-1" :aria-label="label" @keydown="onKey" @focusout="onOut" @contextmenu.prevent>
     <template v-for="(item, i) in state.items" :key="i"><hr v-if="item.separator && i" class="oui-menu-sep" role="separator">
       <button type="button" role="menuitem" class="oui-menu-item" :data-danger="item.danger || undefined" :data-menu="item.id" :disabled="item.disabled"
         @mousedown.prevent @click="pick(item)"><OuiIcon v-if="item.icon" :icon="item.icon" :size="16" />{{ item.label }}</button></template>

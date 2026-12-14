@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, useId, watch, watchEffect } from 'vue';
 import Button from 'primevue/button';
 import Select from 'primevue/select';
 import OuiConfirm from './OuiConfirm.vue';
@@ -140,7 +140,14 @@ const tree = ref<HTMLElement>();
 function toggle(id: string, open?: boolean) { const next = new Set(expanded.value); (open ?? !next.has(id)) ? next.add(id) : next.delete(id); expanded.value = next; }
 function focusFolder(id: string) { treeFocus.value = id; nextTick(() => tree.value?.querySelector<HTMLElement>(`[data-folder="${CSS.escape(id)}"]`)?.focus()); }
 function openFolder(id: string) { treeFocus.value = id; if (id !== props.folder) { emit('update:selected', []); emit('update:folder', id); } }
+// Some hosts never turn Shift+F10 or the menu key into a contextmenu event.
+function menuKey(event: KeyboardEvent) {
+  return !event.defaultPrevented && !event.altKey && !event.metaKey && !event.ctrlKey &&
+    (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'));
+}
 function onTreeKey(event: KeyboardEvent) {
+  if (menuKey(event) && event.target instanceof HTMLElement && event.target.dataset.folder !== undefined)
+    return onFolderMenu(event, event.target.dataset.folder);
   const list = nodes.value; const at = list.findIndex(n => n.folder.id === treeStop.value); const node = list[at];
   if (!node) return;
   const go = (i: number) => { const n = list[Math.max(0, Math.min(list.length - 1, i))]; if (n) focusFolder(n.folder.id); };
@@ -184,8 +191,12 @@ const setSelected = (ids: string[], lookAt: string | null = null) => { looked.va
 function look(id: string) { setSelected([id], id); anchor.value = id; }
 function toggleAll() { const every = all.value && !looking.value; setSelected(every ? [] : selectable.value.map(f => f.id)); }
 // A file that left the folder (moved, deleted, another folder opened) leaves the selection with it.
-watch(() => props.files, files => { const here = new Set(files.map(f => f.id)); const kept = props.selected.filter(id => here.has(id)); if (kept.length !== props.selected.length) setSelected(kept);
-  if (rowFocus.value && !here.has(rowFocus.value)) rowFocus.value = null; });
+const filesById = computed(() => new Map(props.files.map(f => [f.id, f])));
+watch(filesById, here => {
+  const kept = props.selected.filter(id => here.has(id));
+  if (kept.length !== props.selected.length) setSelected(kept);
+  if (rowFocus.value && !here.has(rowFocus.value)) rowFocus.value = null;
+});
 function range(to: string): string[] {
   const ids = selectable.value.map(f => f.id); const a = ids.indexOf(anchor.value ?? to); const b = ids.indexOf(to);
   return a < 0 || b < 0 ? [to] : ids.slice(Math.min(a, b), Math.max(a, b) + 1);
@@ -206,6 +217,8 @@ function onRowClick(event: MouseEvent, id: string) {
 function onCheck(event: MouseEvent, id: string) { focusRow(id); if (event.shiftKey && anchor.value) setSelected([...new Set([...tickedIds.value, ...range(id)])]); else toggleOne(id); }
 function focusRow(id: string) { rowFocus.value = id; nextTick(() => table.value?.querySelector<HTMLElement>(`[data-file="${CSS.escape(id)}"]`)?.focus()); }
 function onTableKey(event: KeyboardEvent) {
+  if (menuKey(event) && event.target instanceof HTMLElement && event.target.dataset.file !== undefined)
+    return onFileMenu(event, event.target.dataset.file);
   if ((event.target as HTMLElement).closest('input, button')) { if (event.key !== 'Escape') return; }
   const ids = selectable.value.map(f => f.id); if (!ids.length) return;
   const at = Math.max(0, ids.indexOf(rowFocus.value ?? ids[0]));
@@ -240,10 +253,26 @@ const moveChoice = ref<string | null>(null);
 const canMove = computed(() => hasTree.value && props.movable && targets.value.length > 0);
 function move(to: string, ids = props.selected) { if (!canMove.value || locked.value || !ids.length || to === props.folder || !takes(byId.value.get(to))) return; emit('move', { ids: [...ids], to }); setSelected([]); }
 function onMoveChoice(to: string | null) { if (to) move(to); nextTick(() => { moveChoice.value = null; }); }
-const confirming = ref<string[]>([]);
-function askDelete(ids: string[] = props.selected) { if (!locked.value && ids.length) confirming.value = [...ids]; }
-function confirmDelete() { if (props.loading) return; const ids = confirming.value; confirming.value = []; if (!locked.value && ids.length) emit('delete', ids); }
-const confirmNames = computed(() => confirming.value.slice(0, 4).map(id => props.files.find(f => f.id === id)?.name ?? id));
+// A refreshed list may reuse a path. As with a menu, a replacement must not inherit the original action.
+const confirming = ref<Pick<OuiFile, 'id' | 'name' | 'size' | 'modified'>[]>([]);
+function askDelete(ids: string[] = props.selected) {
+  if (locked.value || !ids.length) return;
+  confirming.value = ids.flatMap(id => {
+    const f = filesById.value.get(id);
+    return f ? [{ id, name: f.name, size: f.size, modified: f.modified }] : [];
+  });
+}
+const currentDeleteTargets = computed(() => confirming.value.filter(item => {
+  const f = filesById.value.get(item.id);
+  return f && f.name === item.name && f.size === item.size && f.modified === item.modified;
+}));
+watch(currentDeleteTargets, remaining => { if (remaining.length !== confirming.value.length) confirming.value = remaining; });
+function confirmDelete() {
+  if (props.loading) return;
+  const ids = currentDeleteTargets.value.map(f => f.id); confirming.value = [];
+  if (!locked.value && ids.length) emit('delete', ids);
+}
+const confirmNames = computed(() => confirming.value.slice(0, 4).map(f => f.name));
 
 // Dragging files onto a folder. Pointer events, not HTML5 drag and drop: OrcaSlicer on macOS replaces WKWebView's drop
 // handling for the whole app (MacDarkMode.mm, `WKWebView (DragDrop)`) so a page never gets dragover or drop, while pointer
@@ -441,6 +470,7 @@ function onFieldBlur() { setTimeout(() => { if (editing.value && !editing.value.
 
 // The context menus (OuiMenu): a file or the selection, a folder, the empty part of the list, the empty part of the tree.
 const menu = ref<InstanceType<typeof OuiMenu>>();
+let treeMenu = false;
 // The callbacks (including a page's own Print or Download) capture their targets when the menu opens.
 // Ignore thumbnails and display-only changes. A new location, replacement file or changed access invalidates them.
 watch(() => {
@@ -448,13 +478,19 @@ watch(() => {
   return JSON.stringify([props.folder, props.loading, held.value, props.error, props.selected,
     props.files.filter(f => picked.value.has(f.id) || f.id === rowFocus.value).map(f => [f.id, f.name, f.size, f.modified]),
     props.folders.map(f => [f.id, f.parent, f.name, f.locked, f.readonly])]);
-}, (now, before) => { if (now && before) menu.value?.close(true); });
+}, (now, before) => {
+  if (!now || !before) return;
+  // Wait for the rows to update before restoring focus: focusing a departing row sets the tab stop back to its id.
+  menu.value?.close(true);
+  nextTick(() => recoverFocus(treeMenu));
+}, { flush: 'post' });
 // moveTo and remove are required labels; the others fall back to the foundation's text in the page's language.
 const L = (key: 'rename' | 'moveTo' | 'remove' | 'newFolder' | 'refresh') => props.labels[key] ?? (key === 'moveTo' || key === 'remove' ? '' : T.value[key]);
 const refreshItem = (): OuiFileMenuItem => ({ label: L('refresh'), icon: refreshIcon, separator: true, id: 'refresh', run: () => emit('refresh') });
 const newFolderItem = (parent: string, inList: boolean): OuiFileMenuItem[] => (props.creatable && hasTree.value
   ? [{ label: L('newFolder'), icon: folderPlus, id: 'new-folder', disabled: editOff.value || !canCreate(parent), run: () => startNew(parent, inList) }] : []);
-function onFolderMenu(event: MouseEvent, id: string) {
+function onFolderMenu(event: MouseEvent | KeyboardEvent, id: string) {
+  treeMenu = true;
   const off = editOff.value; const own = canEditFolder(id);
   menu.value?.open(event, [
     ...newFolderItem(id, false),
@@ -465,7 +501,8 @@ function onFolderMenu(event: MouseEvent, id: string) {
     refreshItem(),
   ]);
 }
-function onFileMenu(event: MouseEvent, id: string) {
+function onFileMenu(event: MouseEvent | KeyboardEvent, id: string) {
+  treeMenu = false;
   // As in Finder: a file of the selection acts for the selection; another file is selected alone first.
   const ids = picked.value.has(id) ? [...props.selected] : [id];
   if (!picked.value.has(id)) look(id);
@@ -480,6 +517,7 @@ function onFileMenu(event: MouseEvent, id: string) {
 /** The empty part of the list: the open folder (a new folder in it), the whole list, how it is shown, reading it again. */
 function onListMenu(event: MouseEvent) {
   if ((event.target as HTMLElement).closest('[data-file], .oui-files-newrow, input, button, thead')) return;
+  treeMenu = false;
   const grid = mode.value === 'grid';
   menu.value?.open(event, [
     ...newFolderItem(props.folder, true),
@@ -491,6 +529,7 @@ function onListMenu(event: MouseEvent) {
 /** The empty part of the tree: a new folder in the open one, reading again. */
 function onTreeMenu(event: MouseEvent) {
   if ((event.target as HTMLElement).closest('[data-folder], input')) return;
+  treeMenu = true;
   menu.value?.open(event, [...newFolderItem(props.folder, false), refreshItem()]);
 }
 
@@ -502,8 +541,16 @@ function folderTargets(id: string) {
   return props.folders.filter(f => takes(f) && trail(f.id)[0]?.id === root && !inside(f.id) && f.id !== parentOf(id)).map(f => ({ id: f.id, label: trail(f.id).map(x => x.name).join(' / ') }));
 }
 const moveChoices = computed(() => (moving.value?.folder ? folderTargets(moving.value.ids[0]) : targets.value));
-function askMoveFiles(ids: string[]) { if (canMove.value && !locked.value) moving.value = { ids, folder: false, to: null }; }
-function askMoveFolder(id: string) { if (props.foldersMovable && !editOff.value && canEditFolder(id)) moving.value = { ids: [id], folder: true, to: null }; }
+// The move question has already been cleared by the time its closing transition ends.
+let moveFromTree = false;
+function askMoveFiles(ids: string[]) {
+  if (!canMove.value || locked.value) return;
+  moveFromTree = false; moving.value = { ids, folder: false, to: null };
+}
+function askMoveFolder(id: string) {
+  if (!props.foldersMovable || editOff.value || !canEditFolder(id)) return;
+  moveFromTree = true; moving.value = { ids: [id], folder: true, to: null };
+}
 function confirmMove() {
   const m = moving.value; if (!m?.to || (props.loading && !m.folder)) return; moving.value = null;
   if (!m.folder) move(m.to, m.ids);   // move() checks the folder and the read-only state again
@@ -522,17 +569,18 @@ watch([held, editOff], () => {
   if (editing.value && !editing.value.busy && !mayEdit(editing.value)) editing.value = null;
 });
 // A new file list (a reload): a question or a rename about files no longer in it goes, or keeps only those still there.
-watch(() => props.files, files => {
-  const ids = new Set(files.map(f => f.id));
-  if (confirming.value.some(id => !ids.has(id))) confirming.value = confirming.value.filter(id => ids.has(id));
+watch(filesById, ids => {
   if (moving.value && !moving.value.folder && moving.value.ids.some(id => !ids.has(id))) {
     const left = moving.value.ids.filter(id => ids.has(id));
     moving.value = left.length ? { ...moving.value, ids: left } : null;
   }
   if (editing.value && editing.value.op === 'rename' && !editing.value.folder && !editing.value.busy && !ids.has(editing.value.id)) editing.value = null;
 });
-// A folder that turns read only or locked while its Move question is open: the question goes.
-watch(() => props.folders, () => { if (moving.value?.folder && !canEditFolder(moving.value.ids[0])) moving.value = null; });
+// A folder that disappears or becomes locked cannot be the subject of a pending question.
+watchEffect(() => {
+  if (moving.value?.folder && (!props.foldersMovable || !canEditFolder(moving.value.ids[0]))) moving.value = null;
+  if (deletingFolder.value && (!props.foldersRemovable || !canEditFolder(deletingFolder.value))) deletingFolder.value = null;
+});
 defineExpose({ newFolder: startNew, rename: startRename, moveFolder: askMoveFolder, deleteFolder: askDeleteFolder });
 
 // List or grid: the user's choice, kept per page and `viewKey` in this browser (as OuiSettings keeps its page).
@@ -572,6 +620,12 @@ onBeforeUpdate(() => { hadFocus ||= !!list.value?.contains(document.activeElemen
 // Never from the context menu or a name field: they are this component's too, outside the list.
 function holdFocus() { if (menu.value?.contains(document.activeElement) || document.activeElement === nameInput) return; if (!list.value?.contains(document.activeElement)) (table.value?.querySelector<HTMLElement>('.oui-files-row[tabindex="0"]') ?? list.value)?.focus(); }
 onUpdated(() => { if (hadFocus) holdFocus(); hadFocus = false; });
+// If the opener disappeared, resume at the current tab stop in the same pane. Leave any newer focus alone.
+function recoverFocus(inTree: boolean) {
+  if (document.activeElement !== document.body) return;
+  const stop = inTree && tree.value?.querySelector<HTMLElement>('[data-folder][tabindex="0"]');
+  if (stop) stop.focus(); else holdFocus();
+}
 </script>
 <template>
   <div ref="box" class="oui-files" :data-grow="fill && !fitHeight || undefined" :style="fill ? { '--oui-files-height': fitHeight ? fitHeight + 'px' : 'auto' } : undefined"><div class="oui-files-grid" :data-flat="!hasTree || undefined" :data-dragging="active || undefined">
@@ -703,15 +757,15 @@ onUpdated(() => { if (hadFocus) holdFocus(); hadFocus = false; });
     <span class="oui-truncate">{{ ghostFile?.name }}</span><span v-if="dragging.length > 1" class="oui-files-ghostcount oui-num">{{ dragging.length }}</span></div>
   <OuiMenu ref="menu" />
   <OuiConfirm :visible="!!moving" :title="labels.moveTitle?.(moving?.ids.length ?? 0) ?? labels.moveTo" :confirm-label="labels.move ?? T.move" :cancel-label="labels.cancel"
-    @update:visible="(v: boolean) => { if (!v) moving = null; }" @confirm="confirmMove">
+    @update:visible="(v: boolean) => { if (!v) moving = null; }" @confirm="confirmMove" @closed="recoverFocus(moveFromTree)">
     <Select v-if="moving" v-model="moving.to" :options="moveChoices" option-label="label" option-value="id" :placeholder="labels.moveTo" :aria-label="labels.moveTo" class="oui-files-moveto" data-files-moveto />
   </OuiConfirm>
   <OuiConfirm :visible="!!deletingFolder" :title="labels.removeFolderTitle?.(byId.get(deletingFolder ?? '')?.name ?? '') ?? T.removeFolderTitle(byId.get(deletingFolder ?? '')?.name ?? '')" :confirm-label="labels.remove" :cancel-label="labels.cancel" danger
-    @update:visible="(v: boolean) => { if (!v) deletingFolder = null; }" @confirm="confirmDeleteFolder">
+    @update:visible="(v: boolean) => { if (!v) deletingFolder = null; }" @confirm="confirmDeleteFolder" @closed="recoverFocus(true)">
     <p>{{ labels.removeFolderText ?? T.removeFolderText }}</p>
   </OuiConfirm>
   <OuiConfirm :visible="confirming.length > 0" :title="labels.removeTitle(confirming.length)" :confirm-label="labels.remove" :cancel-label="labels.cancel" danger
-    @update:visible="(v: boolean) => { if (!v) confirming = []; }" @confirm="confirmDelete" @closed="holdFocus">
+    @update:visible="(v: boolean) => { if (!v) confirming = []; }" @confirm="confirmDelete" @closed="recoverFocus(false)">
     <p>{{ labels.removeText }}</p>
     <ul class="oui-files-names"><li v-for="n in confirmNames" :key="n" class="oui-truncate oui-mono">{{ n }}</li><li v-if="confirming.length > confirmNames.length" class="oui-meta">{{ labels.andMore(confirming.length - confirmNames.length) }}</li></ul>
   </OuiConfirm></div>

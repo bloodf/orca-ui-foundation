@@ -76,8 +76,18 @@ function save() {
   cancelEdit();
 }
 
-const removing = ref<OuiPrinter | null>(null);
-function remove() { if (removing.value) emit('remove', removing.value.id); removing.value = null; }
+// A refreshed list may reuse an id (even an array index). Only remove the printer the question named.
+const removing = ref<Pick<OuiPrinter, 'id' | 'name' | 'address'> | null>(null);
+const stillListed = computed(() => {
+  const target = removing.value;
+  return target && props.printers.some(p => p.id === target.id && p.name === target.name && p.address === target.address);
+});
+watch(stillListed, ok => { if (!ok) removing.value = null; });
+function remove() { if (removing.value && stillListed.value) emit('remove', removing.value.id); removing.value = null; }
+const addForm = ref<HTMLFormElement>();
+function afterRemove() {
+  if (document.activeElement === document.body) (addForm.value?.querySelector<HTMLElement>('input:enabled') ?? addForm.value)?.focus();
+}
 </script>
 <template>
   <ul v-if="printers.length" class="oui-printers" role="list" data-test="printers">
@@ -101,14 +111,14 @@ function remove() { if (removing.value) emit('remove', removing.value.id); remov
           <template #icon><OuiIcon :icon="check" :size="14" /></template></Button>
         <Button size="small" text rounded :aria-label="L.edit + ' ' + p.name" :title="L.edit" data-test="printer-edit" @click="startEdit(p)">
           <template #icon><OuiIcon :icon="renameIcon" :size="15" /></template></Button>
-        <Button size="small" text rounded severity="danger" :aria-label="L.remove + ' ' + p.name" :title="L.remove" data-test="printer-remove" @click="removing = p">
+        <Button size="small" text rounded severity="danger" :aria-label="L.remove + ' ' + p.name" :title="L.remove" data-test="printer-remove" @click="removing = { id: p.id, name: p.name, address: p.address }">
           <template #icon><OuiIcon :icon="trash" :size="15" /></template></Button>
       </template>
     </li>
   </ul>
   <OuiEmpty v-else compact :title="L.none" />
 
-  <form class="oui-formsection-rows" data-test="printer-add" @submit.prevent="add">
+  <form ref="addForm" tabindex="-1" class="oui-formsection-rows" data-test="printer-add" @submit.prevent="add">
     <OuiFormRow :label="L.name" :for="uid + 'n'" :error="addError?.field === 'name' ? addError.text : undefined">
       <InputText :id="uid + 'n'" v-model="name" maxlength="56" :placeholder="L.namePlaceholder" :disabled="full" data-test="printer-add-name" /></OuiFormRow>
     <slot name="fields" :values="addValues" />
@@ -123,7 +133,7 @@ function remove() { if (removing.value) emit('remove', removing.value.id); remov
   <slot name="found" />
 
   <OuiConfirm :visible="!!removing" :title="L.removeTitle.replace('{name}', () => removing?.name ?? '')" :confirm-label="L.remove" :cancel-label="L.cancel" danger
-    @update:visible="v => v || (removing = null)" @confirm="remove" />
+    @update:visible="v => v || (removing = null)" @confirm="remove" @closed="afterRemove" />
 </template>
 <style>
 .oui-printers { display: grid; flex: 1 0 100%; margin: 0; padding: var(--oui-s2) var(--oui-s4) 0; list-style: none; }
