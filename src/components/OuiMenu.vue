@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import OuiIcon from './OuiIcon.vue';
 import type { OuiIconData } from '../icons';
 
@@ -30,10 +30,14 @@ function open(event: MouseEvent, items: OuiMenuItem[]) {
   // A right-click opens at the pointer; the menu key under the element; a menu button's click under the button, at its left.
   const [x, y] = button && r ? [r.left, r.bottom + 4] : keyboard ? [r.left + 16, r.bottom] : [event.clientX, event.clientY];
   state.value = { x, y, items, back: at, button };
-  // Fixed, from wherever the containing block puts (0, 0); kept inside the window.
-  nextTick(() => { const m = el.value; if (!m || !state.value) return; m.style.transform = 'none'; const box = m.getBoundingClientRect();
-    const x = Math.max(4, Math.min(state.value.x, innerWidth - box.width - 4)); const y = Math.max(4, Math.min(state.value.y, innerHeight - box.height - 4));
-    m.style.transform = `translate(${x - box.left}px, ${y - box.top}px)`; m.querySelector<HTMLElement>('button:not(:disabled)')?.focus(); });
+  nextTick(() => { position(); el.value?.querySelector<HTMLElement>('button:not(:disabled)')?.focus(); });
+}
+// Fixed, from wherever the containing block puts (0, 0). A dock can resize while the menu is open.
+function position() {
+  const m = el.value; if (!m || !state.value) return;
+  m.style.transform = 'none'; const box = m.getBoundingClientRect();
+  const x = Math.max(4, Math.min(state.value.x, innerWidth - box.width - 4)); const y = Math.max(4, Math.min(state.value.y, innerHeight - box.height - 4));
+  m.style.transform = `translate(${x - box.left}px, ${y - box.top}px)`;
 }
 function close(refocus = false) { const back = state.value?.back; state.value = null; if (refocus) back?.focus(); }
 // Focus goes back to the opener first, so an action that opens a dialog or a field takes it from there, and one that does not leaves it there.
@@ -53,8 +57,15 @@ function onOutside(event: PointerEvent) {
   if (state.value.button && target && state.value.back?.contains(target)) return;   // its own button: the click that follows closes it
   close();
 }
-watch(state, (on, was) => { if (!!on === !!was) return; if (on) window.addEventListener('pointerdown', onOutside, true); else window.removeEventListener('pointerdown', onOutside, true); });
-onBeforeUnmount(() => window.removeEventListener('pointerdown', onOutside, true));
+watch(state, (on, _, cleanup) => {
+  if (!on) return;
+  window.addEventListener('pointerdown', onOutside, true);
+  window.addEventListener('resize', position);
+  cleanup(() => {
+    window.removeEventListener('pointerdown', onOutside, true);
+    window.removeEventListener('resize', position);
+  });
+});
 defineExpose({ open, close, contains: (node: Node | null) => !!node && !!el.value?.contains(node), get isOpen() { return !!state.value; } });
 </script>
 <template>
@@ -65,10 +76,11 @@ defineExpose({ open, close, contains: (node: Node | null) => !!node && !!el.valu
   </div>
 </template>
 <style>
-.oui-menu { position: fixed; top: 0; left: 0; z-index: 1000; min-width: 176px; padding: 4px; border-radius: var(--oui-radius); background: var(--oui-raised);
+.oui-menu { position: fixed; top: 0; left: 0; z-index: 1000; box-sizing: border-box; padding: 4px; border-radius: var(--oui-radius); background: var(--oui-raised);
+  min-width: min(176px, 100vw - 8px); max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); overflow: auto; overscroll-behavior: contain;
   box-shadow: inset 0 0 0 1px var(--oui-border), var(--oui-shadow-overlay); }
 .oui-menu-item { display: flex; align-items: center; gap: var(--oui-s2); width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--oui-radius-sm);
-  font: inherit; color: var(--oui-text); background: none; cursor: pointer; text-align: start; white-space: nowrap; }
+  font: inherit; color: var(--oui-text); background: none; cursor: pointer; text-align: start; white-space: normal; overflow-wrap: anywhere; }
 .oui-menu-item > .oui-icon { flex: none; color: var(--oui-muted); }
 .oui-menu-item:hover, .oui-menu-item:focus-visible { background: var(--oui-control); }
 .oui-menu-item:hover > .oui-icon, .oui-menu-item:focus-visible > .oui-icon { color: var(--oui-text); }

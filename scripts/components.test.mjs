@@ -299,6 +299,89 @@ test('OuiFileBrowser: a plain reload of the same folder keeps an open rename and
   await page.close();
 });
 
+async function contextMenu(selector) {
+  await ev(`document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`);
+  await until(`document.querySelector('[role="menuitem"]')`);
+}
+
+test('OuiFileBrowser: file actions cannot outlive their selection, folder or permissions', { skip }, async () => {
+  for (const change of [
+    'props.files = props.files.slice(1)', 'props.files[0].name = "other.gcode"', 'props.files[0].modified++',
+    'props.folder = "another"', 'props.selected = ["b"]', 'props.readonly = true', 'props.loading = true',
+  ]) {
+    await mount('OuiFileBrowser', `{ files: [{ id:'a', name:'a.gcode', modified:0 }, { id:'b', name:'b.gcode' }],
+      selected: ['a', 'b'], labels: ${FILE_LABELS}, fileMenu: ids => [{ label:'Print', id:'print', run:() => { window.printed = ids; } }] }`,
+      ['delete', 'update:selected']);
+    try {
+      await contextMenu('[data-file="a"]');
+      await ev(change);
+      await tick();
+      assert.equal(await ev(`!!document.querySelector('[role="menu"]')`), false, change);
+      await ev(`document.querySelector('[data-menu="delete"]')?.click()`);
+      await tick();
+      await ev(`document.querySelector('[data-dlg="confirm"]')?.click()`);
+      assert.deepEqual(await emitted('delete'), [], change);
+    } finally { await page.close(); }
+  }
+});
+
+test('OuiFileBrowser: a thumbnail can arrive without dismissing a valid action, a replacement file cannot', { skip }, async () => {
+  await mount('OuiFileBrowser', `{ files: [{ id:'a', name:'a.gcode', size:1 }], selected: [], labels: ${FILE_LABELS},
+    fileMenu: ids => [{ label:'Print', id:'print', run:() => { window.printed = ids; } }] }`, ['update:selected']);
+  try {
+    await contextMenu('[data-file="a"]');
+    await ev(`props.files = [{ ...props.files[0], thumb:'data:,' }]`);
+    await tick();
+    await click('[data-menu="print"]');
+    assert.deepEqual(await ev('window.printed'), ['a']);
+    await contextMenu('[data-file="a"]');
+    await ev('window.printed = null; props.files = [{ ...props.files[0], size: 2 }]');
+    await tick();
+    await ev(`document.querySelector('[data-menu="print"]')?.click()`);
+    assert.equal(await ev('window.printed'), null);
+  } finally { await page.close(); }
+});
+
+test('OuiFileBrowser: a locked or removed folder loses its context menu', { skip }, async () => {
+  for (const change of ['props.folders[0].locked = true', 'props.folders = []']) {
+    await mount('OuiFileBrowser', `{ files: [], selected: [], folders: [{id:'r', name:'Root'}], folder:'r', labels:${FILE_LABELS},
+      folderMenu: () => [{ label:'Copy', id:'copy', run:() => { window.copied = true; } }] }`, []);
+    try {
+      await contextMenu('[data-folder="r"]');
+      await ev(change);
+      await tick();
+      await ev(`document.querySelector('[data-menu="copy"]')?.click()`);
+      assert.equal(await ev('!!window.copied'), false, change);
+    } finally { await page.close(); }
+  }
+});
+
+test('OuiMenu: long labels fit a short window and the last item is reachable', { skip }, async () => {
+  await mount('OuiFileBrowser', `{ files: [{id:'a', name:'a.gcode'}], selected:['a'], labels:${FILE_LABELS},
+    fileMenu: () => Array.from({length:7}, (_,i) => ({id:'item'+i, label:i ? 'Save the selected recording to your computer' : 'x'.repeat(60), run:()=>{}})) }`,
+    ['update:selected']);
+  try {
+    await page.size(1280, 720, 1);
+    await ev(`document.querySelector('[data-file="a"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles:true, cancelable:true, clientX:1170, clientY:660 }))`);
+    await until(`document.activeElement?.dataset.menu === 'item0'`);
+    await page.size(280, 180, 1);
+    await until(`document.querySelector('.oui-menu')?.getBoundingClientRect().right <= innerWidth`);
+    const key = key => ev(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key:'${key}', bubbles:true }))`);
+    await key('End');
+    await until(`document.activeElement?.dataset.menu === 'delete'`);
+    const fits = await ev(`(() => {
+      const m = document.querySelector('.oui-menu'), b = m.getBoundingClientRect(), last = document.activeElement.getBoundingClientRect();
+      return b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight && m.scrollWidth <= m.clientWidth
+        && last.top >= b.top && last.bottom <= b.bottom && m.scrollTop > 0;
+    })()`);
+    assert.ok(fits);
+    await key('ArrowDown');
+    assert.equal(await ev('document.activeElement.dataset.menu'), 'item0');
+    await key('Escape');
+    assert.equal(await ev('document.activeElement.dataset.file'), 'a');
+  } finally { await page.close(); }
+});
+
 test('OuiDashboard: Remove layout moves focus into its question and back to the menu after (FND-008, FND-028)', { skip }, async () => {
   const items = id => `[{ id: '${id}', x: 0, y: 0, w: 6, h: 2 }]`;
   await mount('OuiDashboard', `{ widgets: ['a', 'b'].map(id => ({ id, title: id, w: 6, h: 2, component: window.Widget })),

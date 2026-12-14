@@ -77,6 +77,39 @@ class Channel(unittest.TestCase):
         self.assertEqual(ch.poll(SID, 0), [{"type": "status", "n": 3}])   # no ack (an older page): as before
         self.assertEqual(ch.poll(SID, 0), [])
 
+    def test_replaying_a_full_batch_keeps_newer_replies_for_the_next_poll(self):
+        ch = pagehost.Channel()
+        cmd = ch.incoming(SID, {"type": "cmd", "id": 7})
+        other = "e" * 32
+        ch.poll(other, 0)
+        statuses = [{"type": "status", "n": i} for i in range(pagehost.QUEUE_MAX)]
+        for status in statuses:
+            ch.push(status)
+        _, first = ch.batch(SID, 0, ack=0)
+        ch.push({"type": "reply", "id": cmd["id"], "result": "saved"})
+        ch.push({"type": "frame", "n": 1})
+        for _ in range(2):
+            seq, replay = ch.batch(SID, 0, ack=0)
+            self.assertEqual(replay, statuses)
+        self.assertEqual(first, statuses)
+        ch.push({"type": "frame", "n": 2})
+        seq, remaining = ch.batch(SID, 0, ack=seq)
+        self.assertEqual(remaining, [{"type": "reply", "id": 7, "result": "saved"}, {"type": "frame", "n": 2}])
+        self.assertEqual(ch.poll(SID, 0, ack=seq), [])
+        self.assertFalse(any(m["type"] == "reply" for m in ch.poll(other, 0)))
+
+    def test_redelivery_fills_only_the_remaining_space_in_a_batch(self):
+        ch = pagehost.Channel()
+        ch.poll(SID, 0)
+        ch.push({"n": 0})
+        _, first = ch.batch(SID, 0, ack=0)
+        for n in range(1, pagehost.QUEUE_MAX + 1):
+            ch.push({"n": n})
+        seq, replay = ch.batch(SID, 0, ack=0)
+        self.assertEqual(first, [{"n": 0}])
+        self.assertEqual(replay, [{"n": n} for n in range(pagehost.QUEUE_MAX)])
+        self.assertEqual(ch.poll(SID, 0, ack=seq), [{"n": pagehost.QUEUE_MAX}])
+
     def test_a_page_asleep_for_minutes_keeps_its_replies(self):
         now = [0.0]
         ch = pagehost.Channel(clock=lambda: now[0])

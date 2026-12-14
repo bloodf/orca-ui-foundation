@@ -441,6 +441,14 @@ function onFieldBlur() { setTimeout(() => { if (editing.value && !editing.value.
 
 // The context menus (OuiMenu): a file or the selection, a folder, the empty part of the list, the empty part of the tree.
 const menu = ref<InstanceType<typeof OuiMenu>>();
+// The callbacks (including a page's own Print or Download) capture their targets when the menu opens.
+// Ignore thumbnails and display-only changes. A new location, replacement file or changed access invalidates them.
+watch(() => {
+  if (!menu.value?.isOpen) return;
+  return JSON.stringify([props.folder, props.loading, held.value, props.error, props.selected,
+    props.files.filter(f => picked.value.has(f.id) || f.id === rowFocus.value).map(f => [f.id, f.name, f.size, f.modified]),
+    props.folders.map(f => [f.id, f.parent, f.name, f.locked, f.readonly])]);
+}, (now, before) => { if (now && before) menu.value?.close(true); });
 // moveTo and remove are required labels; the others fall back to the foundation's text in the page's language.
 const L = (key: 'rename' | 'moveTo' | 'remove' | 'newFolder' | 'refresh') => props.labels[key] ?? (key === 'moveTo' || key === 'remove' ? '' : T.value[key]);
 const refreshItem = (): OuiFileMenuItem => ({ label: L('refresh'), icon: refreshIcon, separator: true, id: 'refresh', run: () => emit('refresh') });
