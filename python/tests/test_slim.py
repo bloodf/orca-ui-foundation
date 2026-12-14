@@ -20,7 +20,7 @@ class SlimTest(unittest.TestCase):
         self.assertEqual(slim.build(check=True), [], "run python3 python/slim.py")
         for name in slim.SLIM:
             with open(os.path.join(PYTHON, name), encoding="utf-8") as f:
-                original = f.read()
+                original = slim.trimmed(name, f.read())
             with open(os.path.join(PYTHON, "slim", name), encoding="utf-8") as f:
                 copy = f.read()
             self.assertEqual(slim.without_docstrings(copy), slim.without_docstrings(original), name)
@@ -61,6 +61,47 @@ class SlimTest(unittest.TestCase):
                              capture_output=True, text=True, timeout=300)
         self.assertEqual(out.returncode, 0, out.stderr[-3000:])
         self.assertIn("OK", out.stderr)
+
+    def test_the_colour_and_project_sync_tests_pass_on_the_slim_filmatch(self):
+        env = {**os.environ, "OUI_PYTHON": os.path.join(PYTHON, "slim")}
+        out = subprocess.run([sys.executable, "-c", "import sys, unittest; sys.path.insert(0, sys.argv[1]); import filmatch; "
+                              "assert filmatch.__file__.startswith(sys.argv[1]), filmatch.__file__; "
+                              "unittest.main(module=None, argv=['x', 'test_colour', 'test_projectsync'])", os.path.join(PYTHON, "slim")],
+                             cwd=HERE, env=env, capture_output=True, text=True, timeout=300)
+        self.assertEqual(out.returncode, 0, out.stderr[-3000:])
+
+    def test_the_slim_filmatch_has_no_ofd_and_the_rest_of_the_api(self):
+        # U1 Control and Kobra Control vendor it: no Open Filament Database code (no network at all), the rest unchanged.
+        import ast
+        with open(os.path.join(PYTHON, "slim", "filmatch.py"), encoding="utf-8") as f:
+            copy = f.read()
+        with open(os.path.join(PYTHON, "filmatch.py"), encoding="utf-8") as f:
+            full = f.read()
+
+        def names(text):
+            out = set()
+            for node in ast.parse(text).body:
+                if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                    out.add(node.name)
+                elif isinstance(node, ast.Assign):
+                    out |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+                elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                    out |= {a.asname or a.name for a in node.names}
+            return out
+        slim_names, full_names = names(copy), names(full)
+        self.assertLessEqual(slim_names, full_names)
+        gone = full_names - slim_names
+        for name in ("ofd_index", "ofd_preset", "rank_ofd", "flatten_ofd", "install_bundle", "user_folders", "OFD_ORIGIN",
+                     "urllib.request", "urllib.error"):
+            self.assertIn(name, gone, name)
+        self.assertNotIn("urllib", copy)
+        self.assertNotIn("openfilamentdatabase", copy)
+        for name in ("MATCHES_FILE", "remember", "recall", "load_matches", "pick_filament_preset", "rank_filament_presets",
+                     "rank_parents", "toolhead_keys", "observation_keys", "overrides_as_matches", "override_name", "confident",
+                     "delta_e", "DELTA_E_NEAR", "DELTA_E_FAR", "colour_distance", "norm_colour", "generic_family",
+                     "generic_filament_id", "GENERIC_IDS", "FILAMENT_FAMILIES", "material_base", "SUB_TYPE_WORDS",
+                     "PRESET_MARGIN", "_replace"):
+            self.assertIn(name, slim_names, name)
 
     def test_the_command_line(self):
         out = subprocess.run([sys.executable, os.path.join(PYTHON, "slim.py"), "--check"], capture_output=True,

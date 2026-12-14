@@ -48,6 +48,7 @@ Unreleased (review of 2026-12-13: FND-001 to FND-030, and KBR-007, KBR-024, ORG-
 - `OuiFileBrowser` refuses a name already used in another case (`benchy.gcode` next to `Benchy.gcode`) on purpose: stricter than a printer's case-sensitive storage, right for a FAT-formatted USB stick. Documented in the component; no behaviour change.
 - README: the peer dependencies are caret ranges (as `package.json` has them), not exact pins.
 - Tests: `testing/chrome.mjs` exports `chromeSkip()`: the page tests skip without Chrome locally and fail with `REQUIRE_CHROME=1` (set in CI).
+- `python/slim/filmatch.py`: a slim copy of `filmatch.py` (no docstrings or comments, about 19 KB instead of 52 KB) without the Open Filament Database part (`ofd_*`, `rank_ofd`, `flatten_ofd`, `install_bundle`, `user_folders`, no `urllib`). U1 Control and Kobra Control, which no longer offer OFD, vendor it instead of the full module; Spooler keeps the full one, whose API is unchanged. Their tests of `install_bundle` and `OFD_ORIGIN` go with it.
 - Lucide icons updated to 1.91.0 (`lucide-static`), icons regenerated (merged after 5.26.1).
 
 Version 5.26.1 (2026-12-11): review rounds 4 to 6 fixes. Plugins bump the tag, rebuild, and refresh their vendored Python copies (`filmatch.py`, `mesh.py`, `wizard.py` and the `python/slim/` copies); no API change.
