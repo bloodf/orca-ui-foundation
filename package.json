@@ -20,6 +20,7 @@
     "python/wizard.py",
     "python/slim/mesh.py",
     "python/slim/wizard.py",
+    "python/slim/filmatch.py",
     "assets/toolhead",
     "licenses",
     "manifest.json",

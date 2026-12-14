@@ -7,6 +7,9 @@ from types import SimpleNamespace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+# OUI_PYTHON: run against another copy of filmatch (python/slim, see test_slim.py).
+if os.environ.get("OUI_PYTHON"):
+    sys.path.insert(0, os.environ["OUI_PYTHON"])
 
 import projectsync as ps  # noqa: E402
 

@@ -513,6 +513,21 @@ test('working line and timeout, companions feedback, worded check results, stale
     run = await lastRun();
     assert.equal(run.args.values.mode, 'auto');
 
+    // SPL-117: an empty required field is invalid and described by the error; the scan's choices are a labelled radio group.
+    writeFileSync(file, page('en', 'light', '[dict(S["steps"][4], load=None), S["steps"][1]]'));
+    await p.goto(pathToFileURL(file).href);
+    await ev(`document.getElementById('next').click()`);
+    assert.match(await text(), /Fill this in\./);
+    assert.deepEqual(await ev(`[...document.querySelectorAll('[aria-invalid=true]')].map(i => [i.type, i.getAttribute('aria-describedby')])`), [['text', 'err']]);
+    assert.equal(await ev(`document.getElementById('err').textContent`), 'Fill this in.');
+    await ev(`(i => { i.value = 'Mine'; i.dispatchEvent(new Event('input')); })(document.querySelector('main input[type=text]'))`);
+    await ev(`document.getElementById('next').click()`);
+    run = await lastRun();
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true })`);
+    run = await lastRun();
+    await ev(`__reply({ op: 'result', id: ${run.id}, ok: true, data: { items: [{ id: 'a', label: 'U1 A' }, { id: 'b', label: 'U1 B' }] } })`);
+    assert.deepEqual(await ev(`(g => [g.getAttribute('aria-label'), g.querySelectorAll('input[type=radio]').length])(document.querySelector('[role=radiogroup]'))`), ['Find your U1', 2]);
+
     // FND-004: a waiting line, a line for no rows, Check again asks anew, and an Open that could not be sent says so.
     writeFileSync(file, page('en', 'light', '[S["steps"][5]]'));
     await p.goto(pathToFileURL(file).href);

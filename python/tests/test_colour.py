@@ -8,6 +8,9 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+# OUI_PYTHON: run against another copy of filmatch (python/slim, see test_slim.py).
+if os.environ.get("OUI_PYTHON"):
+    sys.path.insert(0, os.environ["OUI_PYTHON"])
 
 import filmatch as fm  # noqa: E402
 
@@ -79,7 +82,8 @@ class Ciede2000Test(unittest.TestCase):
         self.assertEqual(fm.colour_distance(None, "#000000"), 765.0)
         self.assertEqual(fm.COLOUR_UNKNOWN, 765.0)
         self.assertAlmostEqual(fm.colour_distance("#000000", "#FFFFFF"), 764.83, places=2)
-        self.assertIn("eprecated", fm.colour_distance.__doc__)
+        if fm.colour_distance.__doc__ is not None:   # the slim copy has no docstrings
+            self.assertIn("eprecated", fm.colour_distance.__doc__)
 
     def test_thresholds_match_their_calibration(self):
         import calibrate_colour
