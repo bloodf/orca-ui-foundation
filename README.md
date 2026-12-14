@@ -1,4 +1,4 @@
-# Orca UI foundation 5.26.1 — Vue and PrimeVue
+# Orca UI foundation 5.27.0 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.26.1" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.27.0" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -32,7 +32,7 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 Tags are releases: never move or delete a pushed tag; fix forward with a new version. `scripts/check-release.mjs` fails when the tag `v<version>` exists and `manifest.json` differs from that tag's (a hashed file changed under a released number, as a Renovate update after a release does): bump the version first. CI runs it as a warning on branches and as an error on a tag push, where the tag must also be `v<version>`.
 
 
-Unreleased (review of 2026-12-13: FND-001 to FND-030, and KBR-007, KBR-024, ORG-004 from the plugin reviews). Plugins bump the tag, rebuild, and refresh their vendored Python copies (`filmatch.py`, `mesh.py`, `wizard.py`, `pagehost.py`, `projectsync.py` and the `python/slim/` copies); the public API only grows.
+Version 5.27.0 (2026-12-14): fixes from the review of 2026-12-13 (FND-001 to FND-030, and KBR-007, KBR-024, ORG-004 from the plugin reviews), a slim `filmatch.py` without the Open Filament Database part, and a build that fails 90 days before the PrimeUI key expires. Plugins bump the tag, rebuild, and refresh their vendored Python copies (`filmatch.py`, `mesh.py`, `wizard.py`, `pagehost.py`, `projectsync.py` and the `python/slim/` copies); the public API only grows. Plugins can delete their own PrimeVue locale tables (`primeLocale` covers them), U1 Control can drop `agent._ungraded`, and Kobra Control can pass `PageHost(connect_src=...)` instead of patching `pagehost.CSP`.
 
 - `filmatch.generic_family` / `generic_filament_id` read a nylon grade as its nylon: `PA6`, `PA12`, `PA612`, `PAHT` are `PA`, `PA12-CF`, `PA6-CF`, `PAHT-CF` are `PA-CF`, `PPA6-CF` is `PPA-CF` (it was no family, so an empty id, which OrcaSlicer turns into Generic PLA). `projectsync.generic_preset` follows. A plugin can drop its own ungrading wrapper (U1 Control `agent._ungraded`).
 - `filmatch`: the OFD fetch refuses redirects; a reader of the kept OFD index no longer waits while another thread fetches; a bundle install a user folder refuses leaves no empty bundle folder (and no user folder or lock it created).
@@ -50,7 +50,7 @@ Unreleased (review of 2026-12-13: FND-001 to FND-030, and KBR-007, KBR-024, ORG-
 - Tests: `testing/chrome.mjs` exports `chromeSkip()`: the page tests skip without Chrome locally and fail with `REQUIRE_CHROME=1` (set in CI).
 - The start wizard (SPL-117): a required field left empty is marked `aria-invalid` and described by the error; a search step's choices are a radio group labelled with the step's title.
 - `python/slim/filmatch.py`: a slim copy of `filmatch.py` (no docstrings or comments, about 19 KB instead of 52 KB) without the Open Filament Database part (`ofd_*`, `rank_ofd`, `flatten_ofd`, `install_bundle`, `user_folders`, no `urllib`). U1 Control and Kobra Control, which no longer offer OFD, vendor it instead of the full module; Spooler keeps the full one, whose API is unchanged. Their tests of `install_bundle` and `OFD_ORIGIN` go with it.
-- Lucide icons updated to 1.91.0 (`lucide-static`), icons regenerated (merged after 5.26.1).
+- Lucide icons updated to 1.91.0 (`lucide-static`), icons regenerated.
 
 Version 5.26.1 (2026-12-11): review rounds 4 to 6 fixes. Plugins bump the tag, rebuild, and refresh their vendored Python copies (`filmatch.py`, `mesh.py`, `wizard.py` and the `python/slim/` copies); no API change.
 
