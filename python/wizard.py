@@ -590,7 +590,7 @@ function run(name,args,cb){var id=++seq;wait[id]=cb;busy=true;paint();post({op:"
  // No answer in time: a failure, so the step shows its error and its way to try again, and Back works again.
  setTimeout(function(){if(wait[id]){delete wait[id];busy=false;cb({ok:false,text:T.timeout,data:{}})}},B.wait)}
 var note="";
-function msg(cls,text){if(text){m.appendChild(el("div","msg "+cls,text));if(cls==="er")note=text}}
+function msg(cls,text){if(text){var d=el("div","msg "+cls,text);if(cls==="er")d.id="err";m.appendChild(d);if(cls==="er")note=text}}
 function body(s){if(s.body)m.appendChild(el("p",null,s.body));if(s.heads)heads(s.heads)}
 var ART=!!$("art");
 function heads(list){var w=el("div","heads");list.forEach(function(h){var d=el("div","hd"),c=/^#?[0-9a-fA-F]{6}/.test(h.colour||"")?"#"+(h.colour||"").replace("#","").slice(0,6):"";
@@ -600,7 +600,7 @@ function heads(list){var w=el("div","heads");list.forEach(function(h){var d=el("
 function step(){return S[i]}
 function next(){var s=step();if(busy)return;
  if(s.kind==="form"){if("load" in (ok[s.id]||{}))return;var miss=s.fields.filter(function(f){return f.required&&(vals[s.id][f.key]===""||vals[s.id][f.key]==null)});
-  if(miss.length){ok[s.id]={err:T.required};return show()}
+  if(miss.length){ok[s.id]={err:T.required,miss:miss.map(function(f){return f.key})};return show()}
   var v={values:vals[s.id]},k=JSON.stringify(v);return run(s.save,v,function(r){if(r.ok){delete ok[s.id];saved(s,k);fwd()}else{ok[s.id]={err:r.text};show()}})}
  if(s.kind==="scan"){var p=pick[s.id]||{};var a=p.item?{item:p.item}:{typed:p.typed||""},k=JSON.stringify(a);
   return run(s.save,a,function(r){if(r.ok){if(ok[s.id])ok[s.id].err="";saved(s,k);fwd()}
@@ -625,10 +625,12 @@ function field(s,f){var v=vals[s.id],w;
    // A loaded value that is no longer an option (a model a newer version removed) becomes the first option, as shown.
    if(!f.options.some(function(o){return o.value===v[f.key]}))v[f.key]=f.options[0].value}
   else{c=el("input");c.type=f.kind==="number"?"number":"text";c.placeholder=f.placeholder||""}
+  // A required field left empty: invalid, and described by the error under the form (msg's #err).
+  if(((ok[s.id]||{}).miss||[]).indexOf(f.key)>=0){c.setAttribute("aria-invalid","true");c.setAttribute("aria-describedby","err")}
   c.value=v[f.key]==null?"":v[f.key];c.oninput=c.onchange=function(){v[f.key]=f.kind==="number"&&c.value!==""?Number(c.value):c.value};
   w.appendChild(c)}
  if(f.help)w.appendChild(el("div","hint",f.help));return w}
-function rows(list,mk){var l=el("div","list");list.forEach(function(r){l.appendChild(mk(r))});m.appendChild(l)}
+function rows(list,mk,group){var l=el("div","list");if(group){l.setAttribute("role","radiogroup");l.setAttribute("aria-label",group)}list.forEach(function(r){l.appendChild(mk(r))});m.appendChild(l)}
 function show(){var s=step(),o=ok[s.id]||{};m.textContent="";note="";$("t").textContent=s.title||B.spec.title;
  $("n").textContent=B.spec.panel?"":fmt(T.step,{n:i+1,m:S.length});body(s);
  if(s.kind==="form"){if(!vals[s.id]){vals[s.id]={};s.fields.forEach(function(f){vals[s.id][f.key]=f.value==null?(f.kind==="switch"?false:f.kind==="select"?f.options[0].value:""):f.value});
@@ -642,7 +644,7 @@ function show(){var s=step(),o=ok[s.id]||{};m.textContent="";note="";$("t").text
   var p=pick[s.id]=pick[s.id]||{};if(o.items&&!o.items.length)m.appendChild(el("p","mu",T.none));
   if(o.heads)heads(o.heads);if(o.items&&o.items.length)rows(o.items,function(it){var r=el("label","row"),c=el("input"),g=el("span","g",it.label);
    c.type="radio";c.name="pick";c.checked=p.item&&p.item.id===it.id;c.onchange=function(){p.item=it;p.typed="";if(mi)mi.value="";paint()};
-   if(it.detail)g.appendChild(el("small",null,it.detail));r.appendChild(c);r.appendChild(g);return r});
+   if(it.detail)g.appendChild(el("small",null,it.detail));r.appendChild(c);r.appendChild(g);return r},s.title||B.spec.title);
   var mi=null;if(s.manual){var w=el("label","f"),c=mi=el("input");w.appendChild(el("span",null,s.manual.label));c.type="text";
    c.placeholder=s.manual.placeholder;c.value=p.typed||"";c.oninput=function(){p.typed=c.value;if(c.value){p.item=null;
     m.querySelectorAll("input[name=pick]").forEach(function(r){r.checked=false})}paint()};
