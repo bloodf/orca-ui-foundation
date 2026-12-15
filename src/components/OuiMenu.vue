@@ -38,13 +38,20 @@ function open(event: MouseEvent | KeyboardEvent, items: OuiMenuItem[]) {
 // Fixed, from wherever the containing block puts (0, 0). A dock can resize while the menu is open.
 function position() {
   const m = el.value; if (!m || !state.value) return;
+  // Size and place against the same viewport, excluding the document's scrollbars.
+  const { clientWidth, clientHeight } = document.documentElement;
+  m.style.setProperty('--oui-menu-width', `${clientWidth - 8}px`);
+  m.style.maxHeight = `${clientHeight - 8}px`;
   m.style.transform = 'none'; const box = m.getBoundingClientRect();
-  const x = Math.max(4, Math.min(state.value.x, innerWidth - box.width - 4)); const y = Math.max(4, Math.min(state.value.y, innerHeight - box.height - 4));
+  const x = Math.max(4, Math.min(state.value.x, clientWidth - box.width - 4)); const y = Math.max(4, Math.min(state.value.y, clientHeight - box.height - 4));
   m.style.transform = `translate(${x - box.left}px, ${y - box.top}px)`;
 }
 function close(refocus = false) { const back = state.value?.back; state.value = null; if (refocus) back?.focus(); }
 // Focus goes back to the opener first, so an action that opens a dialog or a field takes it from there, and one that does not leaves it there.
-function pick(item: OuiMenuItem) { close(true); item.run(); }
+function pick(item: OuiMenuItem) {
+  if (item.disabled || !state.value?.items.includes(item)) return;
+  close(true); item.run();
+}
 function onKey(event: KeyboardEvent) {
   if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); event.stopPropagation(); close(true); return; }
   if (event.target === el.value && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.stopPropagation(); return; }
@@ -59,14 +66,21 @@ function onOut(event: FocusEvent) { const to = event.relatedTarget; if (to insta
 function onOutside(event: PointerEvent) {
   const target = event.target instanceof Node ? event.target : null;
   if (!state.value || (target && el.value?.contains(target))) return;
-  if (state.value.button && target && state.value.back?.contains(target)) return;   // its own button: the click that follows closes it
+  if (state.value.button && target && state.value.back?.contains(target)) {
+    // Keep focus in the menu until the button's click can toggle it. An earlier focusout would reopen it.
+    if (event.button === 0) event.preventDefault();
+    return;
+  }
   close();
 }
 watch(state, (on, _, cleanup) => {
   if (!on) return;
+  const viewport = new ResizeObserver(position);
+  viewport.observe(document.documentElement);   // a scrollbar can appear without a window resize
   window.addEventListener('pointerdown', onOutside, true);
   window.addEventListener('resize', position);
   cleanup(() => {
+    viewport.disconnect();
     window.removeEventListener('pointerdown', onOutside, true);
     window.removeEventListener('resize', position);
   });
@@ -82,7 +96,7 @@ defineExpose({ open, close, contains: (node: Node | null) => !!node && !!el.valu
 </template>
 <style>
 .oui-menu { position: fixed; top: 0; left: 0; z-index: 1000; box-sizing: border-box; padding: 4px; border-radius: var(--oui-radius); background: var(--oui-raised);
-  min-width: min(176px, 100vw - 8px); max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); overflow: auto; overscroll-behavior: contain;
+  min-width: min(176px, var(--oui-menu-width)); max-width: var(--oui-menu-width); overflow: auto; overscroll-behavior: contain;
   box-shadow: inset 0 0 0 1px var(--oui-border), var(--oui-shadow-overlay); }
 .oui-menu-item { display: flex; align-items: center; gap: var(--oui-s2); width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--oui-radius-sm);
   font: inherit; color: var(--oui-text); background: none; cursor: pointer; text-align: start; white-space: normal; overflow-wrap: anywhere; }

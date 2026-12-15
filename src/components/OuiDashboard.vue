@@ -91,8 +91,8 @@ watch(() => props.widgets.map(w => w.id).join(), () => {
 
 // One at a time: a strip under the bar (a name for new or rename, the delete question, the catalogue), or a widget's
 // settings in a small panel on that widget, under its gear.
-type Strip = { kind: 'new' | 'rename' | 'delete' | 'add' } | { kind: 'settings'; id: string };
-const strip = ref<Strip | null>(null);
+type Strip = { kind: 'new' | 'rename' | 'add' } | { kind: 'delete'; target: OuiLayout } | { kind: 'settings'; id: string };
+const strip = shallowRef<Strip | null>(null);   // keep the identity of the validated layout
 const name = ref('');
 const nameError = ref('');
 const nameField = ref<{ $el: HTMLInputElement } | null>(null);
@@ -126,11 +126,18 @@ watch(() => props.editTo, () => void nextTick(resolveAway));
 onUpdated(resolveAway);
 // New, Rename and Delete layout sit in one menu beside the layout Select.
 const menu = ref<InstanceType<typeof OuiMenu>>();
-const layoutItems = computed<OuiMenuItem[]>(() => [
-  { id: 'dash-new', label: L.value.newLayout, icon: plus, disabled: state.value.layouts.length >= MAX_LAYOUTS, run: () => open({ kind: 'new' }) },
-  { id: 'dash-rename', label: L.value.rename, icon: edit, run: () => open({ kind: 'rename' }) },
-  { id: 'dash-delete', label: L.value.remove, icon: trash, danger: true, disabled: state.value.layouts.length < 2, run: () => open({ kind: 'delete' }) },
-]);
+const menuButton = ref<{ $el: HTMLElement }>();
+const question = ref<HTMLElement>();
+const canDelete = (target: OuiLayout) => editing.value && target === layout.value && state.value.layouts.length > 1;
+const layoutItems = computed<OuiMenuItem[]>(() => {
+  const target = layout.value;
+  return [
+    { id: 'dash-new', label: L.value.newLayout, icon: plus, disabled: state.value.layouts.length >= MAX_LAYOUTS, run: () => open({ kind: 'new' }) },
+    { id: 'dash-rename', label: L.value.rename, icon: edit, run: () => open({ kind: 'rename' }) },
+    { id: 'dash-delete', label: L.value.remove, icon: trash, danger: true, disabled: !canDelete(target),
+      run: () => { if (canDelete(target)) open({ kind: 'delete', target }); } },
+  ];
+});
 function commitName() {
   const renaming = strip.value?.kind === 'rename';
   const problem = nameProblem(name.value, state.value.layouts, renaming ? state.value.active : -1);
@@ -140,20 +147,28 @@ function commitName() {
   else if (ls.length < MAX_LAYOUTS) store({ active: ls.length, layouts: [...ls, { name: n, items: draft.value.map(i => ({ ...i })) }] });
   strip.value = null;
 }
-function deleteLayout() {
-  const ls = state.value.layouts.filter((_, i) => i !== state.value.active);
-  if (!ls.length) { closeDelete(); return; }   // the stored state changed under the open question: nothing to delete
+async function deleteLayout(event: MouseEvent) {
+  const pending = strip.value;
+  if (pending?.kind !== 'delete' || !(event.currentTarget instanceof Node) || !question.value?.contains(event.currentTarget)) return;
+  // Let a parent update queued before this click reach us. Only this same question can authorise the removal.
+  await nextTick();
+  if (strip.value !== pending) return;
+  if (!canDelete(pending.target)) { closeDelete(); return; }
+  const ls = state.value.layouts.filter(l => l !== pending.target);
   store({ active: 0, layouts: ls });
   draft.value = ls[0].items.map(i => ({ ...i }));
   closeDelete();
 }
 /** The delete question goes; focus back to the layout menu's button it came from. */
-function closeDelete() {
+function closeDelete(refocus = true) {
   strip.value = null;
-  void nextTick(() => document.querySelector<HTMLElement>(`[data-test="dash-menu"][data-dash="${uid}"]`)?.focus());
+  if (refocus) void nextTick(() => menuButton.value?.$el.focus());
 }
-// Another window left this one layout while the question was open: it can't be answered any more.
-watch(() => state.value.layouts.length, n => { if (n < 2 && strip.value?.kind === 'delete') closeDelete(); });
+// A name or index can be reused. Retire both the menu and the question before a pending key or pointer release.
+watch(layout, () => {
+  menu.value?.close(true);
+  if (strip.value?.kind === 'delete') closeDelete(question.value?.contains(document.activeElement));
+});
 function resetLayout() { draft.value = validate(null, props.widgets, props.defaults).layouts[0].items; say(L.value.reset); }
 function addWidget(id: string) { const s = sizeOf(id); if (!s) return; draft.value = add(draft.value, id, s); say(placeText(id)); }
 function removeWidget(id: string) { draft.value = remove(draft.value, id); if (strip.value?.kind === 'settings' && strip.value.id === id) strip.value = null; say(L.value.removed(titleOf(id))); }
@@ -345,7 +360,7 @@ defineExpose({ edit: startEdit, save: saveEdit, cancel: stopEdit });
         <Select v-if="options.length > 1 || editing" :model-value="state.active" :options="options" option-label="label" option-value="value" size="small"
                 :aria-label="L.layout" :disabled="dirty" class="oui-dash-pick" data-test="dash-layout" @update:model-value="choose" />
         <template v-if="editing">
-          <Button severity="secondary" text size="small" :aria-label="L.layoutMenu" :title="L.layoutMenu" aria-haspopup="menu" :aria-expanded="menu?.isOpen ?? false" data-test="dash-menu" :data-dash="uid"
+          <Button ref="menuButton" severity="secondary" text size="small" :aria-label="L.layoutMenu" :title="L.layoutMenu" aria-haspopup="menu" :aria-expanded="menu?.isOpen ?? false" data-test="dash-menu" :data-dash="uid"
                   @click="menu?.isOpen ? menu.close(true) : menu?.open($event, layoutItems)">
             <template #icon><OuiIcon :icon="more" :size="14" /></template></Button>
           <Button severity="secondary" text size="small" :label="L.reset" data-test="dash-reset" @click="resetLayout">
@@ -373,10 +388,10 @@ defineExpose({ edit: startEdit, save: saveEdit, cancel: stopEdit });
         <Button severity="secondary" text size="small" :label="L.cancel" @click="strip = null" />
         <span v-if="nameError" :id="nameErrorId" class="oui-dash-error" role="alert">{{ nameError }}</span>
       </form>
-      <div v-else-if="strip.kind === 'delete'" class="oui-dash-name" role="alertdialog" :aria-label="L.remove">
-        <span>{{ L.removeAsk(layout.name) }}</span>
+      <div v-else-if="strip.kind === 'delete'" ref="question" class="oui-dash-name" role="alertdialog" :aria-label="L.remove" @keydown.escape.stop.prevent="closeDelete()">
+        <span>{{ L.removeAsk(strip.target.name) }}</span>
         <Button severity="danger" size="small" :label="L.remove" data-test="dash-delete-ok" @click="deleteLayout" />
-        <Button ref="keepButton" severity="secondary" text size="small" :label="L.keep" @click="closeDelete" @keydown.escape.prevent="closeDelete" />
+        <Button ref="keepButton" severity="secondary" text size="small" :label="L.keep" @click="closeDelete()" />
       </div>
       <div v-else-if="strip.kind === 'add'" class="oui-dash-cat" role="group" :aria-label="L.addTitle" data-test="dash-catalogue">
         <div v-for="w in widgets" :key="w.id" class="oui-dash-cat-item" :data-widget="w.id">
@@ -421,7 +436,7 @@ defineExpose({ edit: startEdit, save: saveEdit, cancel: stopEdit });
         </div>
       </div>
     </div>
-    <OuiMenu ref="menu" :label="L.layoutMenu" />
+    <OuiMenu v-if="editing" ref="menu" :label="L.layoutMenu" />
     <div class="oui-sr" aria-live="polite">{{ said }}</div>
   </div>
 </template>
