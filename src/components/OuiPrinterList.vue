@@ -64,7 +64,13 @@ function startEdit(p: OuiPrinter) {
 }
 function cancelEdit() { const id = editing.value; editing.value = ''; nextTick(() => document.querySelector<HTMLElement>(`[data-printer="${CSS.escape(id)}"] [data-test="printer-edit"]`)?.focus()); }
 watch(draft, () => { editError.value = undefined; }, { deep: true });
-watch(() => props.printers.map(p => p.id).join(), () => { if (editing.value && !editingPrinter.value) editing.value = ''; });
+const list = ref<HTMLUListElement>();
+watch(() => props.printers.map(p => p.id), ids => {
+  if (editing.value && !editingPrinter.value) editing.value = '';
+  // The save may finish after the question has returned focus to a row. Check it before Vue removes it.
+  const focused = list.value?.querySelector<HTMLElement>(':scope > [data-printer]:focus-within')?.dataset.printer;
+  if (focused !== undefined && !ids.includes(focused)) nextTick(afterRemove);
+});
 function save() {
   const p = editingPrinter.value; if (!p) return;
   const entry: OuiPrinterEdit = { ...editValues.value, id: p.id, name: cleanName(draft.value.name), address: draft.value.address.trim() };
@@ -90,7 +96,7 @@ function afterRemove() {
 }
 </script>
 <template>
-  <ul v-if="printers.length" class="oui-printers" role="list" data-test="printers">
+  <ul v-if="printers.length" ref="list" class="oui-printers" role="list" data-test="printers">
     <li v-for="p in printers" :key="p.id" class="oui-printer" :data-printer="p.id" :data-active="p.id === active || undefined" :data-editing="editing === p.id || undefined">
       <form v-if="editing === p.id" class="oui-printer-edit oui-formsection-rows" data-test="printer-edit-form" @submit.prevent="save" @keydown.esc.stop.prevent="cancelEdit">
         <OuiFormRow :label="L.name" :for="uid + 'en'" :error="editError?.field === 'name' ? editError.text : undefined">

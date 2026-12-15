@@ -39,6 +39,8 @@ function afterHide() {
   const back = opener, parent = parentDialog;
   opener = null; parentDialog = null;
   if (document.activeElement === document.body && back?.isConnected && back.getClientRects().length) back.focus();
+  // PrimeVue can focus the opener before releasing the scroll lock. Its position can change on unlock.
+  if (back && document.activeElement === back) back.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   emit('closed');
   // Give the owner first choice of a replacement, then keep focus inside a still-open parent dialog.
   if (document.activeElement === document.body && parent?.isConnected) {
@@ -47,7 +49,7 @@ function afterHide() {
 }
 </script>
 <template>
-  <Dialog :visible="visible" modal :header="title" :closable="!busy" :close-on-escape="false" @keydown.esc.stop="escape" :style="{ width: '420px', maxWidth: 'calc(100vw - 32px)' }"
+  <Dialog :visible="visible" modal :header="title" :closable="!busy" :close-on-escape="false" @keydown.esc.stop="escape"
     data-dlg @update:visible="(v: boolean) => v || cancel()" @after-hide="afterHide">
     <div ref="body" class="oui-confirm-body" :tabindex="busy ? 0 : undefined" :autofocus="busy || undefined" :aria-busy="busy || undefined"><slot /></div>
     <template #footer>
@@ -57,8 +59,19 @@ function afterHide() {
   </Dialog>
 </template>
 <style>
-.oui-confirm-body { display: grid; gap: var(--oui-s2); color: var(--oui-text); }
+.p-dialog[data-dlg] { width: 420px; max-width: calc(100vw - 32px); overflow-y: auto; }
+.oui-confirm-body { display: grid; gap: var(--oui-s2); overflow-wrap: anywhere; color: var(--oui-text); }
 .orca-ui .p-dialog[data-dlg] .p-dialog-title { min-width: 0; overflow-wrap: anywhere; }
 .orca-ui .p-dialog[data-dlg] .p-dialog-footer { flex-wrap: wrap; }
 .orca-ui .p-dialog-footer .p-button[data-dlg] { white-space: normal; overflow-wrap: anywhere; }
+/* At high zoom give the warning room between the title and the actions. */
+@media (max-width: 240px), (max-height: 320px) {
+  .p-dialog[data-dlg] { max-width: calc(100vw - 12px); }
+  .orca-ui .p-dialog[data-dlg] :is(.p-dialog-header, .p-dialog-content, .p-dialog-footer) { padding: var(--oui-s2); }
+  .orca-ui .p-dialog[data-dlg] .p-dialog-footer .p-button { flex-grow: 1; padding-inline: var(--oui-s1); }
+}
+/* When even the header and footer may not fit, scroll the whole question instead of just its text. */
+@media (max-height: 320px), (max-width: 128px) {
+  .orca-ui .p-dialog[data-dlg] .p-dialog-content { flex: none; overflow: visible; }
+}
 </style>

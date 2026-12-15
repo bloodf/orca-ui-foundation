@@ -2,7 +2,7 @@
 import { createApp, reactive, ref, h } from 'vue';
 import PrimeVue from 'primevue/config';
 import Dialog from 'primevue/dialog';
-import { OrcaPreset, palette } from '../../src/theme';
+import { palette, primeVueOptions } from '../../src';
 import '../../src/base.css';
 import { useFileBackend } from '../../src/components/fileBackend';
 import OuiAppBar from '../../src/components/OuiAppBar.vue';
@@ -57,12 +57,24 @@ const panels = {
     'onUpdate:selected': ids => { s.selected = ids; }, 'onUpdate:folder': id => { s.folder = id; },
     onDelete: record('delete'), onMove: record('move'), onDeleteFolder: record('delete-folder'), onOpen: record('open'),
   }),
-  printers: () => h(OuiPrinterList, { printers: s.printers, active: 'p0', onRemove: id => {
+  storage: () => [
+    h(OuiFileBrowser, { files: s.files, selected: s.selected, labels, fill: true }, {
+      toolbar: () => [
+        h('span', { role: 'group', 'aria-label': 'Storage', style: { display: 'inline-flex', whiteSpace: 'nowrap' } },
+          ['Printer storage', 'Local storage', 'Removable storage'].map(label => h('button', { type: 'button', onClick: record('storage') }, label))),
+        h('input', { type: 'search', 'aria-label': 'Search' }),
+      ],
+      actions: () => button('print', () => { s.open = true; }),
+    }),
+    h(Dialog, { visible: s.open, modal: true, header: 'Start print?', 'onUpdate:visible': v => { s.open = v; } }),
+  ],
+  printers: () => h(OuiPrinterList, { printers: s.printers, active: 'p0', full: s.full, onRemove: id => {
     record('remove')(id);
-    s.printers = s.printers.filter(p => p.id !== id);
+    if (!s.delayed) s.printers = s.printers.filter(p => p.id !== id);
   } }),
   pick: () => h(OuiSpoolPick, { spools: s.spools, labels: spoolLabels, onPick: record('pick'), onClose: () => { record('close')(); s.outer = false; } }),
   confirm: () => [
+    s.lead && h('p', { style: { overflowWrap: 'anywhere' } }, s.lead),
     s.trigger && button('ask', () => { s.open = true; }),
     h(OuiConfirm, { visible: s.open, danger: true, busy: s.busy, title: s.title,
       confirmLabel: s.confirmLabel, cancelLabel: s.cancelLabel,
@@ -84,5 +96,5 @@ for (const [role, colour] of Object.entries(palette.light))
   document.documentElement.style.setProperty('--oui-' + role.replace(/[A-Z]/g, c => '-' + c.toLowerCase()), colour);
 document.body.className = 'orca-ui';
 createApp(() => [render(), button('outside', record('outside'))])
-  .use(PrimeVue, { ripple: false, theme: { preset: OrcaPreset, options: { darkModeSelector: '.orca-dark', cssLayer: false } } })
+  .use(PrimeVue, primeVueOptions('en'))
   .mount('#app');

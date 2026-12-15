@@ -626,6 +626,19 @@ function recoverFocus(inTree: boolean) {
   const stop = inTree && tree.value?.querySelector<HTMLElement>('[data-folder][tabindex="0"]');
   if (stop) stop.focus(); else holdFocus();
 }
+// A page's own dialog can return focus to a slotted action before the page scrollbar reappears.
+// Wait for that dialog to leave, and only reveal the action if focus stayed there.
+function onDetailFocus({ target, relatedTarget }: FocusEvent) {
+  const dialog = relatedTarget instanceof Element ? relatedTarget.closest('[role="dialog"][aria-modal="true"]') : null;
+  if (!dialog?.parentElement || !(target instanceof HTMLElement) || dialog.contains(target)) return;
+  const observer = new MutationObserver(() => {
+    if (dialog.isConnected) return;
+    observer.disconnect();
+    if (document.activeElement === target) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  observer.observe(dialog.parentElement, { childList: true });
+  target.addEventListener('blur', () => observer.disconnect(), { once: true });
+}
 </script>
 <template>
   <div ref="box" class="oui-files" :data-grow="fill && !fitHeight || undefined" :style="fill ? { '--oui-files-height': fitHeight ? fitHeight + 'px' : 'auto' } : undefined"><div class="oui-files-grid" :data-flat="!hasTree || undefined" :data-dragging="active || undefined">
@@ -737,7 +750,7 @@ function recoverFocus(inTree: boolean) {
       <div v-if="!hasTree && $slots.rail" class="oui-files-listfoot"><slot name="rail" /></div>
     </section>
 
-    <aside class="oui-files-detail" aria-live="polite">
+    <aside class="oui-files-detail" aria-live="polite" @focusin="onDetailFocus">
       <template v-if="one">
         <div class="oui-files-preview"><img v-if="one.thumb" :src="one.thumb" alt="" draggable="false"><OuiIcon v-else :icon="fileIcon" :size="28" tone="neutral" /></div>
         <div class="oui-files-detailhead"><h3 class="oui-files-detailname" :title="one.name">{{ one.name }}</h3><span v-if="one.kind" class="oui-chip">{{ one.kind }}</span></div>
@@ -767,7 +780,7 @@ function recoverFocus(inTree: boolean) {
   <OuiConfirm :visible="confirming.length > 0" :title="labels.removeTitle(confirming.length)" :confirm-label="labels.remove" :cancel-label="labels.cancel" danger
     @update:visible="(v: boolean) => { if (!v) confirming = []; }" @confirm="confirmDelete" @closed="recoverFocus(false)">
     <p>{{ labels.removeText }}</p>
-    <ul class="oui-files-names"><li v-for="n in confirmNames" :key="n" class="oui-truncate oui-mono">{{ n }}</li><li v-if="confirming.length > confirmNames.length" class="oui-meta">{{ labels.andMore(confirming.length - confirmNames.length) }}</li></ul>
+    <ul class="oui-files-names"><li v-for="n in confirmNames" :key="n" class="oui-mono">{{ n }}</li><li v-if="confirming.length > confirmNames.length" class="oui-meta">{{ labels.andMore(confirming.length - confirmNames.length) }}</li></ul>
   </OuiConfirm></div>
 </template>
 <style>
@@ -826,7 +839,8 @@ html[data-oui-drag='refused'], html[data-oui-drag='refused'] * { cursor: not-all
 .oui-files-path strong { padding: 0 4px; font-weight: 700; }
 .oui-files-crumb { padding: 2px 4px; border: 0; border-radius: var(--oui-radius-sm); color: var(--oui-muted); background: none; cursor: pointer; }
 .oui-files-crumb:hover { color: var(--oui-text); background: var(--oui-control); }
-.oui-files-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2); margin-inline-start: auto; }
+.oui-files-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2); margin-inline-start: auto; min-width: 0; }
+.oui-files-tools > [role="group"] { max-width: 100%; flex-wrap: wrap; }
 /* No folders, so no path before it: the slot is the whole bar, from its left. A page spreads its items with .oui-spacer. */
 .oui-files-grid[data-flat] .oui-files-tools { flex: 1 1 auto; margin-inline-start: 0; }
 .oui-files-folderactions { display: flex; align-items: center; gap: var(--oui-s1); }
@@ -866,7 +880,9 @@ html[data-oui-drag='refused'], html[data-oui-drag='refused'] * { cursor: not-all
 .oui-files-detailhead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2); min-width: 0; }
 .orca-ui .oui-files-detailname { min-width: 0; font-size: var(--oui-text-lg); font-weight: 700; overflow-wrap: anywhere; }
 .oui-files-detailactions { display: flex; flex-wrap: wrap; gap: var(--oui-s2); padding-top: var(--oui-s1); }
+.oui-files-detailactions button { scroll-margin-block: var(--oui-s2); }
 .oui-files-names { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.oui-files-names > .oui-mono { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* The dragged file under the pointer, as the system draws a file being dragged: its picture and name, and a count for more. */
 .oui-files-ghost { position: fixed; top: 0; left: 0; z-index: 1000; display: flex; align-items: center; gap: var(--oui-s2); max-width: 280px; padding: 4px 10px 4px 4px;
   pointer-events: none; opacity: .88; font-weight: 600; color: var(--oui-text); background: var(--oui-raised); border-radius: var(--oui-radius);

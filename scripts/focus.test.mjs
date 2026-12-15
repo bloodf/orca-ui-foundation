@@ -22,7 +22,7 @@ function journey(name, panel, initial, run) {
     const events = async expected => assert.deepEqual(await ev('received'), expected);
     const open = async selector => { await tabTo(selector); await press('Enter'); };
     try {
-      await run({ ev, press, focus, tabTo, open, change, dialogs, events });
+      await run({ ev, press, focus, tabTo, open, change, dialogs, events, size: p.size });
       assert.ok(await ev('inputTrust.length > 0 && inputTrust.every(Boolean)'), 'Expected trusted browser input');
       assert.deepEqual(p.events.filter(e => e.method === 'Runtime.exceptionThrown').map(e => e.params.exceptionDetails.text), []);
       assert.deepEqual(p.events.filter(e => e.method === 'Network.requestWillBeSent' && !e.params.request.url.startsWith('data:')).map(e => e.params.type), []);
@@ -367,3 +367,118 @@ journey('Files: replacing one pending target keeps only the unchanged files in t
     await press('Tab', 'Enter');
     await events([['delete', ['alpha']]]);
   });
+
+for (const { scenario, full, move, target } of [
+  { scenario: 'returns to Add', target: '[data-test=printer-add-name]' },
+  { scenario: 'skips disabled inputs', full: true, target: '[data-test=printer-add]' },
+  { scenario: 'respects newer focus', move: true, target: '[data-printer=p1] [data-test=printer-use]' },
+]) {
+  journey(`Printer list: delayed removal ${scenario}`, 'printers', { delayed: true, full },
+    async ({ open, press, focus, events, change, dialogs }) => {
+      await open(remove);
+      await focus(cancel);
+      await press('Tab', 'Enter');
+      await dialogs(0);
+      await focus(remove);
+      if (move) { await press('Tab'); await focus(target); }
+      await change('state.printers.splice(0, 1)');
+      await focus(target);
+      await events([['remove', 'p0']]);
+    });
+}
+
+// A scroll offset is rounded to whole CSS pixels, while a bounding box can have fractional edges.
+const onScreen = `(() => {
+  const el = document.activeElement, b = el.getBoundingClientRect();
+  return b.left >= -1 && b.right <= innerWidth + 1 && b.top >= -1 && b.bottom <= innerHeight + 1 &&
+    el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+})()`;
+
+for (const [panel, opener, data] of [
+  ['confirm', '#ask', { lead: 'W'.repeat(1600) }],
+  ['storage', '#print', { files: [{ id: 'job', name: 'W'.repeat(480) + '.gcode' }], selected: ['job'] }],
+]) {
+  journey(`Restored focus: ${panel} opener remains visible after the page scrollbar returns`, panel, data,
+    async ({ tabTo, press, focus, dialogs, ev, events }) => {
+      await tabTo(opener);
+      assert.ok(await ev('scrollY > 0'), 'The page needs to scroll to the opener');
+      assert.ok(await ev(onScreen), 'Opener visible before the question');
+      await press('Enter');
+      await dialogs(1);
+      await press('Escape');
+      await dialogs(0);
+      await focus(opener);
+      assert.ok(await ev(onScreen), 'Opener visible after closing');
+      await events(panel === 'confirm' ? [['cancel'], ['closed']] : []);
+    });
+}
+
+journey('Files: narrow toolbar keeps the list and cards inside their grid', 'storage', {},
+  async ({ tabTo, press, ev, focus, events }) => {
+    for (const mode of ['list', 'grid']) {
+      if (mode === 'grid') {
+        await tabTo('[data-files-view=grid]');
+        await press('Enter');
+      }
+      await tabTo('[data-file][tabindex="0"]');
+      await press('End');
+      await focus(mode === 'grid' ? '.oui-files-card[data-file=gamma]' : 'tr[data-file=gamma]');
+      assert.ok(await ev(`(() => {
+        const grid = document.querySelector('.oui-files-grid');
+        return grid.scrollLeft === 0 && grid.scrollWidth <= grid.clientWidth + 1 &&
+          [...grid.querySelectorAll('.oui-files-tools button, .oui-files-tools input, [data-file]')].every(el => {
+            const b = el.getBoundingClientRect(), g = grid.getBoundingClientRect();
+            return b.left >= g.left && b.right <= g.right;
+          });
+      })()`), mode);
+    }
+    await events([]);
+  });
+
+journey('Files: delete question shows the distinguishing suffix of each long name', 'files', {
+  files: ['alpha', 'beta'].map((id, i) => ({ id, name: 'W'.repeat(145) + (i ? 'B' : 'A') + '.gcode' })),
+  selected: ['alpha', 'beta'],
+}, async ({ tabTo, press, focus, ev, events }) => {
+  await tabTo(row);
+  await press('Delete');
+  await focus(cancel);
+  assert.ok(await ev(`(() => {
+    const names = [...document.querySelectorAll('[role=dialog] .oui-files-names li')];
+    const content = document.querySelector('.p-dialog-content');
+    return content.scrollWidth <= content.clientWidth + 1 && names.length === 2 &&
+      names.every((el, i) => el.textContent === state.files[i].name &&
+        el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 &&
+        el.clientHeight > 2 * parseFloat(getComputedStyle(el).lineHeight));
+  })()`), 'Both full names wrap within the question');
+  await press('Escape');
+  await focus(row);
+  assert.deepEqual(await ev('[...state.selected]'), ['alpha', 'beta']);
+  await events([]);
+});
+
+for (const height of [360, 210]) {
+  journey(`Confirm: readable warning and reachable actions at 140 × ${height}, scale 2`, 'confirm', {
+    title: 'Переместить старые копии?', cancelLabel: 'Оставить', confirmLabel: 'Переместить',
+    body: 'Переместить 987 копий старше 7 дней в папку восстановления плагина? Чтобы освободить место, удалите файлы из этой папки вручную.',
+  }, async ({ size, change, open, ev, focus, press, events }) => {
+    await size(140, height, 2);
+    await change('document.documentElement.lang = "ru"');
+    await open('#ask');
+    await focus(cancel);
+    assert.ok(await ev(`(() => {
+      const dialog = document.querySelector('[role=dialog]'), content = dialog.querySelector('.p-dialog-content');
+      const body = content.querySelector('.oui-confirm-body');
+      return content.clientHeight >= 2 * parseFloat(getComputedStyle(body).lineHeight) &&
+        [dialog, content, body, ...dialog.querySelectorAll('button')].every(el => el.scrollWidth <= el.clientWidth + 1) &&
+        (innerHeight > 210 || (dialog.scrollHeight > dialog.clientHeight && content.scrollHeight <= content.clientHeight + 1));
+    })()`), 'The warning fits horizontally and the short window can scroll the entire dialog');
+    for (const [key, target] of [['Tab', confirm], ['Shift+Tab', cancel]]) {
+      await press(key);
+      await focus(target);
+      assert.ok(await ev(onScreen), target + ' must be fully visible and unobstructed');
+    }
+    await press('Escape');
+    await focus('#ask');
+    await events([['cancel'], ['closed']]);
+  });
+}
