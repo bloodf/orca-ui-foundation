@@ -1,4 +1,4 @@
-# Orca UI foundation 5.27.0 — Vue and PrimeVue
+# Orca UI foundation 5.27.1 — Vue and PrimeVue
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -31,6 +31,18 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version. `scripts/check-release.mjs` fails when the tag `v<version>` exists and `manifest.json` differs from that tag's (a hashed file changed under a released number, as a Renovate update after a release does): bump the version first. CI runs it as a warning on branches and as an error on a tag push, where the tag must also be `v<version>`.
 
+
+Version 5.27.1 (local release candidate, not tagged or published): bug fixes on top of the published 5.27.0, no API change. Until `v5.27.1` exists on the repository, the install example above stays on `v5.27.0`, the latest installable tag. After the tag is published, each of the six plugins (Spooler, U1 Control, Kobra Control, Embedder, Organizer, Print Calculator) bumps the tag and rebuilds. A plugin that vendors `python/pagehost.py` also refreshes that copy; no other Python file changed.
+
+- `pagehost`: a poll whose last answer was lost replays that batch first and no longer pushes the newest replies out of the bounded queue; one answer carries at most `QUEUE_MAX` messages and the rest wait for the next poll.
+- `OuiMenu`: opens from a keydown as well as a click or contextmenu; focus starts on the first enabled item, or on the menu itself when every item is disabled; the menu stays inside the visible page, follows a dock that resizes while it is open, and wraps long labels; a disabled or stale item cannot be picked; Escape and Tab no longer reach outer handlers.
+- `OuiFileBrowser`: menus capture their targets when they open and drop them when the file, folder or access changes; the delete permission is checked after the selection changes; keyboard focus stays visible across refreshes and notices and clear of the sticky app bar; Page Up and Page Down keep the focused row in view across partial rows; short and zoomed panes lay out without clipping.
+- `OuiConfirm`, `OuiSpoolPick`: focus is kept while a dialog opens (internal `dialogFocus.ts`); Escape closes only the dialog it was pressed in; long confirmations stay legible and scroll in short views.
+- `OuiDashboard`: a layout removal question or menu is retired when the name or index it named is reused, and a stale removal request is discarded.
+- `OuiPrinterList`: a removal only applies to the printer the question named (a refreshed list may reuse an id), and focus returns to the list after one.
+- `OuiToastHost`: actions wrap, stacked notices stay inside the viewport, and messages use the full width of a narrow zoomed dock.
+- `OuiAppBar`: the fit is measured on the next frame, outside the resize observer's delivery.
+- Tests: new unit and browser tests for focus, dialogs, menus, toasts, file browser keys and the dashboard, and a `pagehost` replay test.
 
 Version 5.27.0 (2026-12-14): fixes from the review of 2026-12-13 (FND-001 to FND-030, and KBR-007, KBR-024, ORG-004 from the plugin reviews), a slim `filmatch.py` without the Open Filament Database part, and a build that fails 90 days before the PrimeUI key expires. Plugins bump the tag, rebuild, and refresh their vendored Python copies (`filmatch.py`, `mesh.py`, `wizard.py`, `pagehost.py`, `projectsync.py` and the `python/slim/` copies); the public API only grows. Plugins can delete their own PrimeVue locale tables (`primeLocale` covers them), U1 Control can drop `agent._ungraded`, and Kobra Control can pass `PageHost(connect_src=...)` instead of patching `pagehost.CSP`.
 
