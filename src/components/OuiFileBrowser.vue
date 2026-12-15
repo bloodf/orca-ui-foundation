@@ -215,7 +215,15 @@ function onRowClick(event: MouseEvent, id: string) {
   else look(id);
 }
 function onCheck(event: MouseEvent, id: string) { focusRow(id); if (event.shiftKey && anchor.value) setSelected([...new Set([...tickedIds.value, ...range(id)])]); else toggleOne(id); }
-function focusRow(id: string) { rowFocus.value = id; nextTick(() => table.value?.querySelector<HTMLElement>(`[data-file="${CSS.escape(id)}"]`)?.focus()); }
+function focusRow(id: string) {
+  rowFocus.value = id;
+  nextTick(() => {
+    const row = table.value?.querySelector<HTMLElement>(`[data-file="${CSS.escape(id)}"]`);
+    // End or Home after a manual scroll may target the row that already has focus.
+    if (row && row === document.activeElement) queueReveal(true);
+    else row?.focus();
+  });
+}
 function onTableKey(event: KeyboardEvent) {
   if (menuKey(event) && event.target instanceof HTMLElement && event.target.dataset.file !== undefined)
     return onFileMenu(event, event.target.dataset.file);
@@ -400,10 +408,77 @@ function fit() {
 }
 // The observer's callback only schedules: setting the height inside it changed the body it observes in the same frame
 // ("ResizeObserver loop completed with undelivered notifications" as a page error).
-let watcher: ResizeObserver | undefined, fitFrame = 0;
-onMounted(() => { addEventListener('resize', fit); watcher = new ResizeObserver(() => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fit); }); watcher.observe(document.body); fit(); });
-onBeforeUnmount(() => { removeEventListener('resize', fit); watcher?.disconnect(); cancelAnimationFrame(fitFrame); });
+let watcher: ResizeObserver | undefined, fitFrame = 0, focusFrame = 0;
+function resize() { fit(); queueReveal(true); }
+onMounted(() => {
+  addEventListener('resize', resize);
+  watcher = new ResizeObserver(entries => {
+    cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fit);
+    if (entries.some(e => e.target !== document.body)) queueReveal();
+  });
+  watcher.observe(document.body);
+  for (const el of document.querySelectorAll('.oui-appbar, .oui-toasts')) watcher.observe(el);
+  fit();
+});
+onBeforeUnmount(() => { removeEventListener('resize', resize); watcher?.disconnect(); cancelAnimationFrame(fitFrame); cancelAnimationFrame(focusFrame); });
 watch(() => props.fill, fit);
+watch(() => props.loading, () => queueReveal());
+
+// Native focus scrolling cannot see the sticky app bar or the fixed notification stack.
+// Recheck after layout, never on scroll: the user can still page away from the focused row.
+function queueReveal(realign = false) {
+  if (focusFrame && !realign) return;
+  cancelAnimationFrame(focusFrame);
+  focusFrame = requestAnimationFrame(() => revealFocus(realign));
+}
+function revealFocus(realign: boolean) {
+  focusFrame = 0;
+  const root = box.value, el = document.activeElement;
+  if (!root) return;
+  const stack = document.querySelector<HTMLElement>('.oui-toasts');
+  const t = stack?.getBoundingClientRect(), page = document.documentElement;
+  if (!t?.height || realign) {
+    root.style.removeProperty('--oui-files-room');
+    root.style.removeProperty('--oui-files-pane-room');
+  }
+  if (!(el instanceof HTMLElement) || el.closest('.oui-files-grid')?.parentElement !== root ||
+      el === list.value || el.closest('[aria-modal="true"]') ||
+      (CSS.supports('selector(:focus-visible)') && !el.matches(':focus-visible'))) return;
+  // After a resize a pane can take over scrolling from the page, or vice versa.
+  if (realign) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const r = el.getBoundingClientRect();
+  if (r.bottom <= 0 || r.top >= page.clientHeight) return;
+  const bar = document.querySelector('.oui-appbar');
+  let top = bar && ['sticky', 'fixed'].includes(getComputedStyle(bar).position) ? bar.getBoundingClientRect().bottom : 0;
+  let bottom = page.clientHeight, start = r.top, end = r.bottom;
+  if (t?.height && r.right > t.left && r.left < t.right) {
+    if (stack?.dataset.position === 'top-right') top = Math.max(top, t.bottom);
+    else bottom = Math.min(bottom, t.top);
+    // Keep adjacent marked rows together when the strip between the bar and notices permits it.
+    if (el.matches('[data-file][aria-selected="true"]')) {
+      for (const row of [el.previousElementSibling, el.nextElementSibling]) {
+        if (row?.getAttribute('aria-selected') !== 'true') continue;
+        const b = row.getBoundingClientRect(), from = Math.min(start, b.top), to = Math.max(end, b.bottom);
+        if (to - from <= bottom - top) { start = from; end = to; }
+      }
+    }
+  }
+  if (top >= bottom) return;
+  const gap = Math.min(4, (bottom - top - (end - start)) / 2);
+  const dy = Math.min(0, start - top - gap) || Math.max(0, end - bottom + gap);
+  if (Math.abs(dy) < 1) return;
+  // Keep the scroll range inside a bounded pane. Padding its parent would shrink the pane and clip the row.
+  const pane = el.closest<HTMLElement>('.oui-files-scroll');
+  const scroller = pane && pane.scrollHeight > pane.clientHeight && pane.getBoundingClientRect().top >= top ? pane : page;
+  const y = scroller.scrollTop + dy, missing = y + scroller.clientHeight - scroller.scrollHeight;
+  if (bottom < page.clientHeight && missing > 0) {
+    const property = scroller === page ? '--oui-files-room' : '--oui-files-pane-room';
+    const room = parseFloat(root.style.getPropertyValue(property)) || 0;
+    root.style.setProperty(property, Math.ceil(Math.min(room + missing, page.clientHeight - bottom + 4)) + 'px');
+  }
+  // Scroll anchoring can already have moved the target when room was added.
+  scroller.scrollTop = y;
+}
 
 // Naming in place, as Finder does: a new folder (in the tree under its parent, or at the top of the list for the open
 // folder) or a renamed file or folder gets a name field, prefilled and selected. Enter or a click elsewhere in the page
@@ -627,8 +702,12 @@ let hadFocus = false;
 // Sticky until onUpdated has read it: one change of the files can update this component twice in the same flush (the rows,
 // then the selection that the gone rows leave), and by the second time the focused row has already been removed.
 onBeforeUpdate(() => { hadFocus ||= !!list.value?.contains(document.activeElement); });
-// Never from the context menu or a name field: they are this component's too, outside the list.
-function holdFocus() { if (menu.value?.contains(document.activeElement) || document.activeElement === nameInput) return; if (!list.value?.contains(document.activeElement)) (table.value?.querySelector<HTMLElement>('.oui-files-row[tabindex="0"]') ?? list.value)?.focus(); }
+// A refresh temporarily replaces the rows with skeletons. Resume at the current stop only
+// while the list itself still holds focus. A newer choice, including a toolbar control, wins.
+function holdFocus() {
+  if (document.activeElement !== document.body && document.activeElement !== list.value) return;
+  (table.value?.querySelector<HTMLElement>('.oui-files-row[tabindex="0"]') ?? list.value)?.focus();
+}
 onUpdated(() => { if (hadFocus) holdFocus(); hadFocus = false; });
 // If the opener disappeared, resume at the current tab stop in the same pane. Leave any newer focus alone.
 function recoverFocus(inTree: boolean) {
@@ -651,7 +730,7 @@ function onDetailFocus({ target, relatedTarget }: FocusEvent) {
 }
 </script>
 <template>
-  <div ref="box" class="oui-files" :data-grow="fill && !fitHeight || undefined" :style="fill ? { '--oui-files-height': fitHeight ? fitHeight + 'px' : 'auto' } : undefined"><div class="oui-files-grid" :data-flat="!hasTree || undefined" :data-dragging="active || undefined">
+  <div ref="box" class="oui-files" :data-grow="fill && !fitHeight || undefined" :style="fill ? { '--oui-files-height': fitHeight ? fitHeight + 'px' : 'auto' } : undefined"><div class="oui-files-grid" :data-flat="!hasTree || undefined" :data-dragging="active || undefined" @focusin="queueReveal()">
     <nav v-if="hasTree" class="oui-files-rail" :aria-label="labels.folders">
       <p class="oui-label oui-files-railhead">{{ labels.folders }}</p>
       <div ref="tree" class="oui-files-tree" role="tree" :aria-label="labels.folders" @keydown="onTreeKey" @contextmenu="onTreeMenu">
@@ -796,7 +875,7 @@ function onDetailFocus({ target, relatedTarget }: FocusEvent) {
 <style>
 /* One surface, three panes divided by hairlines. Give it a height (--oui-files-height, or `fill`) and each pane scrolls inside.
    The 360 px floor never makes it taller than the height it was given: that scrolled the page as well as the panes. */
-.oui-files { container: oui-files / inline-size; min-width: 0; height: var(--oui-files-height, auto); min-height: min(360px, var(--oui-files-height, 360px)); }
+.oui-files { container: oui-files / inline-size; min-width: 0; height: var(--oui-files-height, auto); min-height: min(360px, var(--oui-files-height, 360px)); padding-block-end: var(--oui-files-room, 0px); }
 .oui-files-grid { position: relative; display: grid; grid-template-columns: 232px minmax(0, 1fr) 300px; height: 100%; min-height: inherit; overflow: hidden; background: var(--oui-surface);
   border-radius: var(--oui-radius-lg); box-shadow: inset 0 0 0 1px var(--oui-border), var(--oui-shadow-panel); }
 /* No folders: the table takes the rail's place. */
@@ -829,10 +908,12 @@ html[data-oui-drag='refused'], html[data-oui-drag='refused'] * { cursor: not-all
 .oui-files-view:hover { color: var(--oui-text); }
 .oui-files-view[aria-pressed='true'] { color: var(--oui-text); background: var(--oui-control); box-shadow: inset 0 0 0 1px var(--oui-control-border); }
 /* Grid: a card a file, its picture over its name and size. */
-.oui-files-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--oui-s2); padding: var(--oui-s3); }
+.oui-files-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(128px, 100%), 1fr)); gap: var(--oui-s2); padding: var(--oui-s3); }
 .oui-files-card { display: grid; grid-template-rows: auto auto; gap: 6px; min-width: 0; padding: 6px; border-radius: var(--oui-radius); }
 .oui-files-cardpic { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--oui-radius-sm); color: var(--oui-muted); background: var(--oui-inset); box-shadow: inset 0 0 0 1px var(--oui-border); }
 .oui-files-cardpic > img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
+/* Keep some space for the caption below a preview in a short window. */
+@media (max-height: 420px) { .oui-files-cardpic { width: 100%; max-height: max(40px, 25vh); } }
 .oui-files-cardtext { display: grid; gap: 2px; min-width: 0; }
 .oui-files-cardname { font-weight: 600; overflow-wrap: break-word; word-break: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .oui-files-card.oui-files-skeleton > .oui-skeleton:last-child { height: 12px; }
@@ -841,7 +922,7 @@ html[data-oui-drag='refused'], html[data-oui-drag='refused'] * { cursor: not-all
 .oui-files-list { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 /* Only the rows give way when the list is short: the toolbar, the bar and the foot keep their height (a wrapped toolbar was cut). */
 .oui-files-toolbar, .oui-files-bar, .oui-files-listfoot { flex: none; }
-.orca-ui .oui-files-list:focus { outline: none; }
+.orca-ui .oui-files-list:focus-visible { outline-offset: -2px; }
 .oui-files-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2) var(--oui-s3); min-height: 48px; padding: var(--oui-s2) var(--oui-s3); }
 /* The path, the open folder's actions right after it, and the page's tools at the far end. */
 .oui-files-path { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; margin: 0; padding: 0; list-style: none; }
@@ -856,9 +937,10 @@ html[data-oui-drag='refused'], html[data-oui-drag='refused'] * { cursor: not-all
 .oui-files-folderactions { display: flex; align-items: center; gap: var(--oui-s1); }
 .oui-files-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2); min-height: 40px; padding: 4px var(--oui-s3); background: var(--oui-raised); border-block: 1px solid var(--oui-border); }
 .oui-files-move { min-width: 150px; }
-.oui-files-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.oui-files-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding-block-end: var(--oui-files-pane-room, 0px); }
 .oui-files-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .oui-files-table th { position: sticky; top: 0; z-index: 1; height: 30px; padding: 0 var(--oui-s3); text-align: start; background: var(--oui-surface); box-shadow: inset 0 -1px 0 var(--oui-border); }
+.oui-files-table .oui-files-row { scroll-margin-block-start: 30px; }
 .oui-files-table th.oui-files-col-size { width: 96px; } .oui-files-table th.oui-files-col-modified { width: 168px; }
 /* The page's own columns (a print's time, its filament): plain headings, and only where the name keeps its room. */
 .oui-files-table th.oui-files-extra { letter-spacing: .05em; text-transform: uppercase; color: var(--oui-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -919,6 +1001,17 @@ html[data-oui-drag='refused'], html[data-oui-drag='refused'] * { cursor: not-all
   .oui-files-rail { border-inline-end: 0; border-bottom: 1px solid var(--oui-border); }
   .oui-files-table .oui-files-col-modified { display: none; }
   .oui-files-detail { grid-template-columns: 96px minmax(0, 1fr); }
+}
+/* At high zoom the checkbox and size columns alone can be wider than the pane. */
+@container oui-files (max-width: 200px) {
+  .oui-files-toolbar, .oui-files-bar { padding-inline: 6px; }
+  .orca-ui :is(.oui-files-tools, .oui-files-bar) .p-button { padding-inline: 3px; white-space: normal; overflow-wrap: anywhere; }
+  .oui-files-table :is(th, td) { padding-inline: 2px; }
+  .oui-files-table :is(th, td).oui-files-check { width: 22px; padding-inline-start: 3px; }
+  .oui-files-table th.oui-files-col-size { width: min(44%, 60px); }
+  .oui-files-sort { max-width: 100%; overflow-wrap: anywhere; }
+  .oui-files-name { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .oui-files-name > .oui-thumb, .oui-files-name > .oui-thumb img { max-width: 18px; max-height: 18px; }
 }
 /* `fill` with no height to take (one column, or a short window): every pane grows with its content and the page is the
    one scroller. A share of an unset height capped the tree, which scrolled inside the scrolling page. */
