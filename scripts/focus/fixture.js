@@ -5,6 +5,7 @@ import Dialog from 'primevue/dialog';
 import { OrcaPreset, palette } from '../../src/theme';
 import '../../src/base.css';
 import { useFileBackend } from '../../src/components/fileBackend';
+import OuiAppBar from '../../src/components/OuiAppBar.vue';
 import OuiFileBrowser from '../../src/components/OuiFileBrowser.vue';
 import OuiMenu from '../../src/components/OuiMenu.vue';
 import OuiConfirm from '../../src/components/OuiConfirm.vue';
@@ -45,6 +46,9 @@ const backend = window.panel === 'backend' && (window.storageFixture = useFileBa
   },
 }, { onError: record('error') }));
 const panels = {
+  appbar: () => h(OuiAppBar, { name: 'Kobra Control', modelValue: '0',
+    tabs: ['Dashboard', 'Files', 'Filament', 'Settings'].map((label, i) => ({ label, value: String(i) })) },
+    { status: () => h('span', { class: 'oui-status' }, 'Connected'), actions: () => button('printer', record('printer')) }),
   backend: () => h(OuiFileBrowser, { ...backend.props, labels, onDelete: backend.on.delete,
     'onUpdate:selected': backend.on['update:selected'], onOpen: record('open') }),
   files: () => h(OuiFileBrowser, {

@@ -64,9 +64,14 @@ function wire() {
   sizes.observe(row.value);
   for (const part of row.value.querySelectorAll('.oui-appbar-id, .oui-appbar-tab, .oui-appbar-status > *, .oui-appbar-actions')) sizes.observe(part);
 }
-onMounted(() => { if (typeof ResizeObserver !== 'undefined') sizes = new ResizeObserver(fit); wire(); });
+// Changing the number of lines resizes the observed row. Let the current delivery finish first.
+let fitFrame = 0;
+function refit() {
+  if (!fitFrame) fitFrame = requestAnimationFrame(() => { fitFrame = 0; fit(); });
+}
+onMounted(() => { if (typeof ResizeObserver !== 'undefined') sizes = new ResizeObserver(refit); wire(); });
 onUpdated(wire);   // tabs and what the page put in the slots may have changed
-onBeforeUnmount(() => sizes?.disconnect());
+onBeforeUnmount(() => { sizes?.disconnect(); cancelAnimationFrame(fitFrame); });
 
 function onKey(event: KeyboardEvent) {
   const tabs = props.tabs ?? [];

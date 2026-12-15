@@ -20,7 +20,7 @@
     "assets/toolhead/toolhead-dark-256.webp": "5ceba89f58bcf40705ca34f53bcb58c8ba3484a405b843365ed785070298ccbc",
     "assets/toolhead/toolhead-light-256.webp": "6883d3572a4c4a2e24d06bea3650b7e7c4d1f1416cb351baf5c3fc81d13d76a0",
     "assets/toolhead/toolhead-filament-mask-256.webp": "93ae355c123011541eeca26cee798a28c9aa3b9d34807a2b52004fec9a19bdc1",
-    "src/components/OuiAppBar.vue": "b3d29efb12ff94dbaf71fc561b400e3280bf6acc27de17de61f2a1e2fefe76e7",
+    "src/components/OuiAppBar.vue": "480f223d6c35ca34df1535799929256e9e3f82299ff6efad2d800f54ee87eef7",
     "src/components/OuiBanner.vue": "3b1c7a003beefa5a8fd4d18096ae0ffa2d01111fd70fd91c870f547777e34499",
     "src/components/OuiCamera.vue": "e7a8ece03eb0d4afeb65c662bb8369b8fa2c1bd4e615d38fcff27085177cac4a",
     "src/components/OuiCompanions.vue": "34cf2066738ec54307ef9f29c640217e8223583988c54ba2b7d2e9e4d0cf2229",

@@ -30,6 +30,27 @@ function journey(name, panel, initial, run) {
   });
 }
 
+test('App bar: reflow after a size change avoids a ResizeObserver loop', { skip, timeout: 20000 }, async () => {
+  const p = await browser.mount('appbar', {}, 1120, 580);
+  try {
+    await p.settle();
+    await p.ev("window.failures = []; addEventListener('error', e => failures.push(e.message)); void 0");
+    for (const width of [320, 800, 280, 1120]) {
+      await p.size(width, 580);
+      await p.settle();
+      const result = await p.ev(`(() => {
+        const bar = document.querySelector('.oui-appbar-row');
+        const outside = [...bar.querySelectorAll('button')].filter(button => {
+          const rect = button.getBoundingClientRect();
+          return !rect.width || rect.left < -1 || rect.right > innerWidth + 1;
+        }).map(button => button.textContent);
+        return [!!bar.dataset.stacked, outside, failures];
+      })()`);
+      assert.deepEqual(result, [width < 400, [], []], 'reflow at ' + width);
+    }
+  } finally { await p.close(); }
+});
+
 const row = '[data-file=alpha]';
 const cancel = '[data-dlg=cancel]';
 const confirm = '[data-dlg=confirm]';
