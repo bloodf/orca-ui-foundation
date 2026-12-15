@@ -87,6 +87,30 @@ journey('Files: skip disabled actions, wrap and return to the grid with either T
     await events([]);
   });
 
+journey('Files: menu reads the new row permission in both directions', 'files', { protectedId: 'beta' },
+  async ({ tabTo, press, ev, dialogs, events }) => {
+    await tabTo(row);
+    await press('ArrowDown', 'Shift+F10');
+    assert.equal(await ev("document.querySelector('[data-menu=delete]').disabled"), true);
+    await press('Escape', 'ArrowDown', 'Shift+F10');
+    assert.equal(await ev("document.querySelector('[data-menu=delete]').disabled"), false);
+    await press('End', 'Enter');
+    await dialogs(1);
+    assert.equal(await ev("document.querySelector('[role=dialog] li').textContent"), 'gamma.gcode');
+    await events([]);
+  });
+
+journey('Files: direct Delete reads the new row permission after leaving a protected preview', 'files', { protectedId: 'beta' },
+  async ({ tabTo, press, ev, dialogs, events }) => {
+    await tabTo(row);
+    await press('ArrowDown', 'Delete');
+    await dialogs(0);
+    await press('ArrowDown', 'Delete');
+    await dialogs(1);
+    assert.equal(await ev("document.querySelector('[role=dialog] li').textContent"), 'gamma.gcode');
+    await events([]);
+  });
+
 journey('Files: deleting follows the names in the question when the parent changes selection', 'files', { selected: ['beta'] },
   async ({ tabTo, press, change, ev, focus, events }) => {
     await tabTo(row);

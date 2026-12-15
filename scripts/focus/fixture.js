@@ -52,7 +52,7 @@ const panels = {
   backend: () => h(OuiFileBrowser, { ...backend.props, labels, onDelete: backend.on.delete,
     'onUpdate:selected': backend.on['update:selected'], onOpen: record('open') }),
   files: () => h(OuiFileBrowser, {
-    files: s.files, selected: s.selected, labels: { ...labels, ...s.labels }, readonly: s.readonly, busy: s.busy, loading: s.loading,
+    files: s.files, selected: s.selected, labels: { ...labels, ...s.labels }, readonly: s.readonly || s.selected.some(id => id === s.protectedId), busy: s.busy, loading: s.loading,
     folders: s.folders, folder: s.folder, renamable: true, foldersMovable: true, foldersRemovable: true, fileMenu,
     'onUpdate:selected': ids => { s.selected = ids; }, 'onUpdate:folder': id => { s.folder = id; },
     onDelete: record('delete'), onMove: record('move'), onDeleteFolder: record('delete-folder'), onOpen: record('open'),

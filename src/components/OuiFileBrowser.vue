@@ -238,9 +238,16 @@ function onTableKey(event: KeyboardEvent) {
     case ' ': toggleOne(ids[at]); break;
     case 'Enter': emit('open', ids[at]); break;
     case 'Escape': setSelected([]); break;
-    // props.selected is not updated yet when the row was selected just now: say which files, do not read them back.
-    // With files ticked, Delete is for them; otherwise for the row that has focus (a file only looked at is not armed).
-    case 'Delete': case 'Backspace': if (ticked.value) askDelete(); else { look(ids[at]); askDelete([ids[at]]); } break;
+    case 'Delete': case 'Backspace': {
+      if (ticked.value) { askDelete(); break; }
+      // Selecting a row can change the page's deletion permission. Wait for that decision.
+      const id = ids[at];
+      look(id);
+      nextTick(() => {
+        if (looking.value && looked.value === id && document.activeElement === event.target) askDelete([id]);
+      });
+      break;
+    }
     default: return;
   }
   event.preventDefault();
@@ -511,7 +518,10 @@ function onFileMenu(event: MouseEvent | KeyboardEvent, id: string) {
     ...(props.fileMenu?.(ids) ?? []),
     ...(props.renamable && ids.length === 1 ? [{ label: L('rename'), icon: renameIcon, id: 'rename', disabled: locked.value, run: () => startRename(id) }] : []),
     ...(canMove.value ? [{ label: L('moveTo'), icon: folderMoveIcon, id: 'move', disabled: locked.value, run: () => askMoveFiles(ids) }] : []),
-    { label: L('remove'), icon: trash, id: 'delete', danger: true, disabled: locked.value, run: () => askDelete(ids) },
+    { label: L('remove'), icon: trash, id: 'delete', danger: true, get disabled() { return locked.value; },
+      run: () => {
+        if (ids.length === props.selected.length && ids.every((key, i) => key === props.selected[i])) askDelete(ids);
+      } },
   ]);
 }
 /** The empty part of the list: the open folder (a new folder in it), the whole list, how it is shown, reading it again. */
