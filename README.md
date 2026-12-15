@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.27.0" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.28.0" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -32,7 +32,7 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 Tags are releases: never move or delete a pushed tag; fix forward with a new version. `scripts/check-release.mjs` fails when the tag `v<version>` exists and `manifest.json` differs from that tag's (a hashed file changed under a released number, as a Renovate update after a release does): bump the version first. CI runs it as a warning on branches and as an error on a tag push, where the tag must also be `v<version>`.
 
 
-Version 5.28.0 (local release candidate, not tagged or published; it replaces the unpublished 5.27.1 candidate and carries all of its fixes): bug fixes on top of the published 5.27.0, and one optional addition to the start wizard's API. Until `v5.28.0` exists on the repository, the install example above stays on `v5.27.0`, the latest installable tag. After the tag is published, each of the six plugins (Spooler, U1 Control, Kobra Control, Embedder, Organizer, Print Calculator) bumps the tag and rebuilds. A plugin that vendors `python/pagehost.py` also refreshes that copy, and one that vendors `python/wizard.py` or `python/slim/wizard.py` refreshes that one; no other Python file changed.
+Version 5.28.0 (2026-12-15): bug fixes on top of 5.27.0 and one optional link row on start wizard form steps. Plugins bump the tag, rebuild, and refresh vendored `python/pagehost.py` and `python/wizard.py` (or `python/slim/wizard.py`); no other Python file changed.
 
 - The start wizard's form step can offer a link (optional, a plugin that does not use it changes nothing). The step declares `load` and its own `action` (another action than `save`). The `load` answer is `{"values": {...}, "link": {"url", "open", "copy", "copied", "manual"}}`: `url` is a whole `https://` address (no spaces, no credentials, at most 2000 characters) and the other four are the plugin's own words for the Open and Copy buttons and for the feedback after a copy and when the page cannot copy. A link that is missing or not valid shows nothing. The page shows, right above the fields, one row with an Open button, a Copy button and the address in a read-only field that selects itself on focus or click. Open runs `action` with no arguments (never the address or the form's values) and shows the answer's `text` as feedback; the plugin opens the browser itself. An answer carrying `data.link` (an object, or `null`) replaces or removes the link. Copy happens in the page on the click (`navigator.clipboard.writeText`) and sends nothing; where it is missing or refused, the whole address is selected in the field and the `manual` text says to copy it by hand. The link is not part of the form's values, of `save`, of the state file or of the log; it is dropped when the form reloads or an earlier choice changed, and it survives a refused `save`. Without it the form works as before.
 
