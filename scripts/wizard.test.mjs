@@ -548,3 +548,123 @@ test('working line and timeout, companions feedback, worded check results, stale
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// An optional link on a form step (load answers data.link, the step's own "action" opens it): Open runs the action with
+// nothing, Copy is local, the address sits in a read-only field, and the link never joins the form's values.
+test('a form step shows an optional link: open through the action, copy locally, a read-only address', { skip }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
+  const b = await launch();
+  try {
+    const LINK = { url: 'https://example.com/login?t=1', open: 'Open in browser', copy: 'Copy link', copied: 'Link copied', manual: 'Select the address and copy it' };
+    const file = join(dir, 'link.html');
+    const tick = ms => new Promise(r => setTimeout(r, ms));
+    const open = async (steps = '[dict(S["steps"][4], action="link")]', link = LINK, theme = 'light') => {
+      const p = await b.newPage();
+      await p.init(ORCA);
+      writeFileSync(file, page('en', theme, steps));
+      await p.goto(pathToFileURL(file).href);
+      const ev = s => p.evaluate(s);
+      const sent = () => ev('window.__sent.splice(0)');
+      const lastRun = async () => (await sent()).filter(m => m.op === 'run').pop();
+      const reply = (run, o) => ev(`__reply(${JSON.stringify({ op: 'result', id: run.id, ...o })})`);
+      const click = sel => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
+      const text = () => ev(`document.getElementById('m').innerText`);
+      const name = v => ev(`(i => { i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input')); })(document.querySelector('main label.f input'))`);
+      const clipboard = impl => ev(`Object.defineProperty(navigator, 'clipboard', { value: ${impl}, configurable: true })`);
+      const load = await lastRun();
+      assert.equal(load.name, 'load');
+      await reply(load, { ok: true, data: { values: { name: 'Mine' }, ...(link === 'absent' ? {} : { link }) } });
+      return { p, ev, sent, lastRun, reply, click, text, name, clipboard };
+    };
+
+    // The row: Open, Copy and the address, before the fields; native look in both themes, no overflow in a narrow window.
+    let x = await open();
+    assert.deepEqual(await x.ev(`[...document.querySelectorAll('#lb > *')].map(e => e.tagName + ':' + (e.tagName === 'INPUT' ? e.value : e.textContent))`),
+      ['BUTTON:Open in browser', 'BUTTON:Copy link', 'INPUT:https://example.com/login?t=1']);
+    assert.equal(await x.ev(`document.getElementById('lb').nextElementSibling.tagName`), 'LABEL');   // the fields follow it
+    assert.deepEqual(await x.ev(`(i => [i.readOnly, i.getAttribute('aria-labelledby')])(document.querySelector('#lb input'))`), [true, 'lo']);
+    await x.p.size(320, 560);
+    assert.deepEqual(await x.ev(`[document.documentElement.scrollWidth <= innerWidth, document.getElementById('lb').getBoundingClientRect().right <= innerWidth,
+      document.querySelector('#lb input').getBoundingClientRect().right <= innerWidth]`), [true, true, true]);
+    await x.p.size(640, 560);
+
+    // Copy without the clipboard API: the address is selected in the read-only field and the page says to copy it by hand;
+    // nothing is asked of the plugin, and the edit stays.
+    await x.name('Edited');
+    await x.clipboard('undefined');
+    await x.click('#lb button:nth-child(2)');
+    assert.equal(await x.ev(`document.getElementById('lf').textContent`), LINK.manual);
+    assert.equal(await x.ev(`document.getElementById('st').textContent`), LINK.manual);   // the live status says it too
+    assert.deepEqual(await x.ev(`(i => [document.activeElement === i, i.selectionStart, i.selectionEnd])(document.querySelector('#lb input'))`), [true, 0, LINK.url.length]);
+    assert.doesNotMatch(await x.text(), new RegExp(LINK.copied));
+    assert.deepEqual(await x.sent(), []);
+    // a denied write says the same, no success; a good one says "copied" after writing exactly the address
+    await x.clipboard(`{ writeText: () => Promise.reject(new Error('denied')) }`);
+    await x.click('#lb button:nth-child(2)');
+    await tick(50);
+    assert.equal(await x.ev(`document.getElementById('lf').textContent`), LINK.manual);
+    await x.clipboard(`{ writeText: t => { window.__written = t; return Promise.resolve(); } }`);
+    await x.click('#lb button:nth-child(2)');
+    await tick(50);
+    assert.equal(await x.ev(`document.getElementById('lf').textContent`), LINK.copied);
+    assert.equal(await x.ev(`document.querySelectorAll('#lf').length`), 1);
+    assert.equal(await x.ev(`window.__written`), LINK.url);
+    assert.deepEqual(await x.sent(), []);
+
+    // Open: the action runs with no arguments (no address, no values); one at a time; its text is shown; the edit stays.
+    await x.click('#lo');
+    await x.click('#lo');
+    let sent = await x.sent();
+    assert.equal(sent.length, 1);
+    assert.deepEqual([sent[0].op, sent[0].name, sent[0].args], ['run', 'link', {}]);
+    assert.equal(await x.ev(`document.getElementById('lo').disabled`), true);
+    await x.reply(sent[0], { ok: true, text: 'Opened the browser' });
+    assert.equal(await x.ev(`document.getElementById('lf').textContent`), 'Opened the browser');
+    assert.equal(await x.ev(`document.querySelector('main label.f input').value`), 'Edited');
+    assert.equal(await x.ev(`document.getElementById('lo').disabled`), false);
+    // an answer with a new link replaces it; one with null (and a text) removes it, the form stays editable
+    await x.click('#lo');
+    await x.reply(await x.lastRun(), { ok: true, data: { link: { ...LINK, url: 'https://example.org/next' } } });
+    assert.equal(await x.ev(`document.querySelector('#lb input').value`), 'https://example.org/next');
+    await x.click('#lo');
+    await x.reply(await x.lastRun(), { ok: false, text: 'Not signed in', data: { link: null } });
+    assert.equal(await x.ev(`document.getElementById('lb')`), null);
+    assert.match(await x.text(), /Not signed in/);
+    assert.equal(await x.ev(`document.querySelector('main label.f input').value`), 'Edited');
+    await x.p.close();
+
+    // A refused save keeps the link; the saved values and the answer never carry it.
+    x = await open();
+    await x.click('#next');
+    const save = await x.lastRun();
+    assert.equal(save.name, 'save');
+    assert.doesNotMatch(JSON.stringify(save), /example\.com|https:/);
+    await x.reply(save, { ok: false, text: 'Name taken' });
+    assert.match(await x.text(), /Name taken/);
+    assert.equal(await x.ev(`document.querySelector('#lb input').value`), LINK.url);
+    await x.p.close();
+
+    // No link, or one that is not valid, shows nothing: other schemes, malformed or whitespace addresses, credentials,
+    // missing or empty words, and a step without its own action (or one that is the save action).
+    for (const bad of [{ ...LINK, url: 'http://example.com/' }, { ...LINK, url: 'https://' }, { ...LINK, url: 'https://a b.example/' },
+      { ...LINK, url: 'https://user:pass@example.com/' }, { ...LINK, url: 'javascript:alert(1)' }, { ...LINK, url: 5 }, { ...LINK, open: '' },
+      { ...LINK, copied: undefined }, { ...LINK, manual: 7 }, 'https://example.com/', [LINK], null, 'absent']) {
+      x = await open(undefined, bad);
+      assert.equal(await x.ev(`document.getElementById('lb')`), null, JSON.stringify(bad));
+      assert.equal(await x.ev(`document.querySelector('main label.f input').value`), 'Mine');   // the form is unaffected
+      await x.p.close();
+    }
+    for (const steps of ['[S["steps"][4]]', '[dict(S["steps"][4], action="save")]']) {
+      x = await open(steps);
+      assert.equal(await x.ev(`document.getElementById('lb')`), null, steps);
+      await x.p.close();
+    }
+    x = await open(undefined, LINK, 'dark');   // the same row in the dark theme: readable colours from the page's tokens
+    assert.deepEqual(await x.ev(`(i => [getComputedStyle(i).color, getComputedStyle(i).backgroundColor])(document.querySelector('#lb input'))`),
+      ['rgb(239, 239, 240)', 'rgb(39, 39, 42)']);
+    await x.p.close();
+  } finally {
+    await b.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

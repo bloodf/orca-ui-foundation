@@ -10,7 +10,7 @@ import './base.css';
  *  the family (OuiLocale). */
 export type OrcaLocale = 'en' | 'pt-BR' | OuiLocale;
 export type OrcaTheme = 'light' | 'dark';
-export const UI_VERSION = '5.27.1';
+export const UI_VERSION = '5.28.0';
 export { PRIMEUI_LICENSE_EXPIRES } from './license';
 export { PRIME_TEXT, primeLocale, type PrimeTexts } from './primeLocale';
 // Shared components are a separate entry (./components) so a page only pays for the ones it imports.

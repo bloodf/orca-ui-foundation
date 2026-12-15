@@ -278,6 +278,24 @@ class WizardTest(unittest.TestCase):
         self.assertFalse(posts[4]["ok"])   # data the page can't read
         self.assertEqual(seen and seen[0], "wizard-action")
 
+    def test_a_form_link_answer_reaches_the_page_whole_and_stays_out_of_the_log(self):
+        link = {"url": "https://example.com/login?t=secret", "open": "Open", "copy": "Copy", "copied": "Copied", "manual": "Copy by hand"}
+        seen = []
+
+        def go(args):
+            seen.append(args)
+            return {"ok": True, "text": "Opened", "data": {"link": link}}
+        spec = {**SPEC, "steps": [{**SPEC["steps"][4], "action": "link"}]}
+        self.assertEqual(wizard.validate(spec, {**ACTIONS, "link": go})["steps"][0]["action"], "link")
+        w = wizard.Wizard(spec, self.ui, self.state, {**ACTIONS, "link": go}, log=self.logs.append)
+        w.open()
+        win = self.ui.windows[0]
+        win.send({"op": "run", "name": "link", "args": {}, "id": 1})
+        post = win.wait_posts(1)[0]
+        self.assertEqual((post["ok"], post["text"], post["data"]), (True, "Opened", {"link": link}))
+        self.assertEqual(seen, [{}])
+        self.assertNotIn("secret", "".join(self.logs))
+
     def test_before_runs_on_the_calling_thread_and_can_stop_the_action(self):
         """before: {name: function(args)} on the thread that delivers the page's message (OrcaSlicer's UI thread, the
         only one where it can ask for a permission), then the action on its worker. Raising stops the action and the
