@@ -2,6 +2,7 @@
 import { nextTick, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
+import { dialogFocus } from './dialogFocus';
 
 /*
  * The protected-decision dialog: what will happen, in the user's terms, with the action named on its button.
@@ -49,7 +50,7 @@ function afterHide() {
 }
 </script>
 <template>
-  <Dialog :visible="visible" modal :header="title" :closable="!busy" :close-on-escape="false" @keydown.esc.stop="escape"
+  <Dialog :visible="visible" modal :pt="dialogFocus" :header="title" :closable="!busy" :close-on-escape="false" @keydown.esc.stop="escape"
     data-dlg @update:visible="(v: boolean) => v || cancel()" @after-hide="afterHide">
     <div ref="body" class="oui-confirm-body" :tabindex="busy ? 0 : undefined" :autofocus="busy || undefined" :aria-busy="busy || undefined"><slot /></div>
     <template #footer>

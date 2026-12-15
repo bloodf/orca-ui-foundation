@@ -48,7 +48,8 @@ watch(() => toastList.list.map(t => t.id), (ids) => {
 <template>
   <section class="oui-toasts" :data-position="props.position ?? 'bottom-right'" :aria-label="props.label ?? ouiText().common.notifications">
     <TransitionGroup name="oui-toast">
-      <div v-for="t in toastList.list" :key="t.id" class="oui-toast" :data-toast-id="t.id" :data-tone="TONE[t.tone]" :data-toast-tone="t.tone"
+      <div v-for="t in toastList.list" :key="t.id" class="oui-toast" :class="{ 'oui-toast-compact': t.action && toastList.list.length >= 3 }"
+        :data-toast-id="t.id" :data-tone="TONE[t.tone]" :data-toast-tone="t.tone"
         :role="t.tone === 'error' ? 'alert' : 'status'" :aria-live="t.tone === 'error' ? 'assertive' : 'polite'" aria-atomic="true"
         @mouseenter="pauseToast(t.id)" @mouseleave="onLeave(t.id, $event)" @focusin="onFocusIn(t.id, $event)" @focusout="onLeave(t.id, $event)">
         <OuiIcon :icon="ICON[t.tone]" :size="14" tile :tone="TONE[t.tone]" />
@@ -84,6 +85,16 @@ watch(() => toastList.list.map(t => t.id), (ids) => {
 }
 .oui-toast-close { width: 28px; color: var(--oui-muted); }
 .oui-toast-action:hover, .oui-toast-close:hover { color: var(--oui-text); background: var(--oui-raised); }
+/* Four full two-row cards and their gaps need 344px above the footer. In a short dock put
+   Close beside both rows and leave at least one line of scrollable text above the action. */
+@media (max-width: 420px) and (max-height: 440px) {
+  .oui-toasts { gap: var(--oui-s1); }
+  .oui-toast-compact { grid-template-rows: minmax(20px, 1fr) auto; gap: 2px var(--oui-s1); padding-block: 3px 4px; }
+  .oui-toast-compact > .oui-tile { max-width: 20px; max-height: 20px; }
+  .oui-toast-compact .oui-toast-action { grid-column: 1 / 3; min-height: 24px; padding-inline: var(--oui-s1); font-size: var(--oui-text-sm); }
+  .oui-toast-compact .oui-toast-close { grid-area: 1 / 3 / 3; align-self: center; }
+  .oui-toast-compact :is(.oui-toast-text, .oui-toast-action):focus-visible { outline-offset: 0; }
+}
 .oui-toast-enter-active, .oui-toast-leave-active { transition: opacity var(--oui-base) var(--oui-ease), transform var(--oui-base) var(--oui-ease); }
 .oui-toast-enter-from, .oui-toast-leave-to { opacity: 0; transform: translateX(12px); }
 .oui-toasts[data-position='bottom-left'] :is(.oui-toast-enter-from, .oui-toast-leave-to) { transform: translateX(-12px); }

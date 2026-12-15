@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import Dialog from 'primevue/dialog';
 import InputText from 'primevue/inputtext';
+import { dialogFocus } from './dialogFocus';
 import OuiLevel from './OuiLevel.vue';
 import OuiSwatch from './OuiSwatch.vue';
 import { fuzzyFilter } from './fuzzy';
@@ -119,7 +120,7 @@ function choose(g: OuiColourGroup<T>, from: HTMLElement | null) {
   opener = from; pending = null; openKey.value = g.key; visible.value = true;
 }
 const list = ref<HTMLElement | null>(null);
-// PrimeVue's Dialog focuses its [autofocus] element once open: the picked spool when it has this colour, else the fullest.
+// Start on the selected spool for this colour, or the fullest one.
 const firstRow = computed(() => (open.value?.spools.find(s => s.id === props.selected) ?? open.value?.spools[0])?.id);
 function rowKey(e: KeyboardEvent) {
   const rows = [...(list.value?.querySelectorAll<HTMLElement>('[data-spool]') ?? [])];
@@ -130,6 +131,8 @@ function rowKey(e: KeyboardEvent) {
 }
 function take(s: T) { pending = { spool: s }; visible.value = false; }
 function afterHide() {
+  // Reopening during leave starts a new choice before the previous after-hide runs.
+  if (visible.value) return;
   const back = opener, chosen = pending;
   opener = null; pending = null; openKey.value = null;
   if (back?.isConnected) back.focus();
@@ -160,7 +163,7 @@ function afterHide() {
     </div>
     <p v-if="labels.hint && groups.length" class="oui-meta oui-spick-hint">{{ labels.hint }}</p>
     <p v-if="!groups.length" class="oui-meta oui-spick-empty">{{ query.trim() && labels.noMatch ? labels.noMatch : labels.empty }}</p>
-    <Dialog v-model:visible="visible" modal :header="labels.choose" :style="{ width: '440px', maxWidth: 'calc(100vw - 32px)' }" data-spick="dialog"
+    <Dialog v-model:visible="visible" modal :pt="dialogFocus" :header="labels.choose" :style="{ width: '440px', maxWidth: 'calc(100vw - 32px)' }" data-spick="dialog"
     :close-on-escape="false" @keydown.esc.stop="!$event.isComposing && !$event.defaultPrevented && (visible = false)" @after-hide="afterHide">
     <template v-if="open">
       <p class="oui-meta oui-spick-sub"><OuiSwatch :color="open.colour" :colors="open.colours" :size="14" />{{ groupLabel(open) }}</p>
