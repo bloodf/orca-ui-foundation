@@ -64,17 +64,24 @@ watch(() => toastList.list.map(t => t.id), (ids) => {
 <style>
 /* Bottom-right by default, over the page; the stack keeps a gutter on the narrow dock. A page with its own bar along the
    bottom edge lifts the stack above it with --oui-toast-bottom; at the top it starts under the app bar (--oui-toast-top). */
-.oui-toasts { position: fixed; right: 16px; bottom: var(--oui-toast-bottom, 16px); z-index: 1100; display: grid; gap: var(--oui-s2); width: min(380px, calc(100vw - 32px));
-  pointer-events: none; }
+.oui-toasts { position: fixed; right: 16px; bottom: var(--oui-toast-bottom, 16px); z-index: 1100; display: flex; flex-direction: column; gap: var(--oui-s2);
+  width: min(380px, calc(100% - 32px)); max-height: calc(100% - var(--oui-toast-bottom, 16px) - 16px); pointer-events: none; }
 .oui-toasts[data-position='bottom-left'] { right: auto; left: 16px; }
-.oui-toasts[data-position='top-right'] { bottom: auto; top: var(--oui-toast-top, 56px); }
-.oui-toast { pointer-events: auto; display: flex; align-items: flex-start; gap: var(--oui-s2); min-height: 44px; padding: 8px 6px 8px 10px; border-radius: var(--oui-radius-lg);
+.oui-toasts[data-position='top-right'] { bottom: auto; top: var(--oui-toast-top, 56px); max-height: calc(100% - var(--oui-toast-top, 56px) - 16px); }
+/* A common flex basis shares space evenly between tall cards. Short ones stop at their natural height.
+   Let the message scroll within its row so both controls stay in view. */
+.oui-toast { pointer-events: auto; flex-basis: 100vh; max-height: max-content; min-height: 44px; overflow-y: auto; scroll-padding-block: var(--oui-s1);
+  display: grid; grid-auto-flow: column; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--oui-s2); padding: 8px 6px 8px 10px; border-radius: var(--oui-radius-lg);
   color: var(--oui-text); background: var(--oui-surface); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oui-tone) 50%, transparent), inset 3px 0 0 var(--oui-tone), var(--oui-shadow-overlay); }
 .oui-toast > .oui-icon { margin-top: 1px; }
-.oui-toast-text { flex: 1 1 auto; min-width: 0; padding-top: 2px; overflow-wrap: anywhere; }
+.oui-toast-text { max-height: 100%; overflow-y: auto; padding-top: 2px; overflow-wrap: anywhere; }
+.oui-toast-text:focus-visible { outline: 2px solid var(--oui-primary-mark); outline-offset: 2px; }
 .oui-toast-text > strong { font-weight: 700; }
-.oui-toast-action, .oui-toast-close { flex: none; display: inline-grid; place-items: center; min-height: 28px; border: 0; border-radius: var(--oui-radius); background: none; cursor: pointer; }
-.oui-toast-action { padding: 0 8px; font-weight: 650; color: var(--oui-primary-text); }
+.oui-toast-action, .oui-toast-close { display: inline-grid; place-items: center; min-height: 28px; border: 0; border-radius: var(--oui-radius); background: none; cursor: pointer; }
+.oui-toast-action { max-width: 144px; overflow-wrap: anywhere; padding: 0 8px; font-weight: 650; color: var(--oui-primary-text); }
+@media (max-width: 420px) {
+  .oui-toast-action { grid-row: 2; grid-column: 1 / 4; justify-self: end; max-width: 100%; }
+}
 .oui-toast-close { width: 28px; color: var(--oui-muted); }
 .oui-toast-action:hover, .oui-toast-close:hover { color: var(--oui-text); background: var(--oui-raised); }
 .oui-toast-enter-active, .oui-toast-leave-active { transition: opacity var(--oui-base) var(--oui-ease), transform var(--oui-base) var(--oui-ease); }
