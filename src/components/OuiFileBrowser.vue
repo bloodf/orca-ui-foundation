@@ -240,6 +240,28 @@ function onTableKey(event: KeyboardEvent) {
     case 'ArrowUp': go(at - perLine); break;
     case 'ArrowRight': if (!cards.length) return; go(at + 1); break;
     case 'ArrowLeft': if (!cards.length) return; go(at - 1); break;
+    case 'PageUp': case 'PageDown': {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const row = event.target, grid = table.value;
+      if (!grid?.parentElement || editing.value || !(row instanceof HTMLElement) || row !== document.activeElement ||
+          !row.matches('.oui-files-row[data-file]') || row.isContentEditable) return;
+      // Count visible fractions too. Two clipped edges can add up to a line after native focus scrolling.
+      const view = grid.parentElement.getBoundingClientRect();
+      const bar = document.querySelector('.oui-appbar');
+      const top = Math.max(0, view.top, grid.querySelector('th')?.getBoundingClientRect().bottom ?? 0,
+        bar && ['sticky', 'fixed'].includes(getComputedStyle(bar).position) ? bar.getBoundingClientRect().bottom : 0);
+      const bottom = Math.min(view.bottom, document.documentElement.clientHeight);
+      const items = cards.length ? cards : grid.querySelectorAll<HTMLElement>('.oui-files-row[data-file]');
+      let lines = 0;
+      for (let i = 0; i < items.length; i += perLine) {
+        const r = items[i].getBoundingClientRect();
+        if (r.top >= bottom) break;
+        if (r.height && r.bottom > top) lines += (Math.min(r.bottom, bottom) - Math.max(r.top, top)) / r.height;
+      }
+      const step = Math.max(1, Math.floor(lines)) * perLine;
+      go(at + (event.key === 'PageUp' ? -step : step));
+      break;
+    }
     case 'Home': go(0); break;
     case 'End': go(ids.length - 1); break;
     case 'F2': startRename(ids[at]); break;
