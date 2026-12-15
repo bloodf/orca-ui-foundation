@@ -95,6 +95,20 @@ watch(() => toastList.list.map(t => t.id), (ids) => {
   .oui-toast-compact .oui-toast-close { grid-area: 1 / 3 / 3; align-self: center; }
   .oui-toast-compact :is(.oui-toast-text, .oui-toast-action):focus-visible { outline-offset: 0; }
 }
+/* A 280px dock at 200% can leave just 7px between the tile and Close, before a scrollbar.
+   Put them above the message so the text and optional action each get the full row. */
+@media (max-width: 220px) {
+  .oui-toast { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(20px, 1fr);
+    gap: 2px var(--oui-s1); padding: 4px 4px 4px 6px; }
+  .oui-toast .oui-toast-close { grid-area: 1 / 2; }
+  .oui-toast-text { grid-area: 2 / 1 / 3 / -1; }
+  .oui-toast .oui-toast-action { grid-area: 3 / 1 / 4 / -1; justify-self: stretch; padding: 1px 0; font-size: var(--oui-text-sm); line-height: 1.2; }
+  .oui-toast :focus-visible { outline-offset: 0; }
+  /* Keep a readable line and up to four lines of action text. A taller stack scrolls above the footer. */
+  .oui-toasts:has(> .oui-toast + .oui-toast) { overflow-y: auto; pointer-events: auto; }
+  .oui-toast:not(:only-child) { min-height: 60px; }
+  .oui-toast:not(:only-child):has(> .oui-toast-action) { min-height: 114px; padding-block: 2px; row-gap: 1px; }
+}
 .oui-toast-enter-active, .oui-toast-leave-active { transition: opacity var(--oui-base) var(--oui-ease), transform var(--oui-base) var(--oui-ease); }
 .oui-toast-enter-from, .oui-toast-leave-to { opacity: 0; transform: translateX(12px); }
 .oui-toasts[data-position='bottom-left'] :is(.oui-toast-enter-from, .oui-toast-leave-to) { transform: translateX(-12px); }

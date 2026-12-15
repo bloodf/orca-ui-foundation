@@ -61,7 +61,7 @@
     "src/components/OuiStatus.vue": "d5541cd28845b3ae35aaea91598bd18886762d9083f19ceebfd3e2f02369a534",
     "src/components/OuiSwatch.vue": "9b16418b8afa7ad29b95cafbefe9b4b8fe9c5af45fe8c501ba62bd1d8a1c4b68",
     "src/components/OuiThumb.vue": "2a7fb556f8ea9a82db266a0e751d5c445ef1532257713d88afbbe72187230aaf",
-    "src/components/OuiToastHost.vue": "d58554dc07fe34e89e169b4efe08a1097c633dd2354ef7d0b4e516aff9c506f2",
+    "src/components/OuiToastHost.vue": "3b5a2f5deca4e95ff6d7eb28fe3dd8e5114eef74214266ce2793d61b60d2f815",
     "src/components/OuiToolbar.vue": "8176fd8b1e9aa3d33a681084de68c6f8e413ff530bb3310b144ce10199326617",
     "src/components/OuiWidgetMaximize.vue": "afabab3cd37d31bd8daea691f4e23628ff441d860a75190c015c2edd5c583a0d",
     "src/components/clipboard.ts": "8dab4d3e8a7f907e9b700f95fd01f36f99ef5181ae1dd9fd78b1742710cc667c",
