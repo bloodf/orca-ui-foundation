@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// The options of the popover lists (filterable Select, MultiSelect): the rows, their ARIA state and virtual scrolling.
+// The options of the popover lists (Select, MultiSelect): the rows, their ARIA state and virtual scrolling.
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import VirtualScroller from './VirtualScroller.vue';
 import type { Row } from './options';
 
 const props = defineProps<{
   id: string; rows: Row[]; focused: number; isSelected: (row: Row) => boolean; scrollHeight: string; itemSize?: number;
-  multiple?: boolean; ariaLabel?: string; emptyText: string;
+  multiple?: boolean; ariaLabel?: string; ariaLabelledby?: string; emptyText: string;
 }>();
 const emit = defineEmits<{ choose: [index: number, event: Event]; hover: [index: number] }>();
 const scroller = ref<InstanceType<typeof VirtualScroller> | null>(null);
@@ -29,7 +29,7 @@ defineExpose({ reveal });
     :style="itemSize ? undefined : { maxHeight: scrollHeight }">
     <template #content="{ items, contentRef, contentStyle, styleClass, first }">
       <ul :id="id" :ref="(el: any) => { list = el; contentRef(el); }" :class="['oui-options', styleClass]" :style="contentStyle" role="listbox"
-        :aria-multiselectable="multiple || undefined" :aria-label="ariaLabel">
+        :aria-multiselectable="multiple || undefined" :aria-label="ariaLabel" :aria-labelledby="ariaLabelledby">
         <template v-for="(row, i) in (items as Row[])" :key="first + i">
           <li v-if="row.group" class="oui-option-group" role="presentation" :style="itemSize ? { height: itemSize + 'px' } : undefined">
             <slot name="optiongroup" :option="row.option" :index="row.index">{{ row.label }}</slot>

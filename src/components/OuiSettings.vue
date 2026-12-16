@@ -33,7 +33,9 @@ const uid = useId(), panelId = `${uid}-panel`, tabId = (id: string) => `${uid}-t
 // The tabs are a vertical list, or a horizontal strip in a narrow container (the CSS container query): say which.
 const orientation = ref<'vertical' | 'horizontal'>('vertical');
 function orient() { if (tabs.value) orientation.value = getComputedStyle(tabs.value).display === 'flex' ? 'horizontal' : 'vertical'; }
-let shape: ResizeObserver | undefined;
+let shape: ResizeObserver | undefined; let shapeFrame = 0;
+// Not inside the observer's own callback, as for the height below.
+const reorient = () => { cancelAnimationFrame(shapeFrame); shapeFrame = requestAnimationFrame(orient); };
 // While the save bar is on screen the toast stack sits above it (--oui-toast-bottom on the root, read by OuiToastHost).
 // A settings view kept mounted but hidden (v-show on another tab) has a bar of height 0 and gives the space back.
 let footSet = false;
@@ -196,14 +198,14 @@ onMounted(() => {
     footSizes.observe(document.body);
     if (root.value) footSizes.observe(root.value);
     sizes = new ResizeObserver(remeasure);
-    shape = new ResizeObserver(orient);
+    shape = new ResizeObserver(reorient);
     if (root.value) shape.observe(root.value);
     if (typeof MutationObserver !== 'undefined') around = new MutationObserver(watchAround);
     watchAround();
   }
 });
 onBeforeUnmount(() => {
-  shape?.disconnect(); mutations?.disconnect(); sizes?.disconnect(); around?.disconnect(); footSizes?.disconnect(); cancelAnimationFrame(liftFrame);
+  shape?.disconnect(); mutations?.disconnect(); sizes?.disconnect(); around?.disconnect(); footSizes?.disconnect(); cancelAnimationFrame(liftFrame); cancelAnimationFrame(shapeFrame);
   window.removeEventListener('resize', relift); window.removeEventListener('scroll', relift);
   if (footSet) document.documentElement.style.removeProperty('--oui-toast-bottom');
   cancelAnimationFrame(frame);
@@ -238,7 +240,7 @@ onBeforeUnmount(() => {
 .oui-settings-nav { grid-area: nav; min-height: 0; overflow-y: auto; }
 .oui-settings-tabs { display: grid; gap: 1px; align-content: start; }
 .oui-settings-link { display: flex; align-items: center; gap: var(--oui-s2); width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--oui-radius);
-  text-align: start; background: none; cursor: pointer; transition: background var(--oui-fast), color var(--oui-fast); }
+  font-weight: 600; text-align: start; background: none; cursor: pointer; transition: background var(--oui-fast), color var(--oui-fast); }
 .orca-ui .oui-settings-link { color: var(--oui-muted); }
 .orca-ui .oui-settings-link:hover { color: var(--oui-text); background: var(--oui-raised); }
 /* The open section: a neutral fill and OrcaSlicer's teal mark. No coloured block. */

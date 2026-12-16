@@ -113,10 +113,10 @@ function onKey(event: KeyboardEvent) {
 .oui-appbar-id { flex: none; display: flex; align-items: center; gap: var(--oui-s2); }
 .oui-appbar-mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--oui-radius-lg); color: var(--oui-on-solid); background: var(--oui-accent-solid); }
 .oui-appbar-mark :is(svg, img) { display: block; width: 17px; height: 17px; }
-.oui-appbar-name { font-size: var(--oui-text-lg); line-height: 1.3; font-weight: 650; letter-spacing: -.005em; white-space: nowrap; }
+.oui-appbar-name { font-size: 14px; font-weight: 700; letter-spacing: -.005em; white-space: nowrap; }
 .oui-appbar-tabs { flex: none; display: flex; align-items: stretch; }
 .oui-appbar-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; background: none; cursor: pointer;
-  color: var(--oui-muted); white-space: nowrap; transition: color var(--oui-fast); }
+  font-weight: 600; color: var(--oui-muted); white-space: nowrap; transition: color var(--oui-fast); }
 .oui-appbar-tab:hover { color: var(--oui-text); }
 .orca-ui .oui-appbar-tab:focus-visible { outline-offset: -3px; border-radius: var(--oui-radius); }
 .oui-appbar-tab[aria-selected='true'] { color: var(--oui-text); }

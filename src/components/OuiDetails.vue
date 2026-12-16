@@ -45,6 +45,6 @@ onBeforeUnmount(() => clearTimeout(timer));
 .oui-details-text { width: 100%; max-height: 180px; overflow: auto; padding: var(--oui-s2) var(--oui-s3); border-radius: var(--oui-radius); color: var(--oui-text); background: var(--oui-inset);
   user-select: text; -webkit-user-select: text; }
 .oui-details-copy { display: inline-flex; align-items: center; gap: 6px; height: var(--oui-control-sm); padding: 0 10px; border: 1px solid var(--oui-control-border); border-radius: var(--oui-radius);
-  color: var(--oui-text); background: var(--oui-surface); cursor: pointer; }
+  font: inherit; font-size: var(--oui-text-sm); font-weight: 600; color: var(--oui-text); background: var(--oui-surface); cursor: pointer; }
 .oui-details-copy:hover { background: var(--oui-raised); }
 </style>

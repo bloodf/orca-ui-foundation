@@ -77,7 +77,7 @@ const counts = computed(() => fleetCounts(props.printers, props.labels.states));
 .oui-fleet-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2); min-height: 26px; }
 .oui-fleet-foot > .oui-status { flex: none; }
 .oui-fleet-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--oui-s2); margin-inline-start: auto; }
-.oui-fleet-summary { display: flex; flex-wrap: wrap; gap: var(--oui-s2); margin: 0; padding: 0; list-style: none; }
+.oui-fleet-summary { display: flex; flex-wrap: wrap; gap: var(--oui-s2); margin: 0 0 var(--oui-s3); padding: 0; list-style: none; }
 .oui-fleet-summary .oui-num { font-weight: 700; }
 /* Dense: a wall of printers. Smaller cards, the facts and actions tighter; the picture stays the card's widest part. */
 .oui-fleet[data-dense] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: var(--oui-s2); }

@@ -933,8 +933,6 @@ html[data-oui-drag='refused'], html[data-oui-drag='refused'] * { cursor: not-all
 .oui-files-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(128px, 100%), 1fr)); gap: var(--oui-s2); padding: var(--oui-s3); }
 .oui-files-card { display: grid; grid-template-rows: auto auto; gap: 6px; min-width: 0; padding: 6px; border-radius: var(--oui-radius); }
 .oui-files-cardpic { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--oui-radius-sm); color: var(--oui-muted); background: var(--oui-inset); box-shadow: inset 0 0 0 1px var(--oui-border); }
-/* A thumbnail still loading is a skeleton bar's colour, as in 5.x. */
-.oui-files-cardpic.oui-skeleton { display: block; background: var(--oui-border); }
 .oui-files-cardpic > img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
 /* Keep some space for the caption below a preview in a short window. */
 @media (max-height: 420px) { .oui-files-cardpic { width: 100%; max-height: max(40px, 25vh); } }
@@ -973,7 +971,7 @@ html[data-oui-drag='refused'], html[data-oui-drag='refused'] * { cursor: not-all
 /* Nothing to list: the sentence alone, in the middle of the pane. */
 .oui-files-scroll[data-blank] > :is(.oui-files-table, .oui-files-cards) { display: none; }
 .oui-files-table th.oui-num, .oui-files-table td.oui-num { text-align: end; }
-.oui-files-sort { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; cursor: pointer; letter-spacing: .05em; text-transform: uppercase; color: var(--oui-muted); }
+.oui-files-sort { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; cursor: pointer; font-size: var(--oui-text-xs); font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--oui-muted); }
 .oui-files-sort:hover { color: var(--oui-text); }
 .oui-files-table td { height: 44px; padding: 0 var(--oui-s3); border-bottom: 1px solid var(--oui-border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oui-files-table :is(th, td).oui-files-check { width: 36px; padding: 0 0 0 var(--oui-s3); overflow: visible; }

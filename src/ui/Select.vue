@@ -1,13 +1,11 @@
 <script setup lang="ts">
 /*
- * A select. Two forms with one look and one set of props:
- * - plain: reka-ui's Select (roving focus in the list);
- *   the box holds the role="combobox" element in both forms, as in 5.x.
- * - with filter, editable, showClear or virtualScrollerOptions: a popover listbox that keeps focus on the field or the
- *   filter box (aria-activedescendant).
+ * A select: reka-ui's Popover holding a listbox. The box holds the role="combobox" element, which keeps the focus while the
+ * list is open (or the filter box does) and names the highlighted option with aria-activedescendant, as in 5.x. An option
+ * is chosen by its click alone, so no earlier pointer movement over it is needed (touch, assistive technology, tests).
  */
 import { computed, nextTick, ref, useAttrs, useId, useSlots, watch } from 'vue';
-import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectPortal, SelectRoot, SelectTrigger } from 'reka-ui';
+import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from 'reka-ui';
 import Glyph from './Glyph.vue';
 import OptionList from './OptionList.vue';
 import { cn, same } from './utils';
@@ -37,7 +35,6 @@ const attrs = useAttrs(), slots = useSlots();
 const uid = useId();
 const listId = `${uid}-list`;
 
-const advanced = computed(() => props.filter || props.editable || props.showClear || props.virtualScrollerOptions !== undefined);
 const rows = computed(() => rowsOf(props));
 const options = computed(() => rows.value.filter(r => !r.group));
 const isSelected = (row: Row) => !row.group && props.modelValue !== undefined && same(props.modelValue, row.value);
@@ -58,37 +55,6 @@ const field = ref<HTMLElement | null>(null);
 const combobox = () => (field.value?.matches('[role="combobox"]') ? field.value : field.value?.querySelector<HTMLElement>('[role="combobox"]')) ?? null;
 const setField = (el: any) => { field.value = el?.$el ?? el; };
 
-// ---- Plain form ----
-/** reka-ui's values must be non-empty strings: each option stands for its position. */
-const key = computed(() => (selected.value ? String(selected.value.index) : null));
-function chooseKey(value: unknown): void {
-  const row = options.value[Number(value)];
-  if (row) update(row.value);
-}
-/** The combobox opens from its own pointer and key events (reka-ui). The rest of the box, and a click from code or
- *  assistive technology (no pointer events before it), are answered here. */
-function boxClick(event: MouseEvent): void {
-  if (props.disabled || (event.detail !== 0 && combobox()?.contains(event.target as Node))) return;
-  combobox()?.focus();
-  open.value = !open.value;
-}
-/** A press on the box outside the combobox is left to boxClick, which toggles. */
-function pressedBox(event: Event): void {
-  const target = (event as CustomEvent).detail?.originalEvent?.target as Node | null;
-  if (target && field.value?.contains(target) && !combobox()?.contains(target)) event.preventDefault();
-}
-/** Tab leaves an open list for the next control, as it does from the closed field. */
-async function plainTab(event: KeyboardEvent): Promise<void> {
-  if (event.key !== 'Tab') return;
-  event.preventDefault();
-  event.stopPropagation();
-  open.value = false;
-  await nextTick();
-  const at = combobox();
-  if (at) focusNext(at, event.shiftKey);
-}
-
-// ---- Popover form ----
 const filterText = ref('');
 const shown = computed(() => (props.filter ? filterRows(rows.value, filterText.value, props.filterFields) : rows.value));
 const focused = ref(-1);
@@ -107,6 +73,7 @@ function hide(refocus = false): void {
   open.value = false;
   if (refocus) combobox()?.focus();
 }
+/** A click anywhere on the box, the arrow included, or from code or assistive technology. */
 function toggle(event: MouseEvent): void {
   if (props.disabled) return;
   if ((event.target as HTMLElement).closest('.oui-select-clear')) return;
@@ -148,7 +115,8 @@ function onKeydown(event: KeyboardEvent): void {
     hide(true);
   } else if (k === 'Tab') {
     if (!open.value) return;
-    if (focused.value >= 0 && shown.value[focused.value] && !shown.value[focused.value].disabled) update(shown.value[focused.value].value, event);
+    const at = shown.value[focused.value];
+    if (at && !at.disabled && !isSelected(at)) update(at.value, event);   // Tab takes the highlighted option, as in 5.x
     if (inText && event.target === filterInput.value) { event.preventDefault(); hide(); void nextTick(() => { const at = combobox(); if (at) focusNext(at, event.shiftKey); }); }
     else hide();
   } else if (k === 'Backspace' && props.showClear && !inText && !open.value && hasValue.value) {
@@ -206,7 +174,7 @@ const comboAttrs = computed(() => ({
   ...props.pt?.label,
 }));
 const classes = computed(() => cn('oui-select', { 'oui-select-sm': props.size === 'small', 'oui-select-lg': props.size === 'large', 'oui-select-fluid': props.fluid, 'oui-invalid': props.invalid,
-  'oui-disabled': props.disabled, 'oui-select-loading': props.loading }, attrs.class as never));
+  'oui-disabled': props.disabled, 'oui-select-loading': props.loading, 'oui-select-open': open.value }, attrs.class as never));
 const overlayClasses = computed(() => cn('oui-overlay oui-select-overlay app-chrome', props.overlayClass));
 const chevronSize = computed(() => (props.size === 'small' ? 12 : 14));
 const emptyText = computed(() => (filterText.value ? props.emptyFilterMessage ?? uiLocale().emptyFilterMessage : props.emptyMessage ?? uiLocale().emptyMessage));
@@ -214,41 +182,7 @@ const has = (name: string) => !!slots[name];
 </script>
 
 <template>
-  <SelectRoot v-if="!advanced" v-model:open="open" :model-value="key" :disabled="disabled" @update:model-value="chooseKey">
-    <div :ref="setField" v-bind="boxAttrs" :class="classes" @click="boxClick">
-      <SelectTrigger as="span" v-bind="comboAttrs" :class="['oui-select-label', { 'oui-select-placeholder': placeholderShown }]" :tabindex="disabled ? -1 : 0"
-        @focus="emit('focus', $event)" @blur="onBlur">
-        <slot v-if="has('value')" name="value" :value="modelValue" :placeholder="placeholder">{{ label || placeholder || ' ' }}</slot>
-        <template v-else>{{ label || placeholder || ' ' }}</template>
-      </SelectTrigger>
-      <span class="oui-select-dropdown" aria-hidden="true">
-        <slot v-if="loading && has('loadingicon')" name="loadingicon" />
-        <slot v-else-if="has('dropdownicon')" name="dropdownicon" class="oui-select-icon" />
-        <Glyph v-else :name="loading ? 'spinner' : 'chevronDown'" :size="chevronSize" />
-      </span>
-    </div>
-    <SelectPortal>
-      <SelectContent position="popper" align="start" :reference="field ?? undefined" @pointer-down-outside="pressedBox" :side-offset="2" :collision-padding="0" :body-lock="false" :disable-outside-pointer-events="false" :class="overlayClasses"
-        style="min-width: var(--reka-select-trigger-width)" data-oui-overlay="select" :data-oui-select="uid" :aria-labelledby="ariaLabelledby">
-        <div class="oui-list-container" :style="{ maxHeight: scrollHeight }" @keydown.capture="plainTab">
-          <slot name="header" :value="modelValue" :options="props.options" />
-          <div class="oui-options">
-            <template v-for="(row, i) in rows" :key="i">
-              <SelectGroup v-if="row.group"><SelectLabel class="oui-option-group"><slot name="optiongroup" :option="row.option" :index="i">{{ row.label }}</slot></SelectLabel></SelectGroup>
-              <SelectItem v-else :value="String(row.index)" :disabled="row.disabled" :text-value="String(row.label ?? '')" class="oui-option"
-                :aria-selected="isSelected(row)">
-                <slot name="option" :option="row.option" :index="row.index" :selected="isSelected(row)"><span class="oui-option-label">{{ row.label }}</span></slot>
-              </SelectItem>
-            </template>
-            <div v-if="!rows.length" class="oui-option-empty" role="option" aria-disabled="true"><slot name="empty">{{ emptyText }}</slot></div>
-          </div>
-          <slot name="footer" :value="modelValue" :options="props.options" />
-        </div>
-      </SelectContent>
-    </SelectPortal>
-  </SelectRoot>
-
-  <PopoverRoot v-else :open="open" @update:open="(on: boolean) => { if (!on) hide(); }">
+  <PopoverRoot :open="open" @update:open="(on: boolean) => { if (!on) hide(); }">
     <PopoverAnchor as-child>
       <div :ref="setField" v-bind="boxAttrs" :class="classes" @click="toggle" @keydown="onKeydown">
         <input v-if="editable" v-bind="comboAttrs" class="oui-select-label" type="text" role="combobox" autocomplete="off" aria-haspopup="listbox" aria-autocomplete="list"
@@ -263,7 +197,7 @@ const has = (name: string) => !!slots[name];
         <span v-if="showClear && hasValue && !disabled" class="oui-select-clear" role="button" :aria-label="uiLocale().aria.close" @click.stop="clear" @mousedown.prevent>
           <Glyph name="times" :size="14" />
         </span>
-        <span class="oui-select-dropdown" @click.stop="open ? hide(true) : (combobox()?.focus(), show())">
+        <span class="oui-select-dropdown" aria-hidden="true">
           <slot v-if="loading && has('loadingicon')" name="loadingicon" />
           <slot v-else-if="has('dropdownicon')" name="dropdownicon" class="oui-select-icon" />
           <Glyph v-else :name="loading ? 'spinner' : 'chevronDown'" :size="chevronSize" />
@@ -281,7 +215,7 @@ const has = (name: string) => !!slots[name];
             <Glyph name="search" />
           </div>
         </div>
-        <OptionList :id="listId" :rows="shown" :focused="focused" :is-selected="isSelected" :scroll-height="scrollHeight" :item-size="virtualScrollerOptions?.itemSize"
+        <OptionList :id="listId" :aria-label="ariaLabel" :aria-labelledby="ariaLabelledby" :rows="shown" :focused="focused" :is-selected="isSelected" :scroll-height="scrollHeight" :item-size="virtualScrollerOptions?.itemSize"
           :empty-text="emptyText" @choose="choose" @hover="(i: number) => (focused = i)">
           <template v-if="has('option')" #option="slot"><slot name="option" v-bind="slot" /></template>
           <template v-if="has('optiongroup')" #optiongroup="slot"><slot name="optiongroup" v-bind="slot" /></template>

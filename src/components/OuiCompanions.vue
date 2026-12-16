@@ -55,11 +55,11 @@ const listens = { page: !!heard.onPage, get: !!heard.onGet };
 .oui-companion-name { font-weight: 650; }
 .oui-companion-version { margin-inline-start: .5em; font-weight: 400; }
 .oui-companion-side { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2); margin-inline-start: auto; }
-.oui-companion-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--oui-primary-text); cursor: pointer; }
+.oui-companion-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--oui-primary-text); cursor: pointer; }
 .oui-companion-link:hover { text-decoration: underline; }
 .oui-companion-url { font-family: var(--oui-mono); overflow-wrap: anywhere; user-select: all; }
 .oui-companion-btn { display: inline-flex; align-items: center; gap: 6px; height: var(--oui-control-sm); padding: 0 10px; border: 1px solid var(--oui-control-border);
-  border-radius: var(--oui-radius); color: var(--oui-text); background: var(--oui-surface); cursor: pointer; }
+  border-radius: var(--oui-radius); font-weight: 600; color: var(--oui-text); background: var(--oui-surface); cursor: pointer; }
 .oui-companion-btn:hover:not(:disabled) { background: var(--oui-raised); }
 .oui-companion-btn:disabled { opacity: .55; cursor: not-allowed; }
 .oui-companions-check { justify-self: end; margin: var(--oui-s2) var(--oui-s4) var(--oui-s3); }

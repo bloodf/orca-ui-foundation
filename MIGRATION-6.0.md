@@ -37,11 +37,13 @@ Tailwind CSS v4 needs Safari 16.4, Chrome 111 or Firefox 128 (cascade layers, `@
 
 Primitives: `Button`, `InputText`, `Textarea`, `InputNumber`, `Checkbox`, `RadioButton`, `ToggleSwitch`, `SelectButton`, `Select`, `MultiSelect`, `Listbox`, `Menu`, `Popover`, `Dialog`, `DataTable`, `Column`, `VirtualScroller`, `ProgressBar`, `Message`, `Password`, `Slider`, `ColorPicker`, `IconField`, `InputIcon`, `InputGroup`, `InputGroupAddon`.
 
+`ToggleSwitch` renders a native `<input type="checkbox" role="switch">` inside `.oui-switch`, as 5.x did, so a test can find and click that input.
+
 They cover the props, events and slots the plugins and the shared components use, not PrimeVue's whole API. A prop a primitive does not declare lands on its root element and does nothing. Type-check and run each screen.
 
 - `Tabs`, `Toast`, `Tooltip`, `ContextMenu`, confirm services and filtering, pagination or multi-column sort in `DataTable` have no replacement. Toasts are `useToast` and `OuiToastHost`, as before.
 - `pt` is read only for the parts a primitive lists in its props (for example `DataTable`: `table`, `tableContainer`, `thead`, `tbody`, `bodyRow`).
-- When the focused element inside a modal `Dialog` is removed, focus moves to the dialog itself. 5.x left it on `<body>`: a check for `document.activeElement === document.body` must accept the dialog too.
+- A modal `Dialog` is modal as in 5.x: a mask over the page, a scroll lock and Tab wrapping inside. Focus that your own code puts behind the mask stays there, the page is not hidden from assistive technology, and removing the focused element leaves focus on `<body>`.
 - `Dialog` and `Menu` default to `modal` and `popup`. PrimeVue defaulted both to false: pass `:modal="false"` or `:popup="false"` where you relied on that.
 - `Select`, `InputText` and the other sizes are `small` or unset. `Select size="large"` has no style of its own.
 
@@ -62,7 +64,8 @@ Every panel portaled into `<body>` (select, multiselect, popover, menu, colour p
 - Text fields are 32.19 px high and small ones 24.8 px, as 5.x drew them.
 - `.oui-mono` on an `InputText` or `Textarea` shows in the page font, as in 5.x (PrimeVue's font rule won there). Put the class on other elements for monospace.
 - A `Select` whose chosen option reads the same as its `placeholder` is drawn muted, as in 5.x.
-- 5.x loaded its base rules after the shared components' styles, so several component sizes and weights never applied (app bar name and tabs, panel titles, plain buttons in components, some margins). 6.0 removes those declarations or gives them the values 5.x rendered.
+- The shared components look as they did in shipped plugins. A plugin imports `installOrcaUI` (and with it `base.css`) before its `App.vue`, so in 5.x each component's own sizes, weights and margins applied (app bar name 14px/700, tabs, panel titles and settings links, the plain buttons inside components), and they do in 6.0. Keep that import order.
+- The 5.x gallery imported them the other way round and drew several of those lighter or tighter. 6.0's gallery imports like a plugin, so reference screenshots taken from the 5.x gallery differ in exactly those places.
 
 ## Small visible differences
 

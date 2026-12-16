@@ -4,11 +4,13 @@
   :is(.oui-select, .oui-multiselect) { display: inline-flex; position: relative; min-width: 0; color: var(--oui-text); background: var(--oui-surface); border: 1px solid var(--oui-control-border);
     border-radius: 4px; cursor: pointer; user-select: none; -webkit-user-select: none; transition: background .12s, color .12s, border-color .12s, outline-color .12s, box-shadow .12s; }
   :is(.oui-select, .oui-multiselect).oui-invalid { border-color: var(--oui-danger); }
-  :is(.oui-select, .oui-multiselect):not(.oui-disabled):is(:hover, :focus-within, :focus) { border-color: var(--oui-primary-mark); }
+  :is(.oui-select, .oui-multiselect):not(.oui-disabled):is(:hover, :focus-within, :focus), .oui-select-open:not(.oui-disabled) { border-color: var(--oui-primary-mark); }
   :is(.oui-select, .oui-multiselect):not(.oui-disabled):is(:focus-within, :focus) { outline: 2px solid var(--oui-primary-mark); outline-offset: 1px; }
-  :is(.oui-select, .oui-multiselect) :is([role='combobox'], input):focus-visible { outline: none; }
+  .oui-multiselect :is([role='combobox'], input):focus-visible { outline: none; }
   :is(.oui-select, .oui-multiselect).oui-disabled { background: var(--oui-raised); cursor: not-allowed; }
   .oui-select-label { display: block; flex: 1 1 auto; min-width: 0; margin: 0; padding: 6px 10px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
+  /* The focused field or name has its own ring inside the box's, as in 5.x. */
+  .oui-select-label:focus-visible { outline: 2px solid var(--oui-primary-mark); outline-offset: 2px; }
   input.oui-select-label { width: 1%; font: inherit; line-height: 18px; color: inherit; background: transparent; border: 0; border-radius: 4px; appearance: none; -webkit-appearance: none; cursor: default; }
   .oui-select-placeholder, .oui-disabled .oui-select-label { color: var(--oui-muted); }
   .oui-invalid .oui-select-placeholder { color: var(--oui-danger); }

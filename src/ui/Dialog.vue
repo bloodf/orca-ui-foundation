@@ -1,10 +1,13 @@
 <script setup lang="ts">
 /*
- * A dialog on reka-ui's Dialog (focus trap, inert page, scroll lock, nested layers). Focus goes to the first
- * [autofocus] (footer, body, header), else the close button, once, as it opens; nothing moves it later.
+ * A dialog on reka-ui's Dialog (nested layers, Escape, focus return). Focus goes to the first [autofocus] (footer, body,
+ * header), else the close button, once, as it opens; nothing moves it later.
+ * A modal one is modal as 5.x's was: a mask over the page, a scroll lock and Tab wrapping inside, but focus the page's
+ * own code puts behind the mask stays there. So reka's DialogRoot is never modal (its modal content pulls such focus back
+ * and hides the page from assistive technology); the mask and the scroll lock are drawn here.
  */
 import { computed, nextTick, ref, useAttrs, useSlots, watch } from 'vue';
-import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
+import { DialogContent, DialogPortal, DialogRoot, DialogTitle, useBodyScrollLock } from 'reka-ui';
 import Button from './Button.vue';
 import Glyph from './Glyph.vue';
 import { cn } from './utils';
@@ -19,6 +22,16 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ 'update:visible': [visible: boolean]; show: []; hide: []; 'after-hide': [] }>();
 const attrs = useAttrs(), slots = useSlots();
 
+// As in 5.x: the default close button is a 32px square, and a page's own closeButtonProps replace that shape unless they
+// say iconOnly, which leaves a text button around the icon (40 by 28px).
+const closeAttrs = computed(() => {
+  const { iconOnly = !props.closeButtonProps, ...rest } = props.closeButtonProps ?? {};
+  return { severity: 'secondary' as const, text: true, rounded: true, ...rest, class: cn('oui-dialog-close-button', !!iconOnly && 'oui-btn-icon-only', rest.class as never) };
+});
+
+const scrollLock = useBodyScrollLock(false);
+watch(() => !!props.visible && props.modal, on => { scrollLock.value = on; }, { immediate: true });
+const mask = ref<HTMLElement>();
 const content = ref<any>(null);
 const element = (): HTMLElement | null => content.value?.$el ?? null;
 const close = () => { emit('update:visible', false); emit('hide'); };
@@ -56,34 +69,36 @@ function onEscape(event: Event): void {
   if (!props.closeOnEscape || !props.closable) event.preventDefault();
   else emit('hide');
 }
-function onOutside(event: Event): void {
-  if (!props.dismissableMask || !props.closable) event.preventDefault();
+// Only a main-button press on this dialog's own mask dismisses it, never one on a toast or another layer over it.
+function onOutside(event: CustomEvent<{ originalEvent: PointerEvent }>): void {
+  const press = event.detail.originalEvent;
+  if (!props.dismissableMask || !props.closable || press.button !== 0 || press.ctrlKey || press.target !== mask.value) event.preventDefault();
 }
 const classes = computed(() => cn('oui-dialog', attrs.class as never));
 const passed = computed(() => { const { class: _, ...rest } = attrs; return rest; });
 </script>
 
 <template>
-  <DialogRoot :open="!!visible" :modal="modal" @update:open="(on: boolean) => { if (!on) emit('update:visible', false); }">
+  <DialogRoot :open="!!visible" :modal="false" @update:open="(on: boolean) => { if (!on) emit('update:visible', false); }">
     <DialogPortal>
-      <component :is="modal ? DialogOverlay : 'div'" :class="cn('oui-dialog-mask', !modal && 'oui-dialog-mask-clear', maskClass)" data-oui-overlay="dialog">
+      <div v-if="visible" ref="mask" :class="cn('oui-dialog-mask', !modal && 'oui-dialog-mask-clear', maskClass)" data-oui-overlay="dialog" @pointerdown.left.self.prevent>
         <DialogContent ref="content" v-bind="passed" :class="classes" :aria-describedby="undefined" :aria-modal="modal ? 'true' : undefined"
-          @open-auto-focus="onOpenFocus" @escape-key-down="onEscape" @pointer-down-outside="onOutside" @interact-outside="onOutside">
+          @open-auto-focus="onOpenFocus" @escape-key-down="onEscape" @pointer-down-outside="onOutside" @focus-outside.prevent>
           <div class="oui-dialog-header">
             <slot name="header">
               <DialogTitle as="span" class="oui-dialog-title">{{ header }}</DialogTitle>
             </slot>
             <DialogTitle v-if="slots.header" as="span" class="oui-sr">{{ header }}</DialogTitle>
             <div class="oui-dialog-header-actions">
-              <Button v-if="closable" severity="secondary" text rounded class="oui-dialog-close-button" :aria-label="uiLocale().aria.close" v-bind="closeButtonProps" @click="close">
-                <template #icon><slot name="closeicon"><Glyph name="times" /></slot></template>
+              <Button v-if="closable" :aria-label="uiLocale().aria.close" v-bind="closeAttrs" @click="close">
+                <slot name="closeicon"><Glyph name="times" /></slot>
               </Button>
             </div>
           </div>
           <div :class="cn('oui-dialog-content', contentClass)" :style="contentStyle as never"><slot /></div>
           <div v-if="slots.footer" class="oui-dialog-footer"><slot name="footer" /></div>
         </DialogContent>
-      </component>
+      </div>
     </DialogPortal>
   </DialogRoot>
 </template>
@@ -92,6 +107,7 @@ const passed = computed(() => { const { class: _, ...rest } = attrs; return rest
 @layer theme, base, components, utilities;
 @layer components {
   .oui-dialog-mask { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--oui-mask); z-index: 1101; font-size: 13px; line-height: 1.4;
+    pointer-events: auto;
     color: var(--oui-text); animation: oui-fade-in .18s var(--oui-ease); }
   .oui-dialog-mask-clear { background: transparent; pointer-events: none; animation: none; }
   /* The resting transform is 5.x's: it keeps the dialog on its own layer, so its rows snap to the same pixels. */

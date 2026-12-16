@@ -30,12 +30,15 @@ function scrollToIndex(index: number): void {
   else if (from + props.itemSize > el.scrollTop + el.clientHeight) el.scrollTop = from + props.itemSize - el.clientHeight;
   top.value = el.scrollTop;
 }
-let observer: ResizeObserver | undefined;
+let observer: ResizeObserver | undefined, frame = 0;
+// Measured on the next frame: redrawing the rows inside the observer's callback can resize what another observer on the
+// page watches in the same frame ("ResizeObserver loop completed with undelivered notifications" as a page error).
+const remeasure = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); };
 onMounted(() => {
   measure();
-  if (typeof ResizeObserver !== 'undefined') { observer = new ResizeObserver(measure); observer.observe(root.value!); }
+  if (typeof ResizeObserver !== 'undefined') { observer = new ResizeObserver(remeasure); observer.observe(root.value!); }
 });
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); });
 const setContent = (el: Element | ComponentPublicInstance | null) => { content.value = el as HTMLElement | null; };
 const contentStyle = computed(() => (props.disabled ? {} : { transform: `translate3d(0, ${first.value * props.itemSize}px, 0)` }));
 defineExpose({ scrollToIndex });

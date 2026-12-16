@@ -111,7 +111,7 @@ watch(open, g => {
   if (row && list.value?.contains(row)) {
     const dialog = list.value.closest('[role="dialog"]');
     nextTick(() => {
-      // The dialog layer keeps focus inside: a removed row leaves it on the dialog itself.
+      // A removed row drops focus on <body> (or the dialog, if something moved it there first).
       const lost = document.activeElement === document.body || document.activeElement === dialog;
       if (visible.value && !row.isConnected && lost) list.value?.querySelector<HTMLElement>('button[autofocus]')?.focus();
     });
@@ -211,7 +211,7 @@ function afterHide() {
   color: var(--oui-text); font: inherit; font-size: var(--oui-text-sm); cursor: pointer; }
 .orca-ui .oui-spick-none[aria-current='true'] { border-style: solid; border-color: var(--oui-primary-mark); }
 .oui-spick-empty { margin: 0; padding: var(--oui-s2); }
-.oui-spick-sub { display: flex; align-items: center; gap: 6px; margin: 0; }
+.oui-spick-sub { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--oui-s2); }
 .oui-spick-list { display: grid; gap: 2px; max-height: min(60vh, 420px); overflow: auto; }
 /* ponytail: rows out of view are not laid out or painted (content-visibility), which is what several hundred spools of one
    colour cost; their DOM nodes are still made. Window the list if a colour ever holds thousands. */

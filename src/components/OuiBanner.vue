@@ -70,14 +70,17 @@ function measure() {
   const text = root.value?.querySelector<HTMLElement>('.oui-banner-text');
   long.value = !!text && [text, ...text.children].some(el => el.scrollWidth > el.clientWidth + 1);
 }
-function unwatch() { sizes?.disconnect(); texts?.disconnect(); sizes = texts = undefined; }
+// The size observer measures on the next frame: showing More inside its callback would resize what it observes.
+let frame = 0;
+const remeasure = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); };
+function unwatch() { sizes?.disconnect(); texts?.disconnect(); sizes = texts = undefined; cancelAnimationFrame(frame); }
 watch(() => [props.compact, root.value] as const, async ([compact, el]) => {
   unwatch();
   if (!compact || !el) return;
   await nextTick();
   if (root.value !== el || !props.compact) return;   // changed again while waiting: that later run wires it
   unwatch();
-  if (typeof ResizeObserver !== 'undefined') { sizes = new ResizeObserver(measure); sizes.observe(el); }
+  if (typeof ResizeObserver !== 'undefined') { sizes = new ResizeObserver(remeasure); sizes.observe(el); }
   // ponytail: text growing in place (a countdown) keeps the box size; a MutationObserver re-measures, cheap for a few nodes
   if (typeof MutationObserver !== 'undefined') { texts = new MutationObserver(measure); texts.observe(el, { subtree: true, characterData: true, childList: true }); }
   measure();
@@ -135,7 +138,7 @@ function dismiss() {
 .oui-banner[data-compact][data-open] .oui-banner-body :is(p, ol, ul) { margin: var(--oui-s1) 0 0; }
 .oui-banner[data-compact][data-open] .oui-banner-body :is(ol, ul) { padding-inline-start: 1.25em; }
 .oui-banner[data-compact] .oui-banner-actions { flex-wrap: nowrap; }
-.oui-banner-more { min-height: 24px; padding: 2px 6px; border: 0; border-radius: var(--oui-radius); color: var(--oui-text); background: none;
+.oui-banner-more { min-height: 24px; padding: 2px 6px; border: 0; border-radius: var(--oui-radius); font: inherit; font-size: var(--oui-text-sm); color: var(--oui-text); background: none;
   cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .oui-banner-close:hover { color: var(--oui-text); }
 .oui-banner-more:hover, .oui-banner-close:hover { background: color-mix(in srgb, var(--oui-tone) 14%, transparent); }

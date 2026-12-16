@@ -427,7 +427,7 @@ defineExpose({ edit: startEdit, save: saveEdit, cancel: stopEdit });
               <div v-if="s.options" class="oui-dash-set-row" data-kind="choice"><span>{{ s.label }}</span>
                 <Select :model-value="configOf(it)[s.key]" :options="s.options" option-label="label" option-value="value" size="small" :aria-label="s.label"
                         :data-setting="s.key" @update:model-value="v => setValue(s.key, v)" /></div>
-              <label v-else class="oui-dash-set-row"><ToggleSwitch :model-value="!!configOf(it)[s.key]" :aria-label="s.label" :data-setting="s.key" @update:model-value="v => setValue(s.key, v)" />
+              <label v-else class="oui-dash-set-row" :data-setting="s.key"><ToggleSwitch :model-value="!!configOf(it)[s.key]" :aria-label="s.label" @update:model-value="v => setValue(s.key, v)" />
                 <span>{{ s.label }}</span></label>
             </template>
             <Button severity="secondary" size="small" :label="L.close" class="oui-dash-pop-close" @click="closeSettings" />

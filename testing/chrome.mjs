@@ -309,6 +309,8 @@ async function input(call, req) {
     await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, windowsVirtualKeyCode: k.keyCode, key: k.key, code: k.code });
   }
   if (req.op === 'clickAt') {
+    // The pointer arrives before it presses, as a real one does: hover state and pointermove listeners see it.
+    await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: req.x, y: req.y, button: 'none' });
     for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x: req.x, y: req.y, button: 'left', clickCount: 1 });
   }
   if (req.op === 'mouse') {

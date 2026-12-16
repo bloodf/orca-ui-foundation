@@ -1,6 +1,7 @@
 import { createApp } from 'vue';
-import App from './App.vue';
+// The foundation before the app, as every plugin imports it: base.css comes first and each component's own styles win.
 import { installOrcaUI, applyOrcaTheme, type OrcaAccent, type OrcaLocale } from '../src';
+import App from './App.vue';
 import { lang, param } from './i18n';
 
 // The screens' own text is English or pt-BR; any other ?lang (de, es, pl, zh-CN, cs, ru) shows the foundation's default texts in it.
