@@ -30,6 +30,8 @@ before(async () => {
         import Popover from '../src/ui/Popover.vue';
         import Select from '../src/ui/Select.vue';
         import MultiSelect from '../src/ui/MultiSelect.vue';
+        import Button from '../src/ui/Button.vue';
+        import InputText from '../src/ui/InputText.vue';
         import { showToast } from '../src/components/toast';
         const open = ref(panel === 'dialog-overlay'), results = window.results = [];
         const letter = ref(null), printers = ref([]);
@@ -42,6 +44,7 @@ before(async () => {
           { option: ({ option }) => h('div', [h('div', option), h('div', 'Two lines tall')]) }) };
         const app = createApp(() => {
           if (panel === 'listbox') return h(Scoped);
+          if (panel === 'host') return h('div', [h(Button, null, () => 'Save'), h(InputText, { modelValue: 'abc' }), h('button', { id: 'plain' }, 'Plain')]);
           if (panel === 'virtual') return h(Listbox, { ariaLabel: 'Many', scrollHeight: '220px', virtualScrollerOptions: { itemSize: 38 },
             options: Array.from({ length: 200 }, (_, i) => 'Row ' + i) });
           // Wrapped: as the app root's only element the button would grow to the page's 200vh, its centre off screen.
@@ -89,21 +92,23 @@ before(async () => {
 });
 after(async () => { await browser?.close(); });
 
-async function mount(t, panel, selected = null) {
+async function mount(t, panel, selected = null, hostCss = null) {
   const page = await browser.newPage();
   t.after(() => page.close());
   const { call, evaluate: ev, events } = page;
   await page.size(280, panel === 'toast' ? 320 : 510);
   await call('Network.enable');
   await call('Network.setBlockedURLs', { urls: ['http://*', 'https://*', 'ws://*', 'wss://*', 'file://*'] });
-  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: panel === 'toast' ? 'reduce' : 'no-preference' }] });
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: panel === 'toast' || panel === 'host' ? 'reduce' : 'no-preference' }] });
   const { frameTree } = await call('Page.getFrameTree');
   await call('Page.setDocumentContent', { frameId: frameTree.frame.id, html:
     `<!doctype html><html lang="en"><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:">
     <style>${css}html { --oui-toast-bottom: 80px; } html::-webkit-scrollbar { width: 15px; } body.orca-ui { min-height: 200vh; }</style>
     <body class="orca-ui"><div id="app"></div></body></html>` });
+  if (hostCss) await ev(addHostStyle(hostCss, 'prepend'));   // where OrcaSlicer puts it: before the page's own styles
   await ev(`window.panel = ${JSON.stringify(panel)}; window.selected = ${selected}; window.trust = [];
     window.errors = []; addEventListener('error', e => errors.push(e.message));
+    addEventListener('securitypolicyviolation', e => errors.push('CSP ' + e.violatedDirective));
     for (const type of ['keydown', 'click']) addEventListener(type, e => trust.push(e.isTrusted), true);
     ${js}\n;void 0`);
   await ev('document.fonts.ready.then(() => true)');
@@ -333,4 +338,49 @@ test('A Select opened during a Dialog\'s entrance takes a pick with no ResizeObs
   assert.equal(await ev('document.querySelector(".pick-letter [role=combobox]").textContent.trim()'), 'B');
   assert.deepEqual(await ev('errors.filter(m => m.includes("ResizeObserver loop"))'), []);
   await check(['B']);
+});
+
+// OrcaSlicer's own element rules, verbatim, with the variables it defines for them.
+const hostRules = (accent) => `:root{--orca-accent:${accent};--orca-accent-fg:#ffffff;--orca-fg:#000000;--orca-bg:#ffffff;--orca-border:#ff0000;--orca-muted:#888888;}
+button{font:inherit;color:var(--orca-accent-fg);background:var(--orca-accent);border:1px solid var(--orca-accent);border-radius:4px;padding:5px 14px;cursor:pointer;}
+input,select,textarea{font:inherit;color:var(--orca-fg);background:var(--orca-bg);border:1px solid var(--orca-border);border-radius:4px;padding:4px 8px;}
+th{color:var(--orca-muted);font-weight:600;}
+h1,h2,h3,h4,h5,h6{color:var(--orca-fg);font-weight:600;}`;
+function addHostStyle(css, where) {
+  return `void document.head.${where}(Object.assign(document.createElement('style'), { id: 'orca-plugin-defaults', textContent: ${JSON.stringify(css)} }))`;
+}
+
+test('OrcaSlicer\'s host styles leave the Button and InputText alone: injected before, after, and rewritten', { skip, timeout: 20000 }, async t => {
+  const read = ({ ev }) => ev(`['.oui-btn', '.oui-input'].map(selector => {
+    const c = getComputedStyle(document.querySelector(selector));
+    return Object.fromEntries(['color', 'backgroundColor', 'borderTopColor', 'borderTopWidth', 'borderTopLeftRadius', 'paddingTop', 'paddingLeft',
+      'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'cursor'].map(name => [name, c[name]]));
+  })`);
+  const assertLayered = async (page, baseline, accent) => {
+    await page.settle();
+    assert.deepEqual(await read(page), baseline);
+    // The host's rules are live: an unclassed button, which nothing else styles, takes them.
+    assert.equal(await page.ev('getComputedStyle(document.querySelector("#plain")).backgroundColor'), accent);
+    assert.ok(await page.ev('/^@layer orca-host /.test(document.getElementById("orca-plugin-defaults").textContent)'));
+    assert.equal(await page.ev('document.querySelectorAll("#oui-host-layer-order").length'), 1);
+    assert.deepEqual(await page.ev('errors'), []);
+    assert.deepEqual(page.events.filter(e => e.method === 'Runtime.exceptionThrown' ||
+      (e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error')), []);
+  };
+  const mounted = async hostCss => {
+    const page = await mount(t, 'host', null, hostCss);
+    await page.settle();
+    return page;
+  };
+  const clean = await mounted();
+  const baseline = await read(clean);
+  assert.equal(await clean.ev('document.querySelectorAll("#oui-host-layer-order").length'), 0);
+
+  const before = await mounted(hostRules('#009688'));
+  await assertLayered(before, baseline, 'rgb(0, 150, 136)');
+
+  await clean.ev(addHostStyle(hostRules('#009688'), 'append'));
+  await assertLayered(clean, baseline, 'rgb(0, 150, 136)');
+  await clean.ev(`void (document.getElementById('orca-plugin-defaults').textContent = ${JSON.stringify(hostRules('#8000ff'))})`);
+  await assertLayered(clean, baseline, 'rgb(128, 0, 255)');
 });

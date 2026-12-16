@@ -20,6 +20,4 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Third-party components keep their own licences, in licenses/: Vue (MIT),
-PrimeVue and @primeuix/themes (PrimeUI License), Lucide icons (ISC) and the
-Manrope font (SIL Open Font License 1.1).
+Third-party components keep their own licences, in licenses/: Vue, Reka UI, Tailwind CSS, tailwind-merge, clsx, Floating UI, VueUse, TanStack Virtual, aria-hidden and ohash (MIT), Lucide icons (ISC) and the Manrope font (SIL Open Font License 1.1).

@@ -1,8 +1,9 @@
 /* Orca UI foundation 6 — Tailwind CSS 4 theme, tokens, element defaults and the layout/text utilities every plugin shares.
    Colours come from palette.json through applyOrcaTheme() (--oui-<role>); everything else is defined here.
    Cascade: element defaults are in @layer base and the .oui-* classes in @layer components, so Tailwind utilities beat
-   both, and a plugin's own unlayered CSS (<style scoped>) beats all three without !important. */
-@layer theme, base, components, utilities;
+   both, and a plugin's own unlayered CSS (<style scoped>) beats all three without !important.
+   OrcaSlicer's injected element styles go into orca-host, below all of them (layerHostStyles in index.ts). */
+@layer orca-host, theme, base, components, utilities;
 @import "tailwindcss";
 @custom-variant dark (&:where(.orca-dark, .orca-dark *));
 @source "./";

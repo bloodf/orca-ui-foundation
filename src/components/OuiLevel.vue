@@ -9,9 +9,10 @@ import { computed } from 'vue';
 const props = defineProps<{ fraction: number | null | undefined; tone?: 'normal' | 'low' | 'critical'; label?: string }>();
 const known = computed(() => typeof props.fraction === 'number' && Number.isFinite(props.fraction));
 const pct = computed(() => (known.value ? Math.max(0, Math.min(1, props.fraction as number)) * 100 : 0));
+// Without a label it is decoration (the amount is in text beside it): hidden from assistive technology, not an unnamed meter.
+// The comment stays out of <template>: in a development build it would be a second root node.
 </script>
 <template>
-  <!-- Without a label it is decoration (the amount is in text beside it): hidden from assistive technology, not an unnamed meter. -->
   <span class="oui-level" :role="label ? 'meter' : undefined" :aria-label="label || undefined" :aria-hidden="label ? undefined : 'true'"
     :aria-valuemin="label ? 0 : undefined" :aria-valuemax="label ? 100 : undefined" :aria-valuenow="label && known ? Math.round(pct) : undefined"
     :data-tone="tone ?? 'normal'" :data-unknown="!known || undefined"><span :style="{ width: pct + '%' }" /></span>

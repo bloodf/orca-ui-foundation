@@ -15,8 +15,46 @@ export { metrics } from './theme';
 
 /** Sets the page's language and accent. The primitives are plain components, so there is no plugin to register. */
 export function installOrcaUI(_app: App, locale: OrcaLocale, pluginAccent?: OrcaAccent): void {
+  if (typeof document !== 'undefined') layerHostStyles();
   followPageLocale(locale);   // the default texts: this language, then <html lang> as the page switches
   if (pluginAccent) setOrcaAccent(pluginAccent);
+}
+
+// OrcaSlicer injects its own element styles (button, input, th…) into every plugin page, unlayered, in
+// <style id="orca-plugin-defaults">, and any unlayered rule beats the foundation's layered ones (buttons turned host-teal).
+const HOST_LAYERED = /^\s*@layer\s+orca-host\b/;
+const hostWatched = new WeakSet<Document>();
+
+function wrapHostStyle(doc: Document): void {
+  const host = doc.getElementById('orca-plugin-defaults');
+  const css = host?.textContent;
+  if (!host || !css?.trim() || HOST_LAYERED.test(css)) return;   // already wrapped: writing again would loop the observer
+  // Declared first in <head>, so orca-host is the lowest layer wherever the host put its style.
+  if (!doc.getElementById('oui-host-layer-order')) {
+    const order = doc.createElement('style');
+    order.id = 'oui-host-layer-order';
+    order.textContent = '@layer orca-host;';
+    (doc.head ?? doc.documentElement).prepend(order);
+  }
+  host.textContent = `@layer orca-host { ${css} }`;
+}
+
+/** Moves OrcaSlicer's injected styles into the lowest cascade layer, and keeps them there when the host adds or rewrites
+ *  them later. installOrcaUI() calls it; safe to call again. */
+export function layerHostStyles(doc: Document = document): void {
+  wrapHostStyle(doc);
+  if (hostWatched.has(doc) || typeof MutationObserver !== 'function' || typeof Node !== 'function') return;
+  hostWatched.add(doc);
+  const observer = new MutationObserver(() => { wrapHostStyle(doc); watch(); });
+  // observe() on a node already observed replaces its options, so this is repeatable. Never the whole document's subtree.
+  function watch(): void {
+    if (doc.head) observer.observe(doc.head, { childList: true, subtree: true, characterData: true });
+    else observer.observe(doc.documentElement, { childList: true });
+    const host = doc.getElementById('orca-plugin-defaults');
+    // Outside <head> the host style is watched itself; its text is a child node, hence subtree.
+    if (host && !doc.head?.contains(host)) observer.observe(host, { childList: true, subtree: true, characterData: true });
+  }
+  watch();
 }
 
 /** The family's hues. Each plugin takes one as its identity accent (its mark, the active tab); all seven are available as icon and chip colours. */

@@ -98,8 +98,9 @@ defineExpose({ open, close, contains: (node: Node | null) => !!node && !!el.valu
   </div>
 </template>
 <style>
-/* Scoped by role: src/ui/Menu.vue uses .oui-menu and .oui-menu-item too, on a box without role="menu" and on <li>s. */
-.oui-menu[role="menu"] { position: fixed; top: 0; left: 0; z-index: 1000; box-sizing: border-box; padding: 4px; border-radius: var(--oui-radius); background: var(--oui-raised);
+/* Scoped by role: src/ui/Menu.vue uses .oui-menu and .oui-menu-item too, on a box without role="menu" and on <li>s.
+   Above a modal Dialog's mask (1101), and clickable while its scroll lock holds <body> at pointer-events: none. */
+.oui-menu[role="menu"] { position: fixed; top: 0; left: 0; z-index: 1102; pointer-events: auto; box-sizing: border-box; padding: 4px; border-radius: var(--oui-radius); background: var(--oui-raised);
   min-width: min(176px, var(--oui-menu-width)); max-width: var(--oui-menu-width); overflow: auto; overscroll-behavior: contain;
   box-shadow: inset 0 0 0 1px var(--oui-border), var(--oui-shadow-overlay); }
 .oui-menu[role="menu"] > .oui-menu-item { display: flex; align-items: center; gap: var(--oui-s2); width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--oui-radius-sm);

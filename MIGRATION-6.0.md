@@ -55,6 +55,7 @@ Every panel portaled into `<body>` (select, multiselect, popover, menu, colour p
 
 ## CSS
 
+- `installOrcaUI()` runs `layerHostStyles()`: OrcaSlicer's `<style id="orca-plugin-defaults">` is wrapped in `@layer orca-host`, below `@layer theme, base, components, utilities`, also when the host adds or rewrites it later. A custom entry point without `installOrcaUI()` imports `layerHostStyles` from the foundation and calls it; a plugin's own copy of this guard can be removed.
 - The foundation's styles sit in cascade layers. **A plugin's unlayered CSS now beats every primitive, whatever its specificity.** A broad rule such as `.row > .oui-btn { width: 100% }` also widens icon-only buttons, which PrimeVue's later-loaded styles used to protect. Narrow it (`:not(.oui-btn-icon-only)`).
 - Preflight is loaded and then undone (`revert-layer`), so your own markup keeps the browser defaults it had. One exception: an element with `hidden` stays hidden even if your CSS gives it a `display`.
 - Tailwind scans your project for class names. A class of yours that is also a utility (`grid`, `hidden`, `grow`, `container`, `table`, `ring`, `filter`, `transition`) now gets that utility too. It is harmless when your own rule sets the same property; otherwise rename your class.
