@@ -14,9 +14,12 @@ const props = withDefaults(defineProps<{
   type?: 'button' | 'submit' | 'reset';
   /** Another element instead of <button> ("a" with an href). */
   as?: string;
-}>(), { type: 'button', as: 'button' });
+}>(), { type: 'button', as: 'button', disabled: undefined });
 const attrs = useAttrs(), slots = useSlots();
 
+// As in PrimeVue 5: `loading` disables only a button given no `disabled`; a given one decides alone. The `undefined` default
+// keeps Vue from casting an omitted boolean to false.
+const off = computed(() => (props.disabled === undefined ? props.loading : props.disabled));
 const iconOnly = computed(() => !props.label && !!slots.icon && !slots.default);
 const classes = computed(() => cn('oui-btn',
   props.severity && props.severity !== 'primary' && `oui-btn-${props.severity}`,
@@ -27,7 +30,7 @@ const classes = computed(() => cn('oui-btn',
 </script>
 
 <template>
-  <component :is="as" v-bind="attrs" :class="classes" :type="as === 'button' ? type : undefined" :disabled="disabled || loading || undefined"
+  <component :is="as" v-bind="attrs" :class="classes" :type="as === 'button' ? type : undefined" :disabled="off || undefined"
     :aria-label="(attrs['aria-label'] as string | undefined) ?? (label || undefined)">
     <slot>
       <Glyph v-if="loading" name="spinner" class="oui-btn-icon" />

@@ -134,6 +134,8 @@ const classes = computed(() => cn('oui-listbox', { 'oui-invalid': props.invalid,
   .oui-listbox.oui-invalid { border-color: var(--oui-danger); }
   .oui-listbox.oui-disabled { background: var(--oui-raised); opacity: .45; }
   .oui-listbox-list { position: relative; }
+  /* The list is a flex column: the virtualiser must keep its full height, or the rows out of view cannot be scrolled to. */
+  .oui-listbox-list > [data-reka-virtualizer] { flex-shrink: 0; }
   /* Hovering highlights; the chosen row keeps its own colour under the highlight. */
   .oui-listbox-option[data-state='checked'] { background: var(--oui-primary-soft); }
 }

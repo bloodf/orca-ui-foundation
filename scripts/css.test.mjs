@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { build } from 'vite';
+import vue from '@vitejs/plugin-vue';
 
 const at = path => fileURLToPath(new URL(path, import.meta.url));
 
@@ -33,6 +35,15 @@ test('option rows and group headings never shrink in a capped list', () => {
   assert.match(source, /\.oui-option-group\s*\{[^}]*\bflex-shrink:\s*0\s*;/);
   assert.ok(existsSync(at('../dist/index.html')), 'run npm run build first');
   assert.match(readFileSync(at('../dist/index.html'), 'utf8'), /\.oui-option\{[^}]*\bflex-shrink:0[;}]/);
+});
+
+// The listbox is a flex column too: a virtualiser that may shrink loses the scroll height of the rows out of view.
+// The gallery page has no Listbox, so the component is built here as a plugin would build it.
+test('a virtualised listbox keeps its full scroll height', async () => {
+  assert.match(readFileSync(at('../src/ui/Listbox.vue'), 'utf8'), /\.oui-listbox-list > \[data-reka-virtualizer\]\s*\{[^}]*\bflex-shrink:\s*0\s*;/);
+  const [bundle] = await build({ configFile: false, logLevel: 'silent', plugins: [vue()],
+    build: { write: false, lib: { entry: at('../src/ui/Listbox.vue'), formats: ['es'] }, rolldownOptions: { external: ['vue', 'reka-ui'] } } });
+  assert.match(String(bundle.output.find(o => o.fileName.endsWith('.css')).source), /\.oui-listbox-list>\[data-reka-virtualizer\]\{[^}]*\bflex-shrink:0[;}]/);
 });
 
 // src/ui/Menu.vue uses .oui-menu on a box without a role and .oui-menu-item on <li>s; OuiMenu's unlayered rules must miss both.

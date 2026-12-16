@@ -34,11 +34,19 @@ let observer: ResizeObserver | undefined, frame = 0;
 // Measured on the next frame: redrawing the rows inside the observer's callback can resize what another observer on the
 // page watches in the same frame ("ResizeObserver loop completed with undelivered notifications" as a page error).
 const remeasure = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); };
-onMounted(() => {
+function unobserve(): void { observer?.disconnect(); observer = undefined; cancelAnimationFrame(frame); }
+// A disabled scroller renders every row, so its size is of no interest: only an active one is watched.
+function observe(): void {
+  unobserve();
+  if (props.disabled) return;
   measure();
   if (typeof ResizeObserver !== 'undefined') { observer = new ResizeObserver(remeasure); observer.observe(root.value!); }
+}
+onMounted(() => {
+  observe();
+  watch(() => props.disabled, observe, { flush: 'post' });
 });
-onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); });
+onBeforeUnmount(unobserve);
 const setContent = (el: Element | ComponentPublicInstance | null) => { content.value = el as HTMLElement | null; };
 const contentStyle = computed(() => (props.disabled ? {} : { transform: `translate3d(0, ${first.value * props.itemSize}px, 0)` }));
 defineExpose({ scrollToIndex });

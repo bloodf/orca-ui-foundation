@@ -75,12 +75,15 @@ function onOutside(event: PointerEvent) {
 }
 watch(state, (on, _, cleanup) => {
   if (!on) return;
-  const viewport = new ResizeObserver(position);
+  // Placed on the next frame: resizing the menu inside the observer's callback can loop another ResizeObserver.
+  let frame = 0;
+  const viewport = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(position); });
   viewport.observe(document.documentElement);   // a scrollbar can appear without a window resize
   window.addEventListener('pointerdown', onOutside, true);
   window.addEventListener('resize', position);
   cleanup(() => {
     viewport.disconnect();
+    cancelAnimationFrame(frame);
     window.removeEventListener('pointerdown', onOutside, true);
     window.removeEventListener('resize', position);
   });

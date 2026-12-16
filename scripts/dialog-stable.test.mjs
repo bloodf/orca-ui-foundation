@@ -42,6 +42,8 @@ before(async () => {
           { option: ({ option }) => h('div', [h('div', option), h('div', 'Two lines tall')]) }) };
         const app = createApp(() => {
           if (panel === 'listbox') return h(Scoped);
+          if (panel === 'virtual') return h(Listbox, { ariaLabel: 'Many', scrollHeight: '220px', virtualScrollerOptions: { itemSize: 38 },
+            options: Array.from({ length: 200 }, (_, i) => 'Row ' + i) });
           // Wrapped: as the app root's only element the button would grow to the page's 200vh, its centre off screen.
           if (panel === 'popover') return h('div', [h('button', { id: 'open', onClick: e => pop.value.show(e) }, 'Open'),
             h(Popover, { ref: pop, onShow: () => { results.push(!!field.value?.isConnected); field.value?.focus(); } },
@@ -101,6 +103,7 @@ async function mount(t, panel, selected = null) {
     <style>${css}html { --oui-toast-bottom: 80px; } html::-webkit-scrollbar { width: 15px; } body.orca-ui { min-height: 200vh; }</style>
     <body class="orca-ui"><div id="app"></div></body></html>` });
   await ev(`window.panel = ${JSON.stringify(panel)}; window.selected = ${selected}; window.trust = [];
+    window.errors = []; addEventListener('error', e => errors.push(e.message));
     for (const type of ['keydown', 'click']) addEventListener(type, e => trust.push(e.isTrusted), true);
     ${js}\n;void 0`);
   await ev('document.fonts.ready.then(() => true)');
@@ -307,4 +310,27 @@ test('A popup Menu keeps its own look next to OuiMenu, and highlights nothing un
   await click(page, '#context');
   assert.equal(await background('.oui-menu[role="menu"]'), raised);
   await check([]);
+});
+
+test('A virtualised Listbox of 200 rows keeps the scroll height of all of them', { skip, timeout: 20000 }, async t => {
+  const { ev, settle } = await mount(t, 'virtual');
+  await settle();
+  const [scroll, client] = await ev('(l => [l.scrollHeight, l.clientHeight])(document.querySelector(".oui-listbox-list"))');
+  assert.ok(client <= 220, `the list is ${client} high`);
+  assert.ok(scroll >= 7600, `the rows were squashed to ${scroll}`);
+});
+
+test('A Select opened during a Dialog\'s entrance takes a pick with no ResizeObserver loop', { skip, timeout: 20000 }, async t => {
+  const page = await mount(t, 'dialog-overlay');
+  const { ev, settle, check } = page;
+  const frames = () => ev('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
+  const now = { ...page, settle: frames };
+  await frames();
+  await click(now, '.pick-letter');
+  assert.ok(await ev('document.querySelector("[role=dialog]").getAnimations().some(a => a.playState === "running")'), 'the entrance was already over');
+  await click(now, '.oui-overlay[data-oui-overlay="select"] [role=option][aria-label="B"]');
+  await settle();
+  assert.equal(await ev('document.querySelector(".pick-letter [role=combobox]").textContent.trim()'), 'B');
+  assert.deepEqual(await ev('errors.filter(m => m.includes("ResizeObserver loop"))'), []);
+  await check(['B']);
 });

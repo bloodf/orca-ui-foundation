@@ -48,6 +48,11 @@ function toggleValue(value: unknown, event?: Event): void {
 }
 
 const open = ref(false);
+/*
+ * The panel is at least as wide as the box, by its layout width: --reka-popover-trigger-width is the box as drawn, which
+ * changes every frame inside a Dialog's scaling entrance and loops Floating UI's ResizeObserver (a page error).
+ */
+const overlayMinWidth = ref('var(--reka-popover-trigger-width)');
 watch(open, on => (on ? emit('show') : emit('hide')));
 const field = ref<HTMLElement | null>(null);
 const combobox = ref<HTMLElement | null>(null);
@@ -64,6 +69,8 @@ function toggleAll(event: Event): void {
 
 async function show(): Promise<void> {
   if (props.disabled || open.value) return;
+  const width = field.value?.offsetWidth;
+  overlayMinWidth.value = width ? `${width}px` : 'var(--reka-popover-trigger-width)';
   filterText.value = '';
   open.value = true;
   focused.value = Math.max(shown.value.findIndex(isSelected), firstRow(shown.value));
@@ -176,7 +183,7 @@ const setField = (el: any) => { field.value = el?.$el ?? el; };
     </PopoverAnchor>
     <PopoverPortal>
       <PopoverContent align="start" :side-offset="2" :class="cn('oui-overlay oui-select-overlay oui-multiselect-overlay app-chrome', overlayClass)"
-        style="min-width: var(--reka-popover-trigger-width)" data-oui-overlay="multiselect" :data-oui-select="uid" role="presentation"
+        :style="{ minWidth: overlayMinWidth }" data-oui-overlay="multiselect" :data-oui-select="uid" role="presentation"
         @open-auto-focus="onOpenFocus" @close-auto-focus.prevent @pointer-down-outside="outside" @focus-outside="outside" @escape-key-down.prevent="hide(true)">
         <slot name="header" :value="modelValue" :options="options" />
         <div v-if="showToggleAll || filter" class="oui-list-header oui-multiselect-header">

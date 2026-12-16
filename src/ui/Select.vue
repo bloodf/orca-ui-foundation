@@ -50,6 +50,11 @@ function update(value: unknown, event?: Event): void {
 }
 
 const open = ref(false);
+/*
+ * The panel is at least as wide as the box, by its layout width: --reka-popover-trigger-width is the box as drawn, which
+ * changes every frame inside a Dialog's scaling entrance and loops Floating UI's ResizeObserver (a page error).
+ */
+const overlayMinWidth = ref('var(--reka-popover-trigger-width)');
 watch(open, on => (on ? emit('show') : emit('hide')));
 const field = ref<HTMLElement | null>(null);
 const combobox = () => (field.value?.matches('[role="combobox"]') ? field.value : field.value?.querySelector<HTMLElement>('[role="combobox"]')) ?? null;
@@ -63,6 +68,8 @@ let typed = '', typedAt = 0;
 
 async function show(): Promise<void> {
   if (props.disabled || open.value) return;
+  const width = field.value?.offsetWidth;
+  overlayMinWidth.value = width ? `${width}px` : 'var(--reka-popover-trigger-width)';
   filterText.value = '';
   open.value = true;
   focused.value = shown.value.findIndex(isSelected);
@@ -205,7 +212,7 @@ const has = (name: string) => !!slots[name];
       </div>
     </PopoverAnchor>
     <PopoverPortal>
-      <PopoverContent align="start" :side-offset="2" :class="overlayClasses" style="min-width: var(--reka-popover-trigger-width)" data-oui-overlay="select" :data-oui-select="uid"
+      <PopoverContent align="start" :side-offset="2" :class="overlayClasses" :style="{ minWidth: overlayMinWidth }" data-oui-overlay="select" :data-oui-select="uid"
         role="presentation" @open-auto-focus="onOpenFocus" @close-auto-focus.prevent @pointer-down-outside="outside" @focus-outside="outside" @escape-key-down.prevent="hide(true)">
         <slot name="header" :value="modelValue" :options="props.options" />
         <div v-if="filter" class="oui-list-header">
