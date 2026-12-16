@@ -103,7 +103,6 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 function onListFocus(event: FocusEvent): void {
-  if (!focused.value) focused.value = choosable.value[0]?.id;
   emit('focus', event);
 }
 function onOpenFocus(event: Event): void {

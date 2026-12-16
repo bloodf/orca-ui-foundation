@@ -13,16 +13,18 @@ const attrs = useAttrs();
 const open = ref(false);
 const anchor = shallowRef<HTMLElement | null>(null);
 const panel = ref<any>(null);
+let shown = false;
 
 function show(event?: Event, target?: HTMLElement): void {
   anchor.value = target ?? (event?.currentTarget as HTMLElement | null) ?? (event?.target as HTMLElement | null) ?? anchor.value;
   if (open.value) return;
+  shown = false;
   open.value = true;
-  void nextTick(() => emit('show'));
 }
 function hide(): void {
   if (!open.value) return;
   const inside = panelElement()?.contains(document.activeElement);
+  shown = false;
   open.value = false;
   if (inside) anchor.value?.focus();
   void nextTick(() => emit('hide'));
@@ -32,9 +34,13 @@ function toggle(event?: Event, target?: HTMLElement): void {
 }
 const panelElement = (): HTMLElement | null => panel.value?.$el ?? null;
 // Focus moves in only to an [autofocus]; otherwise it stays on the opener, and Escape still closes.
+// 'show' is emitted from here: reka-ui loads the panel asynchronously, so only now are the slot's refs there.
 function onOpenFocus(event: Event): void {
   event.preventDefault();
-  void nextTick(() => panelElement()?.querySelector<HTMLElement>('[autofocus]')?.focus({ preventScroll: true }));
+  (event.target as HTMLElement | null)?.querySelector<HTMLElement>('[autofocus]')?.focus({ preventScroll: true });
+  if (shown) return;
+  shown = true;
+  emit('show');
 }
 // The opener's own click toggles; a mouse press on it must not dismiss first.
 function outside(event: Event): void {
@@ -49,7 +55,7 @@ defineExpose({ toggle, show, hide });
   <PopoverRoot :open="open" @update:open="(on: boolean) => { if (!on) hide(); }">
     <PopoverAnchor v-if="anchor" :reference="anchor" />
     <PopoverPortal>
-      <PopoverContent ref="panel" v-bind="content" :class="cn('oui-overlay oui-popover', attrs.class as never)" align="start" :side-offset="0" data-oui-overlay="popover"
+      <PopoverContent ref="panel" v-bind="content" :class="cn('oui-overlay oui-popover', attrs.class as never)" align="start" :side-offset="0" :collision-padding="8" sticky="always" data-oui-overlay="popover"
         tabindex="-1" @open-auto-focus="onOpenFocus" @close-auto-focus.prevent @pointer-down-outside="outside" @focus-outside.prevent>
         <div class="oui-popover-content"><slot /></div>
         <PopoverArrow as-child :width="20" :height="10">

@@ -25,3 +25,20 @@ test('portaled overlay panels stay clickable inside a modal dialog', () => {
   assert.ok(existsSync(at('../dist/index.html')), 'run npm run build first');
   assert.match(readFileSync(at('../dist/index.html'), 'utf8'), /\.oui-overlay\{[^}]*\bpointer-events:auto[;}]/);
 });
+
+// A list capped by max-height is a flex column: rows that may shrink are squashed to fit instead of scrolling.
+test('option rows and group headings never shrink in a capped list', () => {
+  const source = readFileSync(at('../src/ui/overlay.css'), 'utf8');
+  assert.match(source, /\.oui-option\s*\{[^}]*\bflex-shrink:\s*0\s*;/);
+  assert.match(source, /\.oui-option-group\s*\{[^}]*\bflex-shrink:\s*0\s*;/);
+  assert.ok(existsSync(at('../dist/index.html')), 'run npm run build first');
+  assert.match(readFileSync(at('../dist/index.html'), 'utf8'), /\.oui-option\{[^}]*\bflex-shrink:0[;}]/);
+});
+
+// src/ui/Menu.vue uses .oui-menu on a box without a role and .oui-menu-item on <li>s; OuiMenu's unlayered rules must miss both.
+test("OuiMenu's styles are scoped to its own role=menu box and its direct children", () => {
+  const style = readFileSync(at('../src/components/OuiMenu.vue'), 'utf8').split('<style>')[1].split('</style>')[0];
+  const selectors = style.replace(/\/\*[\s\S]*?\*\//g, '').split('}').flatMap(rule => (rule.includes('{') ? rule.split('{')[0].split(',') : [])).map(x => x.trim());
+  assert.ok(selectors.includes('.oui-menu[role="menu"]'));
+  assert.deepEqual(selectors.filter(x => !/^\.oui-menu\[role="menu"\]( > \.oui-menu-(item|sep)\b.*)?$/.test(x)), []);
+});

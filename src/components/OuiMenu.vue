@@ -95,15 +95,16 @@ defineExpose({ open, close, contains: (node: Node | null) => !!node && !!el.valu
   </div>
 </template>
 <style>
-.oui-menu { position: fixed; top: 0; left: 0; z-index: 1000; box-sizing: border-box; padding: 4px; border-radius: var(--oui-radius); background: var(--oui-raised);
+/* Scoped by role: src/ui/Menu.vue uses .oui-menu and .oui-menu-item too, on a box without role="menu" and on <li>s. */
+.oui-menu[role="menu"] { position: fixed; top: 0; left: 0; z-index: 1000; box-sizing: border-box; padding: 4px; border-radius: var(--oui-radius); background: var(--oui-raised);
   min-width: min(176px, var(--oui-menu-width)); max-width: var(--oui-menu-width); overflow: auto; overscroll-behavior: contain;
   box-shadow: inset 0 0 0 1px var(--oui-border), var(--oui-shadow-overlay); }
-.oui-menu-item { display: flex; align-items: center; gap: var(--oui-s2); width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--oui-radius-sm);
+.oui-menu[role="menu"] > .oui-menu-item { display: flex; align-items: center; gap: var(--oui-s2); width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--oui-radius-sm);
   font: inherit; color: var(--oui-text); background: none; cursor: pointer; text-align: start; white-space: normal; overflow-wrap: anywhere; }
-.oui-menu-item > .oui-icon { flex: none; color: var(--oui-muted); }
-.oui-menu-item:hover, .oui-menu-item:focus-visible { background: var(--oui-control); }
-.oui-menu-item:hover > .oui-icon, .oui-menu-item:focus-visible > .oui-icon { color: var(--oui-text); }
-.oui-menu-item:disabled { opacity: .45; cursor: not-allowed; }
-.oui-menu-item[data-danger], .oui-menu-item[data-danger] > .oui-icon { color: var(--oui-danger); }
-.oui-menu-sep { height: 1px; margin: 4px 2px; border: 0; background: var(--oui-border); }
+.oui-menu[role="menu"] > .oui-menu-item > .oui-icon { flex: none; color: var(--oui-muted); }
+.oui-menu[role="menu"] > .oui-menu-item:hover, .oui-menu[role="menu"] > .oui-menu-item:focus-visible { background: var(--oui-control); }
+.oui-menu[role="menu"] > .oui-menu-item:hover > .oui-icon, .oui-menu[role="menu"] > .oui-menu-item:focus-visible > .oui-icon { color: var(--oui-text); }
+.oui-menu[role="menu"] > .oui-menu-item:disabled { opacity: .45; cursor: not-allowed; }
+.oui-menu[role="menu"] > .oui-menu-item[data-danger], .oui-menu[role="menu"] > .oui-menu-item[data-danger] > .oui-icon { color: var(--oui-danger); }
+.oui-menu[role="menu"] > .oui-menu-sep { height: 1px; margin: 4px 2px; border: 0; background: var(--oui-border); }
 </style>

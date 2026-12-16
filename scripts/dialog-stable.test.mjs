@@ -24,6 +24,10 @@ before(async () => {
         import Pick from '../src/components/OuiSpoolPick.vue';
         import Host from '../src/components/OuiToastHost.vue';
         import Dialog from '../src/ui/Dialog.vue';
+        import ContextMenu from '../src/components/OuiMenu.vue';
+        import Listbox from '../src/ui/Listbox.vue';
+        import Menu from '../src/ui/Menu.vue';
+        import Popover from '../src/ui/Popover.vue';
         import Select from '../src/ui/Select.vue';
         import MultiSelect from '../src/ui/MultiSelect.vue';
         import { showToast } from '../src/components/toast';
@@ -31,7 +35,22 @@ before(async () => {
         const letter = ref(null), printers = ref([]);
         const spools = [1, 2].map(id => ({ id, name: 'Roll ' + id, colour: '#d00000', remaining: 500 - id }));
         const labels = { label: 'Colour', spools: '{n} rolls', noColour: 'None', choose: 'Pick', unknown: '?', empty: 'Empty' };
+        const pop = ref(null), field = ref(null), menu = ref(null), context = ref(null);
+        // A parent with a scope id, as a plugin component with <style scoped> has.
+        const Scoped = { __scopeId: 'data-v-parent', render: () => h(Listbox, { id: 'lb', class: 'mine', 'data-x': 'kept', ariaLabel: 'Files',
+          scrollHeight: '120px', options: Array.from({ length: 14 }, (_, i) => 'File ' + i) },
+          { option: ({ option }) => h('div', [h('div', option), h('div', 'Two lines tall')]) }) };
         const app = createApp(() => {
+          if (panel === 'listbox') return h(Scoped);
+          if (panel === 'popover') return [h('button', { id: 'open', onClick: e => pop.value.show(e) }, 'Open'),
+            h(Popover, { ref: pop, onShow: () => { results.push(!!field.value?.isConnected); field.value?.focus(); } },
+              () => h('input', { id: 'field', ref: field }))];
+          if (panel === 'menu') return [
+            h('button', { id: 'actions', onClick: e => menu.value.toggle(e) }, 'Actions'),
+            h('button', { id: 'context', onClick: e => context.value.open(e, [{ label: 'Copy', run: () => {} }]) }, 'Context'),
+            h(Menu, { ref: menu, popup: true, ariaLabel: 'Actions', model: [{ label: 'Open' }, { label: 'Delete' }] }),
+            h(ContextMenu, { ref: context, label: 'Context' }),
+          ];
           if (panel === 'pick') return h(Pick, { spools, labels, selected, onPick: id => results.push(id) });
           if (panel === 'toast') return [h('button', { id: 'save' }, 'Guardar'), h(Host, { closeLabel: 'Cerrar' })];
           if (panel === 'dialog-overlay') return h(Dialog, { visible: open.value, header: 'Overlays', 'onUpdate:visible': v => { open.value = v; } }, () => [
@@ -227,4 +246,63 @@ test('Select and MultiSelect in a modal Dialog take real clicks, and Escape clos
   assert.equal(await ev(`document.querySelector('${overlay('multiselect')}')`), null);
   await locked();
   await check(['B', ['P1']]);
+});
+
+async function click({ call, ev, settle }, selector) {
+  const [x, y] = await ev(`(() => {
+    const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  })()`);
+  await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' });
+  for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  await settle();
+}
+
+test('A Listbox capped at 120px scrolls full-height rows and keeps its parent\'s scope and attributes', { skip, timeout: 20000 }, async t => {
+  const page = await mount(t, 'listbox');
+  const { ev, settle } = page;
+  await settle();
+  const heights = await ev('[...document.querySelectorAll(".oui-listbox-option")].map(o => o.getBoundingClientRect().height)');
+  assert.equal(heights.length, 14);
+  assert.ok(heights.every(h => h >= 36), `rows were squashed: ${heights}`);
+  assert.ok(await ev('(l => l.scrollHeight > l.clientHeight && l.clientHeight <= 120)(document.querySelector(".oui-listbox-list"))'));
+  assert.deepEqual(await ev('(r => [r.tagName, r.id, r.dataset.x, r.classList.contains("mine"), r.hasAttribute("data-v-parent")])(document.querySelector(".oui-listbox"))'),
+    ['DIV', 'lb', 'kept', true, true]);
+  // What a parent's `.oui-listbox :deep(.oui-listbox-option)` compiles to.
+  await ev(`document.head.appendChild(document.createElement('style')).textContent = '.oui-listbox[data-v-parent] .oui-listbox-option { letter-spacing: 2px }'`);
+  assert.equal(await ev('getComputedStyle(document.querySelector(".oui-listbox-option")).letterSpacing'), '2px');
+});
+
+test('Popover emits show once its panel is mounted, so @show can focus a field on the first open', { skip, timeout: 20000 }, async t => {
+  const page = await mount(t, 'popover');
+  const { ev, check } = page;
+  await click(page, '#open');
+  assert.equal(await ev('document.activeElement.id'), 'field');
+  await check([true]);
+});
+
+test('A popup Menu keeps its own look next to OuiMenu, and highlights nothing until an arrow key', { skip, timeout: 20000 }, async t => {
+  const page = await mount(t, 'menu');
+  const { ev, key, settle, check } = page;
+  const colour = name => ev(`(() => { const e = document.body.appendChild(document.createElement('div'));
+    e.style.background = 'var(${name})'; const c = getComputedStyle(e).backgroundColor; e.remove(); return c; })()`);
+  const background = selector => ev(`getComputedStyle(document.querySelector('${selector}')).backgroundColor`);
+  const focused = () => ev('[...document.querySelectorAll(".oui-menu-list .oui-menu-item")].map(i => i.classList.contains("oui-menu-item-focused"))');
+  const [surface, raised] = [await colour('--oui-surface'), await colour('--oui-raised')];
+  assert.notEqual(surface, raised);
+
+  await click(page, '#actions');
+  assert.equal(await background('.oui-menu.oui-menu-overlay'), surface);
+  assert.ok(await ev('parseFloat(getComputedStyle(document.querySelector(".oui-menu.oui-menu-overlay")).minWidth)') >= 162);
+  assert.ok(await ev('document.activeElement.matches(".oui-menu-list")'));
+  assert.deepEqual(await focused(), [false, false]);
+  await key('ArrowDown');
+  await settle();
+  assert.deepEqual(await focused(), [true, false]);
+  await key('Escape');
+  await settle();
+
+  await click(page, '#context');
+  assert.equal(await background('.oui-menu[role="menu"]'), raised);
+  await check([]);
 });

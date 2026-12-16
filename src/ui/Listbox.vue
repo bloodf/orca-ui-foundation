@@ -83,46 +83,46 @@ const classes = computed(() => cn('oui-listbox', { 'oui-invalid': props.invalid,
 </script>
 
 <template>
-  <ListboxRoot as-child :model-value="keys" :multiple="multiple" :disabled="disabled" highlight-on-hover @update:model-value="choose">
-    <div :id="id" v-bind="rootAttrs" :class="classes" @keydown.capture="onKeydownCapture" @keydown="onKeydownAfter">
-      <slot name="header" :value="modelValue" :options="options" />
-      <div v-if="filter" class="oui-list-header">
-        <div class="oui-list-filter">
-          <ListboxFilter :model-value="filterText" class="oui-input" autocomplete="off" :placeholder="filterPlaceholder" :disabled="disabled"
-            :aria-label="filterPlaceholder ?? uiLocale().choose" @update:model-value="onFilter" />
-          <Glyph name="search" />
-        </div>
+  <!-- No as-child: the root's own <div> takes the parent's scoped-style attribute, so its :deep() overrides apply. -->
+  <ListboxRoot :id="id" v-bind="rootAttrs" :class="classes" :model-value="keys" :multiple="multiple" :disabled="disabled" highlight-on-hover
+    @update:model-value="choose" @keydown.capture="onKeydownCapture" @keydown="onKeydownAfter">
+    <slot name="header" :value="modelValue" :options="options" />
+    <div v-if="filter" class="oui-list-header">
+      <div class="oui-list-filter">
+        <ListboxFilter :model-value="filterText" class="oui-input" autocomplete="off" :placeholder="filterPlaceholder" :disabled="disabled"
+          :aria-label="filterPlaceholder ?? uiLocale().choose" @update:model-value="onFilter" />
+        <Glyph name="search" />
       </div>
-      <ListboxContent class="oui-list-container oui-options oui-listbox-list" :style="{ maxHeight: scrollHeight }" v-bind="listAttrs">
-        <ListboxVirtualizer v-if="virtualScrollerOptions && shown.length" v-slot="{ option: row }" :options="shown" :estimate-size="virtualScrollerOptions.itemSize + 1"
-          :text-content="(r: any) => String(r.label ?? '')">
-          <ListboxItem :value="String((row as Row).index)" :disabled="(row as Row).disabled || (row as Row).group" class="oui-option oui-listbox-option"
-            :style="{ height: virtualScrollerOptions.itemSize + 'px', width: 'calc(100% - 8px)', left: '4px' }"
-            @dblclick="emit('option-dblclick', { originalEvent: $event, value: (row as Row).option })">
-            <slot name="option" :option="(row as Row).option" :index="(row as Row).index" :selected="isSelected(row as Row)">
-              <span class="oui-option-label">{{ (row as Row).label }}</span>
-            </slot>
-          </ListboxItem>
-        </ListboxVirtualizer>
-        <template v-else>
-          <template v-for="(row, i) in shown" :key="i">
-            <div v-if="row.group" class="oui-option-group" role="presentation">
-              <slot name="optiongroup" :option="row.option" :index="i">{{ row.label }}</slot>
-            </div>
-            <ListboxItem v-else :value="String(row.index)" :disabled="row.disabled" class="oui-option oui-listbox-option"
-              @dblclick="emit('option-dblclick', { originalEvent: $event, value: row.option })">
-              <slot name="option" :option="row.option" :index="row.index" :selected="isSelected(row)"><span class="oui-option-label">{{ row.label }}</span></slot>
-            </ListboxItem>
-          </template>
-        </template>
-        <div v-if="!shown.length" class="oui-option-empty" role="option" aria-disabled="true">
-          <slot v-if="filterText && slots.emptyfilter" name="emptyfilter" />
-          <slot v-else-if="!filterText && slots.empty" name="empty" />
-          <template v-else>{{ empty }}</template>
-        </div>
-      </ListboxContent>
-      <slot name="footer" :value="modelValue" :options="options" />
     </div>
+    <ListboxContent class="oui-list-container oui-options oui-listbox-list" :style="{ maxHeight: scrollHeight }" v-bind="listAttrs">
+      <ListboxVirtualizer v-if="virtualScrollerOptions && shown.length" v-slot="{ option: row }" :options="shown" :estimate-size="virtualScrollerOptions.itemSize + 1"
+        :text-content="(r: any) => String(r.label ?? '')">
+        <ListboxItem :value="String((row as Row).index)" :disabled="(row as Row).disabled || (row as Row).group" class="oui-option oui-listbox-option"
+          :style="{ height: virtualScrollerOptions.itemSize + 'px', width: 'calc(100% - 8px)', left: '4px' }"
+          @dblclick="emit('option-dblclick', { originalEvent: $event, value: (row as Row).option })">
+          <slot name="option" :option="(row as Row).option" :index="(row as Row).index" :selected="isSelected(row as Row)">
+            <span class="oui-option-label">{{ (row as Row).label }}</span>
+          </slot>
+        </ListboxItem>
+      </ListboxVirtualizer>
+      <template v-else>
+        <template v-for="(row, i) in shown" :key="i">
+          <div v-if="row.group" class="oui-option-group" role="presentation">
+            <slot name="optiongroup" :option="row.option" :index="i">{{ row.label }}</slot>
+          </div>
+          <ListboxItem v-else :value="String(row.index)" :disabled="row.disabled" class="oui-option oui-listbox-option"
+            @dblclick="emit('option-dblclick', { originalEvent: $event, value: row.option })">
+            <slot name="option" :option="row.option" :index="row.index" :selected="isSelected(row)"><span class="oui-option-label">{{ row.label }}</span></slot>
+          </ListboxItem>
+        </template>
+      </template>
+      <div v-if="!shown.length" class="oui-option-empty" role="option" aria-disabled="true">
+        <slot v-if="filterText && slots.emptyfilter" name="emptyfilter" />
+        <slot v-else-if="!filterText && slots.empty" name="empty" />
+        <template v-else>{{ empty }}</template>
+      </div>
+    </ListboxContent>
+    <slot name="footer" :value="modelValue" :options="options" />
   </ListboxRoot>
 </template>
 
