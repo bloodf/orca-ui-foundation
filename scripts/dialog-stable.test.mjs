@@ -19,7 +19,7 @@ before(async () => {
     load(id) {
       if (id === entry) return `
         import { createApp, h, ref } from 'vue';
-        import { installOrcaUI } from '../src';
+        import { applyOrcaTheme, installOrcaUI } from '../src';
         import Confirm from '../src/components/OuiConfirm.vue';
         import Pick from '../src/components/OuiSpoolPick.vue';
         import Host from '../src/components/OuiToastHost.vue';
@@ -42,9 +42,10 @@ before(async () => {
           { option: ({ option }) => h('div', [h('div', option), h('div', 'Two lines tall')]) }) };
         const app = createApp(() => {
           if (panel === 'listbox') return h(Scoped);
-          if (panel === 'popover') return [h('button', { id: 'open', onClick: e => pop.value.show(e) }, 'Open'),
+          // Wrapped: as the app root's only element the button would grow to the page's 200vh, its centre off screen.
+          if (panel === 'popover') return h('div', [h('button', { id: 'open', onClick: e => pop.value.show(e) }, 'Open'),
             h(Popover, { ref: pop, onShow: () => { results.push(!!field.value?.isConnected); field.value?.focus(); } },
-              () => h('input', { id: 'field', ref: field }))];
+              () => h('input', { id: 'field', ref: field }))]);
           if (panel === 'menu') return [
             h('button', { id: 'actions', onClick: e => menu.value.toggle(e) }, 'Actions'),
             h('button', { id: 'context', onClick: e => context.value.open(e, [{ label: 'Copy', run: () => {} }]) }, 'Context'),
@@ -68,6 +69,7 @@ before(async () => {
           ];
         });
         installOrcaUI(app, 'en');
+        applyOrcaTheme('light');
         app.mount('#app');
         if (panel === 'toast') for (const tag of ['A', 'B', 'C', 'D']) showToast({
           tone: 'error', title: 'El presupuesto se modificó o se eliminó. No se aplicó ningún cambio.',

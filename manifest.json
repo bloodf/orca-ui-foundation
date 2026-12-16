@@ -94,7 +94,7 @@
     "src/ui/InputIcon.vue": "bd928ed7e74332c5360abd32e768f44138a1e7089e4458f02d90fb4d789611c5",
     "src/ui/InputNumber.vue": "dbe49105cdcabf96ff1e7d4d78bfc7526129d7c456f2ce9a4e3d97bd802acd4d",
     "src/ui/InputText.vue": "d2634274522896427304faf09d458abf62fcf7bddc1f5c56c86a20205b8cffe1",
-    "src/ui/Listbox.vue": "0c33d07ea8bdd8301f95855e6ea3f8413bf03e0f6f816d6839fe4344308f4f13",
+    "src/ui/Listbox.vue": "b0242be188015b7aca6673c9c1cf0b3414ec1b983fc12276766df5c260606133",
     "src/ui/Menu.vue": "434760d222d9a623245d300c3d31cd59ad2af18aff0d5c76ed1a8a5f23312061",
     "src/ui/Message.vue": "f32a6c819945d0481a88d7fe520c7f970ca994128f80fbc0f3444a029c4b0b79",
     "src/ui/MultiSelect.vue": "f418db37e37b6ae422251fd5b35ace3b543b486319c5f0365a3c17cef43c9a34",

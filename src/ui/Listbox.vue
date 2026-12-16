@@ -79,11 +79,12 @@ const listAttrs = computed(() => ({
   ...(props.ariaLabelledby ? { 'aria-labelledby': props.ariaLabelledby } : {}),
   'aria-invalid': props.invalid || undefined,
 }));
+// ListboxRoot has no as-child: the root's own <div> takes the parent's scoped-style attribute, so its :deep() overrides
+// apply. It must stay the template's only child: a comment beside it makes a fragment in dev mode, which drops it.
 const classes = computed(() => cn('oui-listbox', { 'oui-invalid': props.invalid, 'oui-disabled': props.disabled }, attrs.class as never));
 </script>
 
 <template>
-  <!-- No as-child: the root's own <div> takes the parent's scoped-style attribute, so its :deep() overrides apply. -->
   <ListboxRoot :id="id" v-bind="rootAttrs" :class="classes" :model-value="keys" :multiple="multiple" :disabled="disabled" highlight-on-hover
     @update:model-value="choose" @keydown.capture="onKeydownCapture" @keydown="onKeydownAfter">
     <slot name="header" :value="modelValue" :options="options" />
