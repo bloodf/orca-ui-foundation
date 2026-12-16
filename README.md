@@ -1,4 +1,4 @@
-# Orca UI foundation 5.28.0 — Vue and PrimeVue
+# Orca UI foundation 6.0.0 — Vue, reka-ui and Tailwind CSS
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,18 +7,19 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v5.28.0" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v6.0.0" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
 
 ```ts
-import { installOrcaUI, applyOrcaTheme, primeVueOptions } from '@orca-plugins/ui-foundation';
+import { installOrcaUI, applyOrcaTheme } from '@orca-plugins/ui-foundation';
+import Button from '@orca-plugins/ui-foundation/src/ui/Button.vue';
 import { OuiPanel, OuiIcon } from '@orca-plugins/ui-foundation/src/components';
 import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 ```
 
-`vue`, `primevue` and `@primeuix/themes` are peer dependencies with caret ranges (the versions the foundation is built and tested with are its dev dependencies); each plugin pins exact versions itself in its own `ui/package.json`, so the page bundles one Vue. Type-check with `node node_modules/@orca-plugins/ui-foundation/scripts/vue-tsc.mjs --noEmit` (vue-tsc on the TypeScript 6 compiler; the plugin needs `vue-tsc` and `@typescript/typescript6` as dev dependencies). The licence texts the page bundles are in `node_modules/@orca-plugins/ui-foundation/licenses/`.
+`vue`, `reka-ui`, `clsx` and `tailwind-merge` are peer dependencies with caret ranges (the versions the foundation is built and tested with are its dev dependencies); each plugin pins exact versions itself in its own `ui/package.json`, so the page bundles one Vue. The plugin also needs `tailwindcss` and `@tailwindcss/vite`, with `tailwindcss()` before `vue()` in its Vite config (see `MIGRATION-6.0.md`). Type-check with `node node_modules/@orca-plugins/ui-foundation/scripts/vue-tsc.mjs --noEmit` (vue-tsc on the TypeScript 6 compiler; the plugin needs `vue-tsc` and `@typescript/typescript6` as dev dependencies). The licence texts the page bundles are in `node_modules/@orca-plugins/ui-foundation/licenses/`.
 
 ## Releasing
 
@@ -27,10 +28,12 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 3. `npm ci --ignore-scripts && npm run build && npm run check && node scripts/check-release.mjs` (the build regenerates `src/icons.ts`, `licenses/` and `manifest.json`; commit them). `node scripts/shots.mjs` for screenshots of the reference gallery when the look changed.
 4. Open a PR; CI runs the build and the check and fails if a regenerated file differs from what is committed. Merge it.
 5. Tag the merge commit and push the tag: `git tag v5.0.9 && git push origin v5.0.9`.
-6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that raises the lowest `vue`, `primevue` or `@primeuix/themes` version in the peer ranges also needs the plugin's own pins raised in the same PR (a plugin below the range fails the install, so that PR stays open for a person). A Renovate PR that changes a hashed file after a release needs a version bump to pass `scripts/check-release.mjs`.
+6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that raises the lowest `vue`, `reka-ui`, `clsx` or `tailwind-merge` version in the peer ranges also needs the plugin's own pins raised in the same PR (a plugin below the range fails the install, so that PR stays open for a person). A Renovate PR that changes a hashed file after a release needs a version bump to pass `scripts/check-release.mjs`.
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version. `scripts/check-release.mjs` fails when the tag `v<version>` exists and `manifest.json` differs from that tag's (a hashed file changed under a released number, as a Renovate update after a release does): bump the version first. CI runs it as a warning on branches and as an error on a tag push, where the tag must also be `v<version>`.
 
+
+Version 6.0.0: PrimeVue is gone. The controls are the foundation's own primitives in `src/ui/` (Tailwind CSS v4 and reka-ui, in the shadcn-vue manner), with the same palette, metrics and `.oui-*` layout classes. **A breaking change for every plugin:** follow `MIGRATION-6.0.md`. No PrimeUI licence key is needed and `scripts/license-check.mjs`, `scripts/trim-prime-css.mjs` and `src/license.ts` are removed. No Python file changed.
 
 Version 5.28.0 (2026-12-15): bug fixes on top of 5.27.0 and one optional link row on start wizard form steps. Plugins bump the tag, rebuild, and refresh vendored `python/pagehost.py` and `python/wizard.py` (or `python/slim/wizard.py`); no other Python file changed.
 
@@ -725,13 +728,13 @@ Version 2.0.2 omits the locale option for English so PrimeVue retains its built-
 
 Version 2.0.1 fixes focus-ring contrast for secondary/info/success/warn buttons and ensures reduced-motion preferences override runtime-injected component styles. Remove equivalent temporary per-app motion overrides after updating the shared snapshot.
 
-All six plugin frontends use **Vue 3.5.46 + PrimeVue 5.0.5**, with the same custom preset on `@primeuix/themes/aura-compat` from **@primeuix/themes 3.1.1**. Vue is MIT; PrimeVue and PrimeUIX are under the PrimeUI License (Community tier); all three license texts are in `licenses/`. Documentation: https://primevue.org/vite/ and the PrimeVue 5.0.5 source. Bootstrap is not part of this foundation or an accepted implementation.
+All six plugin frontends use **Vue 3 with the primitives in `src/ui/`** (reka-ui and Tailwind CSS v4). Vue, reka-ui, Tailwind CSS, tailwind-merge and clsx are MIT; their licence texts, Lucide's (ISC) and Manrope's (OFL) are in `licenses/`. Bootstrap is not part of this foundation or an accepted implementation.
 
 ## Shared source and builds
 
 The workspace root is not a Git repository. Keep a versioned identical snapshot of all files listed in `manifest.json`, plus that manifest, in each repository at `ui/shared/`. The authoritative working source lives here; vendored snapshots keep each plugin independently reproducible. Do not copy node_modules, gallery, evidence or dist. The `package.json` in the snapshot describes the release; consumers install the three pinned runtime dependencies into their own `ui/package.json` and retain their lockfile.
 
-`node ui/shared/scripts/check.mjs` checks shared file hashes and exact palette contrast without npm dependencies. All six consumers must use the same manifest version and hashes. Changes to the preset go through one shared release, not individual patches in a consumer. Local domain layout is allowed; separate palettes/component styles are not. Shared components live in `src/components/` and are imported per component.
+`node ui/shared/scripts/check.mjs` checks shared file hashes and exact palette contrast without npm dependencies. All six consumers must use the same manifest version and hashes. Changes to the primitives go through one shared release, not individual patches in a consumer. Local domain layout is allowed; separate palettes/component styles are not. Shared components live in `src/components/` and are imported per component.
 
 This source project's `npm ci --ignore-scripts && npm run build && npm run check` builds the offline reference gallery (`?screen=tokens|kit|kobra-dash|u1-dash|kobra-stock|u1-stock|kobra-files|u1-files|kobra-settings|spooler-spools|calc-quote|organizer-dock|embedder-main|notices|spool-pick|fleet`, `&state=`, `&theme=dark|light`, `&lang=en|pt-BR`) and the manifest. `node scripts/shots.mjs` screenshots every reference screen into `evidence-5.0.0/after/`, fails on overflow, clipped labels, console errors or a licence banner, and drives `OuiFileBrowser` through its selection, keyboard, drag and delete paths; `node scripts/sizes.mjs` prints the built size of each shared component. `scripts/verify-gallery.mjs` and `scripts/contact-sheet.mjs` are the 4.0.0 evidence tools, kept for the record and not updated for 5.0. Applications compile the shared TypeScript with their own Vue components using Vite and `vite-plugin-singlefile`, or an equivalent self-contained build already used by the plugin. No CDN, runtime npm, remote font, iframe or sibling-plugin dependency. Include licenses in the plugin distribution.
 
@@ -750,9 +753,9 @@ installOrcaUI(app, 'pt-BR', 'violet'); // the plugin's identity hue: its mark ti
 app.mount('#app');
 ```
 
-PrimeVue uses Vue's Options API internally. **Keep `__VUE_OPTIONS_API__: true` in Vite** even when application components use `<script setup>`. Import only components actually used: `primevue/button`, `inputtext`, `inputnumber`, `select`, `checkbox`, `dialog`, `message`, `datatable`, `column`, `tabs`, `progressbar`, etc. No global all-component barrel, PrimeFlex, Tailwind or paid add-on is needed.
+Neither the primitives nor reka-ui use Vue's Options API, so `__VUE_OPTIONS_API__: false` is fine when the plugin's own code does not use it either. Import only the primitives a page uses (`src/ui/<Name>.vue`); no PrimeFlex or paid add-on is needed.
 
-`applyOrcaTheme()` applies `.orca-dark` and family tokens to the document root. The plugin's host adapter owns detecting the supported host theme changes and calling it; do not infer a private Orca API. This covers teleported dialogs as well. Update the PrimeVue locale configuration when the app's language changes. The shared pt-BR strings cover common component labels, not all application text or all optional PrimeVue components: validate labels for each component used.
+`applyOrcaTheme()` applies `.orca-dark` and family tokens to the document root. The plugin's host adapter owns detecting the supported host theme changes and calling it; do not infer a private Orca API. This covers portaled dialogs and panels as well. The primitives' own texts follow the page's language (`ouiLocale`); validate the labels of each screen.
 
 ## Migration acceptance
 
@@ -760,6 +763,6 @@ The UI is genuinely Vue: SFC templates, reactive state, keyed lists, component h
 
 Preserve Python services, protocol validation, existing message contracts where feasible, source/target generation, job identity, cancellation, single consumption owner and emergency routing. A UI migration is not permission to remove controls. Port behavioral tests from legacy fake-DOM harnesses to Vue/component or built-page tests before deleting obsolete renderer tests. Old code may only be removed once its callers and features are migrated.
 
-Use the same bridge transport supplied by Orca. Keep CSP and permissions; Vue templates must be compiled ahead of time and must not need unsafe-eval. Test the actual single-file production artifact under its CSP, including runtime-injected PrimeVue styles and dialogs. Measure bundle changes; do not inflate a budget blindly or disable coverage gates to finish.
+Use the same bridge transport supplied by Orca. Keep CSP and permissions; Vue templates must be compiled ahead of time and must not need unsafe-eval. Test the actual single-file production artifact under its CSP, including dialogs and portaled panels. Measure bundle changes; do not inflate a budget blindly or disable coverage gates to finish.
 
 Every headless Chrome invocation includes `--use-mock-keychain --password-store=basic`.

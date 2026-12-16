@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
-import Button from 'primevue/button';
-import InputNumber from 'primevue/inputnumber';
+import Button from '../ui/Button.vue';
+import InputNumber from '../ui/InputNumber.vue';
 import OuiIcon from './OuiIcon.vue';
 import type { OuiIconData } from '../icons';
 import OuiSpark from './OuiSpark.vue';
@@ -35,7 +35,7 @@ const props = defineProps<{ label: string; icon?: OuiIconData; /** Recent readin
   /** Off stays enabled while there is no target (some printers need Off sent anyway). */ offAlways?: boolean;
   /** Decimals the field accepts (default 0: whole numbers). The reading's `digits` is separate. */ maxFractionDigits?: number;
   /** The language the field reads and writes numbers in ("pt-BR": a decimal comma). Default: the browser's. */ locale?: string;
-  /** More props, attributes and listeners for the number field (PrimeVue's InputNumber): a key or paste handler, `step`, a test hook. Keep each value the same between renders (no inline functions). */ inputProps?: Record<string, unknown>;
+  /** More props, attributes and listeners for the number field (ui/InputNumber.vue): a key or paste handler, `step`, a test hook. Keep each value the same between renders (no inline functions). */ inputProps?: Record<string, unknown>;
   /** Accessible names for Set and Off, for a page with several of these rows ("Set T1 to the typed temperature"). Default: their labels. */ setAriaLabel?: string; offAriaLabel?: string;
   /** The page has judged what is typed (it hears every keystroke through `v-model:draft`) and it cannot be sent: Set is disabled and the field is marked, before Set is pressed. Say why in `error`. */
   invalid?: boolean;
@@ -50,14 +50,14 @@ onBeforeUnmount(() => { gone = true; });
 const generatedErrorId = useId();
 const lineId = computed(() => props.errorId ?? generatedErrorId);
 const shownError = computed(() => props.error || refused.value);
-// On the field itself: PrimeVue puts plain attributes of InputNumber on its wrapper, where a screen reader does not read them.
+// On the input itself, where a screen reader reads them.
 const describes = computed(() => [props.describedby, shownError.value ? lineId.value : ''].filter(Boolean).join(' ') || undefined);
-// The same objects from one render to the next. PrimeVue's field redraws itself from its model whenever any of its props is a
-// new value, and an object written in the template is a new value every time this row renders: every status tick.
+// The same objects from one render to the next: the field is re-rendered on every status tick, and an object
+// written in the template would be a new value each time.
 const FIELD_STYLE = { width: '64px' };
 const fieldPt = computed(() => ({ pcInputText: { root: { 'aria-describedby': describes.value } } }));
 watch(draft, () => { refused.value = null; });
-// PrimeVue's field keeps what is being typed out of its model until it is left (or Enter). The model follows every
+// The number field keeps what is being typed out of its model until it is left (or Enter). The model follows every
 // keystroke here instead, so Set works at once and a redraw of the field shows what was typed, not what was there before.
 // A refusal's reason goes at the first keystroke after it. If a redraw still drops something the number does not carry
 // (the decimal mark just typed, "62."), the text is put back.

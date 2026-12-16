@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { OUI_LOCALES, OUI_TEXT, ouiLocale, ouiLocaleOf, ouiText, setOuiLocale } from '../src/components/locale.ts';
 import { OUI_PRINTER_LABELS } from '../src/components/printers.ts';
 
@@ -36,10 +37,13 @@ test('tags name a family language loosely; anything else is English', () => {
   setOuiLocale('xx'); assert.equal(ouiLocale.value, 'en');
 });
 
+const vueSources = () => ['../src/components/', '../src/ui/'].flatMap(path => {
+  const dir = new URL(path, import.meta.url);
+  return readdirSync(dir).filter(f => f.endsWith('.vue')).map(f => [f, readFileSync(new URL(f, dir), 'utf8')]);
+});
+
 test('no component falls back to a hard-coded English label', () => {
-  const dir = new URL('../src/components/', import.meta.url);
-  for (const file of readdirSync(dir).filter(f => f.endsWith('.vue'))) {
-    const src = readFileSync(new URL(file, dir), 'utf8');
+  for (const [file, src] of vueSources()) {
     assert.doesNotMatch(src, /(Label|labels\.\w+|label) \?\? '[A-Za-z]/, file);
     assert.doesNotMatch(src, /\bL\('\w+', '[A-Za-z]/, file);   // OuiFileBrowser's context-menu labels
   }
@@ -69,10 +73,8 @@ test('followPageLocale: the page\'s <html lang> when the plugin says plain Engli
 });
 
 test('every animation a component uses has its @keyframes in that component or base.css', () => {
-  const dir = new URL('../src/components/', import.meta.url);
   const base = readFileSync(new URL('../src/base.css', import.meta.url), 'utf8');
-  for (const file of readdirSync(dir).filter(f => f.endsWith('.vue'))) {
-    const src = readFileSync(new URL(file, dir), 'utf8');
+  for (const [file, src] of vueSources()) {
     for (const [, name] of src.matchAll(/animation:\s*(oui-[\w-]+)/g))
       assert.match(base + src, new RegExp(`@keyframes ${name}\\b`), `${file}: ${name}`);
   }
@@ -91,24 +93,28 @@ test('no component or wizard page opens a link itself (OrcaSlicer loads it in th
   for (const [file, src] of pages) assert.doesNotMatch(src, /target\s*=\s*["']_blank|\.target\s*=\s*["']|<a\s[^>]*:?href=/, file);
 });
 
-// FND-014: PrimeVue's own texts in every language of the family, from the foundation (no plugin copies).
-test('PrimeVue texts: every translated language has every key, translated', async () => {
-  const { PRIME_TEXT, primeLocale } = await import('../src/primeLocale.ts');
+// FND-014: the primitives' own texts (close button, empty lists, selection counts) in every language of the family.
+test('primitive texts: every language has every key, translated, and follows ouiLocale', async () => {
+  // The sources import each other without extensions, as Vite resolves them.
+  registerHooks({ resolve(specifier, context, next) {
+    return next(/^\.{1,2}\/.*\/[^./]+$/.test(specifier) ? specifier + '.ts' : specifier, context);
+  } });
+  const { UI_TEXT, uiLocale } = await import('../src/uiLocale.ts');
   const want = ['accept', 'reject', 'choose', 'upload', 'cancel', 'emptyMessage', 'emptyFilterMessage', 'emptySearchMessage',
     'searchMessage', 'selectionMessage', 'emptySelectionMessage', 'aria.close', 'aria.previous', 'aria.next', 'aria.firstPageLabel',
     'aria.lastPageLabel', 'aria.nextPageLabel', 'aria.prevPageLabel', 'aria.selectRow', 'aria.unselectRow'];
-  const english = { accept: 'Yes', reject: 'No', choose: 'Choose', upload: 'Upload', cancel: 'Cancel', emptyMessage: 'No available options',
-    emptyFilterMessage: 'No results found', emptySearchMessage: 'No results found', 'aria.close': 'Close', 'aria.previous': 'Previous', 'aria.next': 'Next' };
-  for (const locale of OUI_LOCALES.filter(l => l !== 'en')) {
-    const t = primeLocale(locale);
-    assert.equal(t, PRIME_TEXT[locale], locale);
+  const translated = ['accept', 'reject', 'choose', 'upload', 'cancel', 'emptyMessage', 'emptyFilterMessage', 'emptySearchMessage', 'aria.close', 'aria.previous', 'aria.next'];
+  for (const locale of OUI_LOCALES) {
+    const t = uiLocale(locale);
+    assert.equal(t, UI_TEXT[locale], locale);
     for (const k of want) {
       const v = get(t, k);
       assert.ok(typeof v === 'string' && v.trim(), `${locale} ${k}`);
-      if (english[k]) assert.notEqual(v, english[k], `${locale} ${k} is PrimeVue's English`);
+      if (locale !== 'en' && translated.includes(k)) assert.notEqual(v, get(UI_TEXT.en, k), `${locale} ${k} is English`);
     }
     for (const k of ['searchMessage', 'selectionMessage']) assert.match(get(t, k), /\{0\}/, `${locale} ${k}`);
   }
-  assert.equal(primeLocale('en'), undefined);
-  assert.equal(primeLocale('xx'), undefined);
+  assert.equal(uiLocale('xx'), UI_TEXT.en);
+  setOuiLocale('pt-BR'); assert.equal(uiLocale().aria.close, 'Fechar');
+  setOuiLocale('en'); assert.equal(uiLocale().aria.close, 'Close');
 });

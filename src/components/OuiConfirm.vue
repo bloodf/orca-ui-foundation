@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
-import Button from 'primevue/button';
-import Dialog from 'primevue/dialog';
+import Button from '../ui/Button.vue';
+import Dialog from '../ui/Dialog.vue';
 import { dialogFocus } from './dialogFocus';
 
 /*
@@ -13,7 +13,7 @@ import { dialogFocus } from './dialogFocus';
 const props = defineProps<{ visible: boolean; title: string; confirmLabel: string; cancelLabel: string; danger?: boolean; busy?: boolean }>();
 const emit = defineEmits<{ 'update:visible': [value: boolean]; confirm: []; cancel: []; closed: [] }>();
 function cancel() { if (!props.busy && props.visible) { emit('cancel'); emit('update:visible', false); } }
-// PrimeVue listens on document. Consume Escape in this dialog before an enclosing dialog can also close.
+// The dialog layer listens on document. Consume Escape in this dialog before an enclosing dialog can also close.
 function escape(event: KeyboardEvent) {
   if (!event.isComposing) { event.preventDefault(); cancel(); }
 }
@@ -30,7 +30,7 @@ watch(() => props.busy, busy => {
 });
 let opener: HTMLElement | null = null;
 let parentDialog: HTMLElement | null = null;
-// Remembered before the dialog takes focus, and given back only after it has gone (PrimeVue keeps focus inside it until then).
+// Remembered before the dialog takes focus, and given back only after it has gone (the dialog keeps focus inside it until then).
 watch(() => props.visible, on => {
   if (!on) return;
   opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
@@ -40,7 +40,7 @@ function afterHide() {
   const back = opener, parent = parentDialog;
   opener = null; parentDialog = null;
   if (document.activeElement === document.body && back?.isConnected && back.getClientRects().length) back.focus();
-  // PrimeVue can focus the opener before releasing the scroll lock. Its position can change on unlock.
+  // The opener can be focused before the scroll lock is released. Its position can change on unlock.
   if (back && document.activeElement === back) back.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   emit('closed');
   // Give the owner first choice of a replacement, then keep focus inside a still-open parent dialog.
@@ -60,19 +60,19 @@ function afterHide() {
   </Dialog>
 </template>
 <style>
-.p-dialog[data-dlg] { width: 420px; max-width: calc(100vw - 32px); overflow-y: auto; }
+.oui-dialog[data-dlg] { width: 420px; max-width: calc(100vw - 32px); overflow-y: auto; }
 .oui-confirm-body { display: grid; gap: var(--oui-s2); overflow-wrap: anywhere; color: var(--oui-text); }
-.orca-ui .p-dialog[data-dlg] .p-dialog-title { min-width: 0; overflow-wrap: anywhere; }
-.orca-ui .p-dialog[data-dlg] .p-dialog-footer { flex-wrap: wrap; }
-.orca-ui .p-dialog-footer .p-button[data-dlg] { white-space: normal; overflow-wrap: anywhere; }
+.orca-ui .oui-dialog[data-dlg] .oui-dialog-title { min-width: 0; overflow-wrap: anywhere; }
+.orca-ui .oui-dialog[data-dlg] .oui-dialog-footer { flex-wrap: wrap; }
+.orca-ui .oui-dialog-footer .oui-btn[data-dlg] { white-space: normal; overflow-wrap: anywhere; }
 /* At high zoom give the warning room between the title and the actions. */
 @media (max-width: 240px), (max-height: 320px) {
-  .p-dialog[data-dlg] { max-width: calc(100vw - 12px); }
-  .orca-ui .p-dialog[data-dlg] :is(.p-dialog-header, .p-dialog-content, .p-dialog-footer) { padding: var(--oui-s2); }
-  .orca-ui .p-dialog[data-dlg] .p-dialog-footer .p-button { flex-grow: 1; padding-inline: var(--oui-s1); }
+  .oui-dialog[data-dlg] { max-width: calc(100vw - 12px); }
+  .orca-ui .oui-dialog[data-dlg] :is(.oui-dialog-header, .oui-dialog-content, .oui-dialog-footer) { padding: var(--oui-s2); }
+  .orca-ui .oui-dialog[data-dlg] .oui-dialog-footer .oui-btn { flex-grow: 1; padding-inline: var(--oui-s1); }
 }
 /* When even the header and footer may not fit, scroll the whole question instead of just its text. */
 @media (max-height: 320px), (max-width: 128px) {
-  .orca-ui .p-dialog[data-dlg] .p-dialog-content { flex: none; overflow: visible; }
+  .orca-ui .oui-dialog[data-dlg] .oui-dialog-content { flex: none; overflow: visible; }
 }
 </style>

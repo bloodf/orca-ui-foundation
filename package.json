@@ -1,18 +1,25 @@
 {
   "name": "@orca-plugins/ui-foundation",
-  "version": "5.28.0",
+  "version": "6.0.0",
   "private": true,
   "type": "module",
-  "description": "Shared Vue 3 and PrimeVue 5 visual foundation for Orca plugins",
+  "description": "Shared Vue 3, Tailwind CSS 4 and reka-ui (shadcn-vue) visual foundation for Orca plugins",
   "license": "MIT",
   "repository": "github:bloodf/orca-ui-foundation",
   "main": "src/index.ts",
   "types": "src/index.ts",
+  "sideEffects": [
+    "**/*.css",
+    "./src/*.ts",
+    "./src/components/**",
+    "./testing/**",
+    "./gallery/**",
+    "./scripts/**"
+  ],
   "files": [
     "src",
     "testing",
     "scripts/vue-tsc.mjs",
-    "scripts/trim-prime-css.mjs",
     "python/filmatch.py",
     "python/projectsync.py",
     "python/pagehost.py",
@@ -25,25 +32,30 @@
     "licenses",
     "manifest.json",
     "DESIGN.md",
-    "MIGRATION-5.0.md"
+    "MIGRATION-5.0.md",
+    "MIGRATION-6.0.md"
   ],
   "scripts": {
     "build": "python3 python/slim.py && node scripts/icons.mjs && node scripts/vue-tsc.mjs --noEmit && vite build && node scripts/manifest.mjs",
     "check": "node scripts/check.mjs && node --test scripts/*.test.mjs && python3 -m unittest discover -s python/tests"
   },
   "peerDependencies": {
-    "@primeuix/themes": "^3.1.1",
-    "primevue": "^5.0.5",
+    "clsx": "^2.1.1",
+    "reka-ui": "^2.12.0",
+    "tailwind-merge": "^3.7.3",
     "vue": "^3.5.46"
   },
   "devDependencies": {
     "@babel/parser": "8.1.7",
-    "@primeuix/themes": "3.1.1",
+    "@tailwindcss/vite": "4.3.5",
     "@typescript/typescript6": "6.0.2",
     "@vitejs/plugin-vue": "6.1.1",
+    "clsx": "2.1.1",
     "lightningcss": "1.33.0",
     "lucide-static": "1.91.0",
-    "primevue": "5.0.6",
+    "reka-ui": "2.12.0",
+    "tailwind-merge": "3.7.3",
+    "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.3",
     "vite-plugin-singlefile": "2.3.4",

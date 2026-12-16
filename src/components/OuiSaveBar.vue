@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useId } from 'vue';
-import Button from 'primevue/button';
+import Button from '../ui/Button.vue';
 import OuiIcon from './OuiIcon.vue';
 import OuiStatus from './OuiStatus.vue';
 import { save as saveIcon } from '../icons';

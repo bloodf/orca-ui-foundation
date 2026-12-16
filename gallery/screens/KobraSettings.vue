@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import Button from 'primevue/button';
-import InputNumber from 'primevue/inputnumber';
-import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
-import ToggleSwitch from 'primevue/toggleswitch';
+import Button from '../../src/ui/Button.vue';
+import InputNumber from '../../src/ui/InputNumber.vue';
+import InputText from '../../src/ui/InputText.vue';
+import Select from '../../src/ui/Select.vue';
+import ToggleSwitch from '../../src/ui/ToggleSwitch.vue';
 import { OuiBanner, OuiFormRow, OuiFormSection, OuiIcon, OuiKeyValue, OuiPrinterList, OuiSaveBar, OuiSettingsPages, OuiStatus, OuiToastHost, useToast, type OuiPrinter, type OuiPrinterEdit } from '../../src/components';
 import { UI_VERSION } from '../../src';
 import * as I from '../../src/icons';

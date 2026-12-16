@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import tailwindcss from '@tailwindcss/vite';
 import { chromeSkip, launch } from '../testing/chrome.mjs';
 
 const skip = chromeSkip();
@@ -11,8 +12,8 @@ let browser, code, css;
 before(async () => {
   if (skip) return;
   const entry = fileURLToPath(new URL('./harness/main.ts', import.meta.url));
-  const [bundle] = await build({ configFile: false, logLevel: 'silent', plugins: [vue()],
-    define: { __VUE_OPTIONS_API__: true, __VUE_PROD_DEVTOOLS__: false, 'process.env.NODE_ENV': '"production"' },
+  const [bundle] = await build({ configFile: false, logLevel: 'silent', plugins: [tailwindcss(), vue()],
+    define: { __VUE_OPTIONS_API__: false, __VUE_PROD_DEVTOOLS__: false, 'process.env.NODE_ENV': '"production"' },
     build: { write: false, lib: { entry, name: 'Harness', formats: ['iife'] } } });
   code = bundle.output.find(o => o.type === 'chunk').code;
   css = bundle.output.find(o => o.fileName.endsWith('.css')).source;

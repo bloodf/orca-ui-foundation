@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref } from 'vue';
-import Button from 'primevue/button';
+import Button from '../ui/Button.vue';
 import OuiIcon from './OuiIcon.vue';
 import { maximize, minimize } from '../icons';
 import { OUI_DASH_MAX } from './OuiDashboard.vue';

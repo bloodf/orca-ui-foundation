@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from 'primevue/button';
+import Button from '../ui/Button.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import OuiIcon from './OuiIcon.vue';
 import { ouiText } from './locale';
@@ -28,7 +28,7 @@ const wrap = ref<HTMLElement>();
 const current = ref('');
 const open = ref(false); // narrow only: a page is showing instead of the list
 const invalid = ref<string[]>([]);
-const INVALID = '[aria-invalid="true"], .p-invalid, [role="alert"]';
+const INVALID = '[aria-invalid="true"], .oui-invalid, [role="alert"]';
 const stacked = computed(() => props.layout === 'stack');
 
 const flagged = computed(() => props.sections.map(s => (invalid.value.includes(s.id) && !s.state ? { ...s, state: 'error' as const } : s)));

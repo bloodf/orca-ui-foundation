@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
-import ToggleSwitch from 'primevue/toggleswitch';
+import Button from '../../src/ui/Button.vue';
+import InputText from '../../src/ui/InputText.vue';
+import Select from '../../src/ui/Select.vue';
+import ToggleSwitch from '../../src/ui/ToggleSwitch.vue';
 import { OuiAppBar, OuiIcon, OuiKeyValue, OuiLevel, OuiPageHeader, OuiPanel, OuiSpool, OuiStatus, OuiSwatch, OuiToolbar } from '../../src/components';
 import * as I from '../../src/icons';
 import { grams, lang, t } from '../i18n';

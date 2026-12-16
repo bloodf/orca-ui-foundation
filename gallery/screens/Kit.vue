@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import Message from 'primevue/message';
-import ProgressBar from 'primevue/progressbar';
-import Select from 'primevue/select';
+import Button from '../../src/ui/Button.vue';
+import InputText from '../../src/ui/InputText.vue';
+import Message from '../../src/ui/Message.vue';
+import ProgressBar from '../../src/ui/ProgressBar.vue';
+import Select from '../../src/ui/Select.vue';
 import { OuiAppBar, OuiBanner, OuiConfirm, OuiEmpty, OuiIcon, OuiLevel, OuiListRow, OuiPanel, OuiPresetMatch, OuiReadout, OuiSavedCopy, OuiSlot, OuiSpark, OuiSpool, OuiStatus, OuiSwatch, OuiThumb, relativeTime, type OuiState, type OuiTone } from '../../src/components';
 import { palette } from '../../src';
 import * as I from '../../src/icons';

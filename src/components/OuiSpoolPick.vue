@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends OuiPickSpool">
 import { computed, nextTick, ref, watch } from 'vue';
-import Dialog from 'primevue/dialog';
-import InputText from 'primevue/inputtext';
+import Dialog from '../ui/Dialog.vue';
+import InputText from '../ui/InputText.vue';
 import { dialogFocus } from './dialogFocus';
 import OuiLevel from './OuiLevel.vue';
 import OuiSwatch from './OuiSwatch.vue';
@@ -108,9 +108,14 @@ watch(open, g => {
   if (!visible.value) return;
   if (!g) { pending = null; visible.value = false; return; }
   const row = document.activeElement;
-  if (row && list.value?.contains(row)) nextTick(() => {
-    if (visible.value && !row.isConnected && document.activeElement === document.body) list.value?.querySelector<HTMLElement>('button[autofocus]')?.focus();
-  });
+  if (row && list.value?.contains(row)) {
+    const dialog = list.value.closest('[role="dialog"]');
+    nextTick(() => {
+      // The dialog layer keeps focus inside: a removed row leaves it on the dialog itself.
+      const lost = document.activeElement === document.body || document.activeElement === dialog;
+      if (visible.value && !row.isConnected && lost) list.value?.querySelector<HTMLElement>('button[autofocus]')?.focus();
+    });
+  }
 });
 const visible = ref(false);
 let opener: HTMLElement | null = null;

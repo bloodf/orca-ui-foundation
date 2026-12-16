@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
+import Button from '../../src/ui/Button.vue';
+import InputText from '../../src/ui/InputText.vue';
 import { fuzzyFilter, OuiFileBrowser, OuiIcon, OuiLevel, OuiPageHeader, OuiToastHost, useFileBackend, useToast, type OuiFile, type OuiFileBackend, type OuiFileBrowserLabels } from '../../src/components';
 import * as I from '../../src/icons';
 import { param, t } from '../i18n';

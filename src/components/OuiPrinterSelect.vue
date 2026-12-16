@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import Select from 'primevue/select';
+import Select from '../ui/Select.vue';
 import { ouiText } from './locale';
 import { choiceDetail, hasChoice, nameTaken, type OuiPrinterChoice } from './printers';
 
@@ -14,7 +14,7 @@ import { choiceDetail, hasChoice, nameTaken, type OuiPrinterChoice } from './pri
  * the printer changes); a long name ends in an ellipsis.
  *
  * `loading` (the pick is being applied) shows a spinner and sets aria-busy; the select stays usable from the keyboard
- * (PrimeVue's own `loading` swallows every key, Tab included, which traps focus in it).
+ * (it takes no `loading`, which would swallow its keys).
  */
 const props = defineProps<{ printers: OuiPrinterChoice[]; modelValue?: string | number | null; /** Its accessible name (default "Printer"). */ label?: string;
   disabled?: boolean; /** The pick is being applied (the chosen printer's data is on its way). */ loading?: boolean; size?: 'small' | 'large' }>();
@@ -39,7 +39,7 @@ const picked = computed(() => props.printers.find(p => p.id === props.modelValue
 <style>
 /* One width whatever is picked: the app bar keeps its place when the printer changes. Narrower in a narrow window. */
 .oui-printer-select { width: clamp(132px, 30vw, 200px); }
-.oui-printer-select .p-select-label { min-width: 0; }
+.oui-printer-select .oui-select-label { min-width: 0; }
 .oui-printer-select-value { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oui-printer-select-detail { color: var(--oui-muted); }
 .oui-printer-option { display: grid; min-width: 0; line-height: 1.3; }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import Button from 'primevue/button';
+import Button from '../ui/Button.vue';
 import OuiCamera from './OuiCamera.vue';
 import OuiIcon from './OuiIcon.vue';
 import OuiJob from './OuiJob.vue';

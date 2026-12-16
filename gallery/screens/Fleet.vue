@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import Button from 'primevue/button';
+import Button from '../../src/ui/Button.vue';
 import { OuiFleet, OuiIcon, OuiPageHeader, type OuiFleetLabels, type OuiFleetPrinter } from '../../src/components';
 import { pause } from '../../src/icons';
 import { t } from '../i18n';

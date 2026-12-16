@@ -1,12 +1,10 @@
-// PrimeVue's own texts (empty lists, dialog close, paginator labels) in every language of the family, so a translated
-// page never shows PrimeVue's English. English is PrimeVue's built-in set. Calendar names only for pt-BR (no page has a
-// date picker; PrimeVue's English ones stand in elsewhere).
-import type { PrimeVueConfiguration } from 'primevue/config';
-import type { OuiLocale } from './components/locale';
+// The texts the UI primitives show on their own (dialog close, empty lists, filter and selection messages) in every
+// language of the family, so a translated page never shows English. They follow the same language as the components'
+// default texts (components/locale.ts): installOrcaUI, setOuiLocale and <html lang>.
+import { ouiLocale, ouiLocaleOf, type OuiLocale } from './components/locale';
 
-type PrimeLocale = NonNullable<PrimeVueConfiguration['locale']>;
-/** What every translated language must have (checked by the type and by scripts/locale.test.mjs). */
-export interface PrimeTexts extends Partial<PrimeLocale> {
+/** What every language has (checked by the type and by scripts/locale.test.mjs). */
+export interface UiTexts {
   accept: string; reject: string; choose: string; upload: string; cancel: string;
   emptyMessage: string; emptyFilterMessage: string; emptySearchMessage: string; searchMessage: string;
   selectionMessage: string; emptySelectionMessage: string;
@@ -14,24 +12,23 @@ export interface PrimeTexts extends Partial<PrimeLocale> {
     nextPageLabel: string; prevPageLabel: string; selectRow: string; unselectRow: string };
 }
 
-export const PRIME_TEXT: Record<Exclude<OuiLocale, 'en'>, PrimeTexts> = {
+export const UI_TEXT: Record<OuiLocale, UiTexts> = {
+  en: {
+    accept: 'Yes', reject: 'No', choose: 'Choose', upload: 'Upload', cancel: 'Cancel',
+    emptyMessage: 'No available options', emptyFilterMessage: 'No results found',
+    emptySearchMessage: 'No results found', searchMessage: '{0} results are available',
+    selectionMessage: '{0} items selected', emptySelectionMessage: 'No selected item',
+    aria: { close: 'Close', previous: 'Previous', next: 'Next', firstPageLabel: 'First Page', lastPageLabel: 'Last Page',
+      nextPageLabel: 'Next Page', prevPageLabel: 'Previous Page', selectRow: 'Row Selected', unselectRow: 'Row Unselected' },
+  },
   'pt-BR': {
 
-      accept: 'Confirmar', reject: 'Voltar', choose: 'Selecionar', upload: 'Enviar', cancel: 'Cancelar',
-      emptyMessage: 'Nenhum item encontrado', emptyFilterMessage: 'Nenhum resultado para estes filtros',
-      emptySearchMessage: 'Nenhum resultado encontrado', searchMessage: '{0} resultados encontrados',
-      selectionMessage: '{0} itens selecionados', emptySelectionMessage: 'Nenhum item selecionado',
-      fileSizeTypes: ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'],
-      dayNames: ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'],
-      dayNamesShort: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
-      dayNamesMin: ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'],
-      monthNames: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
-      monthNamesShort: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
-      dateFormat: 'dd/mm/yy', firstDayOfWeek: 0,
-      aria: { close: 'Fechar', previous: 'Anterior', next: 'Próximo',
-        firstPageLabel: 'Primeira página', lastPageLabel: 'Última página',
-        nextPageLabel: 'Próxima página', prevPageLabel: 'Página anterior',
-        selectRow: 'Selecionar linha', unselectRow: 'Desmarcar linha' },
+    accept: 'Confirmar', reject: 'Voltar', choose: 'Selecionar', upload: 'Enviar', cancel: 'Cancelar',
+    emptyMessage: 'Nenhum item encontrado', emptyFilterMessage: 'Nenhum resultado para estes filtros',
+    emptySearchMessage: 'Nenhum resultado encontrado', searchMessage: '{0} resultados encontrados',
+    selectionMessage: '{0} itens selecionados', emptySelectionMessage: 'Nenhum item selecionado',
+    aria: { close: 'Fechar', previous: 'Anterior', next: 'Próximo', firstPageLabel: 'Primeira página', lastPageLabel: 'Última página',
+      nextPageLabel: 'Próxima página', prevPageLabel: 'Página anterior', selectRow: 'Selecionar linha', unselectRow: 'Desmarcar linha' },
   },
   es: {
     accept: 'Confirmar', reject: 'Volver', choose: 'Seleccionar', upload: 'Subir', cancel: 'Cancelar',
@@ -83,7 +80,9 @@ export const PRIME_TEXT: Record<Exclude<OuiLocale, 'en'>, PrimeTexts> = {
   },
 };
 
-/** PrimeVue's `locale` for a page language; undefined for English (PrimeVue's own texts). */
-export function primeLocale(locale: string): PrimeTexts | undefined {
-  return (PRIME_TEXT as Record<string, PrimeTexts>)[locale];
+
+/** The texts of `locale` (a loose tag: "pt_BR", "de-AT"; anything else is English), or of the current language. Reactive
+ *  when called without a tag from a template or a computed. */
+export function uiLocale(locale?: string): UiTexts {
+  return UI_TEXT[locale === undefined ? ouiLocale.value : ouiLocaleOf(locale) ?? 'en'];
 }

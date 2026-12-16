@@ -1,46 +1,22 @@
 import type { App } from 'vue';
-import PrimeVue, { type PrimeVueConfiguration } from 'primevue/config';
-import { OrcaPreset, palette } from './theme';
-import { PRIMEUI_LICENSE } from './license';
+import { palette } from './theme';
 import { followPageLocale, type OuiLocale } from './components/locale';
-import { primeLocale } from './primeLocale';
 import './base.css';
 
-/** The page's language. PrimeVue's own texts (primeLocale) and the foundation's default texts come in every language of
+/** The page's language. The primitives' own texts (uiLocale) and the components' default texts come in every language of
  *  the family (OuiLocale). */
 export type OrcaLocale = 'en' | 'pt-BR' | OuiLocale;
 export type OrcaTheme = 'light' | 'dark';
-export const UI_VERSION = '5.28.0';
-export { PRIMEUI_LICENSE_EXPIRES } from './license';
-export { PRIME_TEXT, primeLocale, type PrimeTexts } from './primeLocale';
-// Shared components are a separate entry (./components) so a page only pays for the ones it imports.
-export { OrcaPreset, palette };
+export const UI_VERSION = '6.0.0';
+export { UI_TEXT, uiLocale, type UiTexts } from './uiLocale';
+// Shared components (./components) and primitives (./ui) are separate entries, so a page only pays for what it imports.
+export { palette };
+export { metrics } from './theme';
 
-export function primeVueOptions(locale: OrcaLocale): PrimeVueConfiguration {
-  return {
-    ripple: false,
-    license: PRIMEUI_LICENSE,
-    theme: { preset: OrcaPreset, options: { darkModeSelector: '.orca-dark', cssLayer: false } },
-    // PrimeVue merges these over its English defaults, so a partial set is enough (its type lists every key as required).
-    ...(primeLocale(locale) ? { locale: primeLocale(locale) as PrimeVueConfiguration['locale'] } : {}),
-  };
-}
-
-// PrimeVue 5.0.5 bug: Tab's Home/End and arrow wrap-around read `$pcTabList.$refs.tabs`, but TabList 5
-// renamed that element ref to `content`, so those keys throw. Alias it until PrimeVue fixes Tab.
-const tabListRefsAlias = {
-  mounted(this: { $options: { name?: string }; $refs: Record<string, unknown> }) {
-    if (this.$options.name !== 'TabList' || 'tabs' in this.$refs) return;
-    const refs = this.$refs;
-    Object.defineProperty(refs, 'tabs', { configurable: true, enumerable: false, get: () => refs.content });
-  },
-};
-
-export function installOrcaUI(app: App, locale: OrcaLocale, pluginAccent?: OrcaAccent): void {
-  followPageLocale(locale);   // the components' default texts: this language, then <html lang> as the page switches
+/** Sets the page's language and accent. The primitives are plain components, so there is no plugin to register. */
+export function installOrcaUI(_app: App, locale: OrcaLocale, pluginAccent?: OrcaAccent): void {
+  followPageLocale(locale);   // the default texts: this language, then <html lang> as the page switches
   if (pluginAccent) setOrcaAccent(pluginAccent);
-  app.use(PrimeVue, primeVueOptions(locale));
-  app.mixin(tabListRefsAlias);
 }
 
 /** The family's hues. Each plugin takes one as its identity accent (its mark, the active tab); all seven are available as icon and chip colours. */
@@ -57,7 +33,7 @@ export function setOrcaAccent(next: OrcaAccent, root: HTMLElement = document.doc
 // The host adapter owns detecting theme changes; this function applies its resolved mode.
 // Every palette role becomes --oui-<role>. Surfaces are OrcaSlicer's neutral greys and the primary action is OrcaSlicer's
 // teal, the same in every plugin. The plugin's accent only supplies --oui-accent (lines and text), --oui-accent-soft,
-// --oui-on-accent and --oui-accent-solid (the mark tile, with --oui-on-solid on it). The preset reads these variables.
+// --oui-on-accent and --oui-accent-solid (the mark tile, with --oui-on-solid on it). base.css maps them to Tailwind colours.
 export function applyOrcaTheme(theme: OrcaTheme, root: HTMLElement = document.documentElement): void {
   root.classList.toggle('orca-dark', theme === 'dark');
   root.dataset.orcaUiTheme = theme;

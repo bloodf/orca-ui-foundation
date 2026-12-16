@@ -1,0 +1,61 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue';
+
+// Renders only the rows in view (and a few around them) of a list whose rows are all `itemSize` high.
+const props = withDefaults(defineProps<{ items?: any[]; itemSize: number; scrollHeight?: string; disabled?: boolean; overscan?: number }>(), { items: () => [], overscan: 5 });
+const emit = defineEmits<{ 'scroll-index-change': [range: { first: number; last: number }]; scroll: [event: Event] }>();
+const root = ref<HTMLElement | null>(null);
+const content = ref<HTMLElement | null>(null);
+const top = ref(0);
+const height = ref(0);
+
+const first = computed(() => (props.disabled ? 0 : Math.max(0, Math.min(Math.floor(top.value / props.itemSize) - props.overscan, Math.max(0, props.items.length - 1)))));
+const last = computed(() => (props.disabled ? props.items.length
+  : Math.min(props.items.length, Math.ceil((top.value + (height.value || 200)) / props.itemSize) + props.overscan)));
+const visible = computed(() => props.items.slice(first.value, last.value));
+watch([first, last], () => emit('scroll-index-change', { first: first.value, last: last.value }));
+
+function measure(): void { if (root.value) height.value = root.value.clientHeight; }
+function onScroll(event: Event): void {
+  top.value = root.value!.scrollTop;
+  emit('scroll', event);
+}
+/** Scrolls just enough to show row `index` whole. */
+function scrollToIndex(index: number): void {
+  const el = root.value;
+  if (!el || index < 0) return;
+  measure();
+  const from = index * props.itemSize;
+  if (from < el.scrollTop) el.scrollTop = from;
+  else if (from + props.itemSize > el.scrollTop + el.clientHeight) el.scrollTop = from + props.itemSize - el.clientHeight;
+  top.value = el.scrollTop;
+}
+let observer: ResizeObserver | undefined;
+onMounted(() => {
+  measure();
+  if (typeof ResizeObserver !== 'undefined') { observer = new ResizeObserver(measure); observer.observe(root.value!); }
+});
+onBeforeUnmount(() => observer?.disconnect());
+const setContent = (el: Element | ComponentPublicInstance | null) => { content.value = el as HTMLElement | null; };
+const contentStyle = computed(() => (props.disabled ? {} : { transform: `translate3d(0, ${first.value * props.itemSize}px, 0)` }));
+defineExpose({ scrollToIndex });
+</script>
+
+<template>
+  <div ref="root" :class="['oui-virtualscroller', { 'oui-virtualscroller-off': disabled }]" :style="disabled ? undefined : { height: scrollHeight }" @scroll.passive="onScroll">
+    <slot name="content" :items="visible" :content-ref="setContent" :content-style="contentStyle" style-class="oui-virtualscroller-content" :first="first">
+      <div :ref="setContent" class="oui-virtualscroller-content" :style="contentStyle">
+        <slot v-for="(item, i) in visible" name="item" :item="item" :index="first + i" />
+      </div>
+    </slot>
+    <div v-if="!disabled" class="oui-virtualscroller-spacer" :style="{ height: items.length * itemSize + 'px' }" aria-hidden="true" />
+  </div>
+</template>
+
+<style>
+@layer theme, base, components, utilities;
+@layer components {
+  .oui-virtualscroller { position: relative; overflow: auto; outline: none; }
+  .oui-virtualscroller:not(.oui-virtualscroller-off) > .oui-virtualscroller-content { position: absolute; top: 0; inset-inline-start: 0; min-width: 100%; }
+}
+</style>

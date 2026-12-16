@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import Button from 'primevue/button';
+import Button from '../../src/ui/Button.vue';
 import { OuiAppBar, OuiBanner, OuiCompanions, type OuiCompanionRow, OuiFormSection, OuiPanel, OuiRequirement, OuiRequirementList, OuiToastHost, useToast } from '../../src/components';
 import { link as linkIcon } from '../../src/icons';
 import { dashboard, info as infoIcon, settings, wrench } from '../../src/icons';

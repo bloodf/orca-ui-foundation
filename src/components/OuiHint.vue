@@ -38,7 +38,7 @@ function position() {
   place.value = { left: left - at.left + 'px', top: (below ? at.height + GAP : -(h + GAP)) + 'px' };
 }
 // ponytail: placed when it opens, not while the page scrolls or resizes under an open bubble; it is open only while
-// hovered or focused. An ancestor that scrolls can still clip it: move to PrimeVue Popover if a page needs that.
+// hovered or focused. An ancestor that scrolls can still clip it: move to ui/Popover.vue if a page needs that.
 async function show() {
   if (open.value) return;
   open.value = true;

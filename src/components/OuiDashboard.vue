@@ -29,10 +29,10 @@ export type { OuiDashboardState, OuiLayoutItem, OuiWidgetValue };
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, ref, shallowRef, useId, watch, type RendererElement } from 'vue';
-import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
-import ToggleSwitch from 'primevue/toggleswitch';
+import Button from '../ui/Button.vue';
+import InputText from '../ui/InputText.vue';
+import Select from '../ui/Select.vue';
+import ToggleSwitch from '../ui/ToggleSwitch.vue';
 import OuiIcon from './OuiIcon.vue';
 import OuiMenu, { type OuiMenuItem } from './OuiMenu.vue';
 import { dashboard, edit, more, plus, settings as gear, trash, undo, x as close, check } from '../icons';

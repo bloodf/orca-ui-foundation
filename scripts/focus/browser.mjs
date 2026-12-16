@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import tailwindcss from '@tailwindcss/vite';
 import { launch } from '../../testing/chrome.mjs';
 
 export async function start() {
   const entry = fileURLToPath(new URL('./fixture.js', import.meta.url));
-  const [bundle] = await build({ configFile: false, logLevel: 'silent', plugins: [vue()],
-    define: { __VUE_OPTIONS_API__: true, __VUE_PROD_DEVTOOLS__: false, 'process.env.NODE_ENV': '"production"' },
+  const [bundle] = await build({ configFile: false, logLevel: 'silent', plugins: [tailwindcss(), vue()],
+    define: { __VUE_OPTIONS_API__: false, __VUE_PROD_DEVTOOLS__: false, 'process.env.NODE_ENV': '"production"' },
     build: { write: false, lib: { entry, name: 'FocusFixture', formats: ['iife'] } } });
   const code = bundle.output.find(o => o.type === 'chunk').code;
   const css = bundle.output.find(o => o.fileName.endsWith('.css')).source;

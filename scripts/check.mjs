@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import assert from 'node:assert/strict';
-import { licenseProblems } from './license-check.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(await readFile(resolve(root, 'manifest.json'), 'utf8'));
 const packageInfo = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
@@ -14,15 +13,13 @@ for (const [file, expected] of Object.entries(manifest.files)) {
   const actual = createHash('sha256').update(await readFile(resolve(root, file))).digest('hex');
   assert.equal(actual, expected, `Shared UI drift: ${file}`);
 }
-const licence = licenseProblems(await readFile(resolve(root, 'src/license.ts'), 'utf8'));
-assert.deepEqual(licence, [], licence.join('; '));
 const palettes = JSON.parse(await readFile(resolve(root, 'src/palette.json'), 'utf8'));
 function luminance(hex) {
   const rgb = hex.slice(1).match(/../g).map(x => parseInt(x, 16) / 255)
     .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
   return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722;
 }
-// Every foreground/background pair the preset, base.css and the shared components put together.
+// Every foreground/background pair the primitives (src/ui), base.css and the shared components put together.
 // 4.5 = text (WCAG AA), 3 = control boundaries, focus ring and other non-text marks.
 // Since 5.0 the surfaces are neutral (OrcaSlicer's own greys) and the same for every plugin, so each pair is checked once.
 const HUES = ['teal', 'sky', 'cobalt', 'violet', 'magenta', 'lime', 'orange'];

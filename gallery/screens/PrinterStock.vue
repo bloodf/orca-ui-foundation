@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import Button from 'primevue/button';
-import Checkbox from 'primevue/checkbox';
-import Column from 'primevue/column';
-import DataTable from 'primevue/datatable';
-import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
+import Button from '../../src/ui/Button.vue';
+import Checkbox from '../../src/ui/Checkbox.vue';
+import Column from '../../src/ui/Column.vue';
+import DataTable from '../../src/ui/DataTable.vue';
+import InputText from '../../src/ui/InputText.vue';
+import Select from '../../src/ui/Select.vue';
 import { OuiHint, OuiIcon, OuiLevel, OuiPageHeader, OuiPanel, OuiSpool, OuiStatus, OuiToolbar } from '../../src/components';
 import * as I from '../../src/icons';
 import { grams, param, t } from '../i18n';

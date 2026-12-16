@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import Button from 'primevue/button';
-import InputNumber from 'primevue/inputnumber';
-import Select from 'primevue/select';
-import SelectButton from 'primevue/selectbutton';
-import ToggleSwitch from 'primevue/toggleswitch';
+import Button from '../../src/ui/Button.vue';
+import InputNumber from '../../src/ui/InputNumber.vue';
+import Select from '../../src/ui/Select.vue';
+import SelectButton from '../../src/ui/SelectButton.vue';
+import ToggleSwitch from '../../src/ui/ToggleSwitch.vue';
 import { OuiBanner, OuiCamera, OuiControlRow, OuiEmpty, OuiHint, OuiIcon, OuiJob, OuiKeyValue, OuiPageHeader, OuiPanel, OuiReadout, OuiSetpoint, OuiSlot, OuiStatus } from '../../src/components';
 import * as I from '../../src/icons';
 import { t } from '../i18n';
@@ -161,6 +161,7 @@ const heat = { set: t('Set', 'Definir'), off: t('Off', 'Desligar'), target: t('T
 .kb-inline { display: inline-block; vertical-align: -2px; }
 .kb-move { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s3) var(--oui-s6); }
 .kb-jog { display: grid; grid-template-columns: repeat(3, 40px) 12px 40px; grid-template-rows: repeat(3, 28px); gap: 4px; }
-.kb-jog > .p-button { width: 100%; height: 100%; padding: 0; }
+.kb-jog > .oui-btn { width: 100%; height: 100%; padding: 0; }
+.kb-jog > .oui-btn.oui-btn-icon-only { width: 26px; }
 .kb-moveside { flex: 1 1 200px; }
 </style>

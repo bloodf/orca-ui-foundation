@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import tailwindcss from '@tailwindcss/vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { chromeSkip, launch } from '../testing/chrome.mjs';
 
@@ -19,8 +20,8 @@ let out, browser, page;
 before(async () => {
   if (!chrome) return;
   out = mkdtempSync(join(tmpdir(), 'oui-harness-'));
-  await build({ root: HARNESS, configFile: false, logLevel: 'silent', plugins: [vue(), viteSingleFile()],
-    define: { __VUE_OPTIONS_API__: true, __VUE_PROD_DEVTOOLS__: false }, build: { outDir: out, emptyOutDir: true } });
+  await build({ root: HARNESS, configFile: false, logLevel: 'silent', plugins: [tailwindcss(), vue(), viteSingleFile()],
+    define: { __VUE_OPTIONS_API__: false, __VUE_PROD_DEVTOOLS__: false }, build: { outDir: out, emptyOutDir: true } });
   browser = await launch();
 });
 after(async () => { await browser?.close(); if (out) rmSync(out, { recursive: true, force: true }); });

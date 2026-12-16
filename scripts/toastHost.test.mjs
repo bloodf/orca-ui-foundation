@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import tailwindcss from '@tailwindcss/vite';
 import { chromeSkip, launch } from '../testing/chrome.mjs';
 
 // Mount only the shared host and store. The page reserves space for a bottom bar and a classic scrollbar.
@@ -29,8 +30,8 @@ test('translated toast controls stay reachable on a narrow dock and in a full st
     },
   };
   const [bundle] = await build({
-    root: fileURLToPath(new URL('..', import.meta.url)), configFile: false, logLevel: 'silent', plugins: [vue(), fixture],
-    define: { __VUE_OPTIONS_API__: true, __VUE_PROD_DEVTOOLS__: false, 'process.env.NODE_ENV': '"production"' },
+    root: fileURLToPath(new URL('..', import.meta.url)), configFile: false, logLevel: 'silent', plugins: [tailwindcss(), vue(), fixture],
+    define: { __VUE_OPTIONS_API__: false, __VUE_PROD_DEVTOOLS__: false, 'process.env.NODE_ENV': '"production"' },
     build: { write: false, lib: { entry, name: 'ToastFixture', formats: ['iife'] } },
   });
   const browser = await launch();

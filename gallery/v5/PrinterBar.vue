@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import Button from 'primevue/button';
+import Button from '../../src/ui/Button.vue';
 import { OuiAppBar, OuiIcon, OuiStatus, type OuiState } from '../../src/components';
 import * as I from '../../src/icons';
 import { t } from '../i18n';

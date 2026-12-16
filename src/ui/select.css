@@ -1,0 +1,22 @@
+/* The closed field of Select and MultiSelect. */
+@layer theme, base, components, utilities;
+@layer components {
+  :is(.oui-select, .oui-multiselect) { display: inline-flex; position: relative; min-width: 0; color: var(--oui-text); background: var(--oui-surface); border: 1px solid var(--oui-control-border);
+    border-radius: 4px; cursor: pointer; user-select: none; -webkit-user-select: none; transition: background .12s, color .12s, border-color .12s, outline-color .12s, box-shadow .12s; }
+  :is(.oui-select, .oui-multiselect).oui-invalid { border-color: var(--oui-danger); }
+  :is(.oui-select, .oui-multiselect):not(.oui-disabled):is(:hover, :focus-within, :focus) { border-color: var(--oui-primary-mark); }
+  :is(.oui-select, .oui-multiselect):not(.oui-disabled):is(:focus-within, :focus) { outline: 2px solid var(--oui-primary-mark); outline-offset: 1px; }
+  :is(.oui-select, .oui-multiselect) :is([role='combobox'], input):focus-visible { outline: none; }
+  :is(.oui-select, .oui-multiselect).oui-disabled { background: var(--oui-raised); cursor: not-allowed; }
+  .oui-select-label { display: block; flex: 1 1 auto; min-width: 0; margin: 0; padding: 6px 10px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
+  input.oui-select-label { width: 1%; font: inherit; line-height: 18px; color: inherit; background: transparent; border: 0; border-radius: 4px; appearance: none; -webkit-appearance: none; cursor: default; }
+  .oui-select-placeholder, .oui-disabled .oui-select-label { color: var(--oui-muted); }
+  .oui-invalid .oui-select-placeholder { color: var(--oui-danger); }
+  :is(.oui-select-dropdown, .oui-multiselect-dropdown) { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 28px; color: var(--oui-muted); border-radius: 0 4px 4px 0; }
+  .oui-select-clear { display: flex; flex: 0 0 auto; align-self: center; color: var(--oui-muted); cursor: pointer; }
+  .oui-select-sm .oui-select-label, .oui-select-sm .oui-multiselect-label { font-size: 12px; }
+  .oui-select-sm .oui-select-label { padding: 3px 8px; }
+  .oui-select-fluid { display: flex; width: 100%; }
+  .oui-select-fluid input.oui-select-label { width: 1%; }
+  .oui-select-overlay { overflow: hidden; }
+}

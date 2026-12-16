@@ -1,6 +1,6 @@
 # Orca plugin family — visual system 5
 
-One system for Kobra Control, U1 Control, Spooler, Print Calculator, Organizer and Embedder. Vue 3 + PrimeVue 5, one preset on `aura-compat`, one palette, one icon set, and shared components for the structures the six pages have in common. Each plugin keeps its own name and mark.
+One system for Kobra Control, U1 Control, Spooler, Print Calculator, Organizer and Embedder. Vue 3 with the foundation's primitives (`src/ui/`, reka-ui and Tailwind CSS v4), one palette, one icon set, and shared components for the structures the six pages have in common. Each plugin keeps its own name and mark.
 
 5.0 replaces the 4.x direction. 4.x gave every plugin a coloured page: a solid accent app bar, accent-tinted surfaces, coloured module header strips and a filled hero. Inside OrcaSlicer that read as a different application in every tab. 5.0 is OrcaSlicer's own interface, continued.
 
@@ -76,7 +76,7 @@ Removed in 5.0: the per-accent surface sets (`violetBackground`, `violetSurface`
 | Colour | Where | How |
 |---|---|---|
 | Plugin hue | the mark tile; the 2 px line under the open app-bar tab | `OuiAppBar` does both. `tone="accent"` exists for one more highlight per plugin, if it earns it |
-| OrcaSlicer teal | the primary button; focus; checked, selected, progress | the preset |
+| OrcaSlicer teal | the primary button; focus; checked, selected, progress | the primitives |
 | Domain hue | the 16 px icon in a module header; the icon in a control row | `tone` on `OuiPanel`, `OuiControlRow`, `OuiIcon` |
 | State | `OuiStatus` chips, warning, error and success banners, toasts, level bars (green, amber when low, red when almost empty), a figure that is incomplete | the state tokens |
 | Heat | a heater's reading and its small chart: orange heating, green at target, blue cooling. Off is grey | `OuiSetpoint` |
@@ -142,7 +142,7 @@ Every generated or raster asset is recorded in `assets/manifest.json` (file, sou
 
 OrcaSlicer's three buttons, plus the quiet one:
 
-| Rank | PrimeVue | Looks like | Use |
+| Rank | Button | Looks like | Use |
 |---|---|---|---|
 | Primary | `<Button>` | OrcaSlicer's confirm button: solid teal | the one thing the view is for; at most one per view (Print, Save, Add spool) |
 | Everyday | `severity="secondary"` | OrcaSlicer's regular button: grey fill, text colour | the default for everything else |
@@ -279,7 +279,7 @@ Import each from `shared/src/components` (or its own `.vue` file).
 
 Classes: `.oui-page`, `.oui-dash` (`-top`, `-main`, `-side`, `-pair`), `.oui-split`, `.oui-controls`, `.oui-cards`, `.oui-skeleton`, `.oui-slot-badge`, `.oui-hero` (a neutral block for the one value a page is about), `.oui-stack`, `.oui-row`, `.oui-spacer`, `.oui-field`, `.oui-chip`, `.oui-label`, `.oui-meta`, `.oui-num`, `.oui-mono`, `.oui-truncate`, `.oui-well`, `.oui-divider`, `.oui-sr`.
 
-Use PrimeVue directly for controls (Button, InputText, InputNumber, Select, Checkbox, ToggleSwitch, SelectButton, Dialog, DataTable, ProgressBar). Do not wrap them, and do not restyle them locally: change the preset.
+Use the primitives in `src/ui/` directly for controls (Button, InputText, InputNumber, Select, Checkbox, ToggleSwitch, SelectButton, Dialog, DataTable, ProgressBar and the rest). Do not wrap them, and do not restyle them locally: change the primitive.
 
 ## Do and do not
 

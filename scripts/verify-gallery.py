@@ -1,4 +1,4 @@
-"""Local MOCK proof of the production Vue/PrimeVue artifact, never an Orca test."""
+"""Local MOCK proof of the production Vue artifact, never an Orca test."""
 from pathlib import Path
 import json
 import re
@@ -14,7 +14,7 @@ probe = """<script>setTimeout(async()=>{
  const find=t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t);
  const b=find('Vincular a T1'),s=getComputedStyle(b);
  const result={buttonBackground:s.backgroundColor,buttonColor:s.color,radius:s.borderRadius,font:s.fontSize,
- overflow:document.documentElement.scrollWidth>innerWidth,primeButtons:document.querySelectorAll('.p-button').length};
+ overflow:document.documentElement.scrollWidth>innerWidth,buttons:document.querySelectorAll('.oui-btn').length};
  b.click();await wait();
  const dialog=document.querySelector('[role=dialog]');result.dialogOpened=!!dialog;
  const confirm=[...dialog.querySelectorAll('button')].find(b=>b.textContent.trim()==='Vincular a T1');
@@ -28,7 +28,7 @@ page.write_text(html.replace("</body>", probe + "</body>"))
 chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 results = []
 for theme, width in [("light", 1280), ("dark", 1280), ("dark", 720)]:
-    with tempfile.TemporaryDirectory(prefix="orca-primevue-") as profile:
+    with tempfile.TemporaryDirectory(prefix="orca-ui-") as profile:
         common = [chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
                   "--disable-gpu", "--disable-background-networking", "--hide-scrollbars", "--no-first-run",
                   "--force-prefers-reduced-motion", f"--user-data-dir={profile}",
@@ -45,7 +45,7 @@ for theme, width in [("light", 1280), ("dark", 1280), ("dark", 720)]:
         print(theme, width, json.dumps(data))
         assert data["dialogOpened"] and data["dialogClosed"] and data["confirmationCompleted"]
         assert not data["overflow"] and data["font"] == "14px" and data["radius"] == "6px"
-        run = subprocess.run(common + [f"--screenshot={evidence}/MOCK-primevue-{theme}-{width}.png", url],
+        run = subprocess.run(common + [f"--screenshot={evidence}/MOCK-ui-{theme}-{width}.png", url],
                              capture_output=True, text=True, timeout=60)
         (evidence / f"render-{theme}-{width}.log").write_text(run.stdout + run.stderr)
         assert run.returncode == 0

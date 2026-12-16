@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, useId, watch, watchEffect } from 'vue';
-import Button from 'primevue/button';
-import Select from 'primevue/select';
+import Button from '../ui/Button.vue';
+import Select from '../ui/Select.vue';
 import OuiConfirm from './OuiConfirm.vue';
 import OuiMenu, { type OuiMenuItem } from './OuiMenu.vue';
 import OuiEmpty from './OuiEmpty.vue';
@@ -762,7 +762,7 @@ function onDetailFocus({ target, relatedTarget }: FocusEvent) {
           :data-dragged="(dragKind === 'folder' && dragging.includes(node.folder.id)) || undefined" @click="openFolder(node.folder.id)" @focus="treeFocus = node.folder.id"
           @contextmenu="onFolderMenu($event, node.folder.id)" @pointerdown="onFolderPointerDown($event, node.folder.id)" @dragstart.prevent>
           <span class="oui-files-twisty" :data-branch="node.branch || undefined" aria-hidden="true" @click.stop="node.branch && toggle(node.folder.id)"><OuiIcon v-if="node.branch" :icon="node.open ? chevronDown : chevronRight" :size="14" /></span>
-          <OuiIcon :icon="folderIcon" :size="15" /><template v-if="editing?.op === 'rename' && editing.id === node.folder.id"><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
+          <OuiIcon :icon="folderIcon" :size="15" /><template v-if="editing?.op === 'rename' && editing.id === node.folder.id"><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="oui-input oui-input-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
               :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
               <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></template><span v-else class="oui-truncate oui-files-foldername">{{ node.folder.name }}</span>
@@ -770,7 +770,7 @@ function onDetailFocus({ target, relatedTarget }: FocusEvent) {
         </div>
         <div v-if="editing?.op === 'new' && !editing.inList && editing.id === node.folder.id" role="treeitem" class="oui-files-newfolder" :aria-level="node.depth + 1" :style="{ paddingInlineStart: 4 + node.depth * 16 + 'px' }">
           <span class="oui-files-twisty" aria-hidden="true" /><OuiIcon :icon="folderIcon" :size="15" />
-          <span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
+          <span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="oui-input oui-input-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
               :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
               <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span>
@@ -820,14 +820,14 @@ function onDetailFocus({ target, relatedTarget }: FocusEvent) {
           </tr></thead>
           <tbody v-if="loading"><tr v-for="n in 6" :key="n" class="oui-files-skeleton"><td /><td><span class="oui-skeleton" :style="{ width: 40 + (n * 37) % 45 + '%' }" /></td><td v-for="c in columns ?? []" :key="c.key" class="oui-files-extra"><span class="oui-skeleton" /></td><td><span class="oui-skeleton" /></td><td class="oui-files-col-modified"><span class="oui-skeleton" /></td></tr></tbody>
           <tbody v-else>
-            <tr v-if="editing?.op === 'new' && editing.inList" class="oui-files-newrow"><td /><td :colspan="3 + (columns?.length ?? 0)"><div class="oui-files-name"><OuiThumb :size="32" :icon="folderIcon" /><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
+            <tr v-if="editing?.op === 'new' && editing.inList" class="oui-files-newrow"><td /><td :colspan="3 + (columns?.length ?? 0)"><div class="oui-files-name"><OuiThumb :size="32" :icon="folderIcon" /><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="oui-input oui-input-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
               :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
               <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></div></td></tr>
             <tr v-for="f in rows" :key="f.id" class="oui-files-row" :data-file="f.id" :aria-selected="picked.has(f.id) && !looking" :aria-current="(looking && looked === f.id) || undefined" :tabindex="(rowFocus ?? rows[0].id) === f.id ? 0 : -1"
               :data-dragged="dragging.includes(f.id) || undefined" @click="onRowClick($event, f.id)" @dblclick="emit('open', f.id)" @focus="rowFocus = f.id" @pointerdown="onRowPointerDown($event, f.id)" @contextmenu="onFileMenu($event, f.id)" @dragstart.prevent>
               <td class="oui-files-check" @click.stop><input type="checkbox" tabindex="-1" :checked="picked.has(f.id) && !looking" :aria-label="labels.select(f.name)" @click="onCheck($event, f.id)"></td>
-              <td><div class="oui-files-name"><OuiThumb :src="f.thumb" :size="32" :icon="fileIcon" /><template v-if="editing?.op === 'rename' && editing.id === f.id"><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
+              <td><div class="oui-files-name"><OuiThumb :src="f.thumb" :size="32" :icon="fileIcon" /><template v-if="editing?.op === 'rename' && editing.id === f.id"><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="oui-input oui-input-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
               :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
               <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></template>
@@ -840,14 +840,14 @@ function onDetailFocus({ target, relatedTarget }: FocusEvent) {
         <div v-else ref="table" class="oui-files-cards" role="grid" aria-multiselectable="true" :aria-busy="loading || busy || undefined" @keydown="onTableKey">
           <template v-if="loading"><div v-for="n in 8" :key="n" class="oui-files-card oui-files-skeleton"><span class="oui-skeleton oui-files-cardpic" /><span class="oui-skeleton" /></div></template>
           <template v-else>
-            <div v-if="editing?.op === 'new' && editing.inList" class="oui-files-card oui-files-newrow"><span class="oui-files-cardpic"><OuiIcon :icon="folderIcon" :size="40" /></span><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
+            <div v-if="editing?.op === 'new' && editing.inList" class="oui-files-card oui-files-newrow"><span class="oui-files-cardpic"><OuiIcon :icon="folderIcon" :size="40" /></span><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="oui-input oui-input-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
               :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
               <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></div>
             <div v-for="f in rows" :key="f.id" role="row" class="oui-files-row oui-files-card" :title="f.name" :data-file="f.id" :aria-selected="picked.has(f.id) && !looking" :aria-current="(looking && looked === f.id) || undefined" :tabindex="(rowFocus ?? rows[0].id) === f.id ? 0 : -1"
               :data-dragged="dragging.includes(f.id) || undefined" @click="onRowClick($event, f.id)" @dblclick="emit('open', f.id)" @focus="rowFocus = f.id" @pointerdown="onRowPointerDown($event, f.id)" @contextmenu="onFileMenu($event, f.id)" @dragstart.prevent>
               <span role="gridcell" class="oui-files-cardpic"><img v-if="f.thumb" :src="f.thumb" alt="" draggable="false" loading="lazy"><OuiIcon v-else :icon="fileIcon" :size="40" /></span>
-              <span role="gridcell" class="oui-files-cardtext"><template v-if="editing?.op === 'rename' && editing.id === f.id"><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="p-inputtext p-inputtext-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
+              <span role="gridcell" class="oui-files-cardtext"><template v-if="editing?.op === 'rename' && editing.id === f.id"><span class="oui-files-newname"><input :ref="onField" v-model="editing.name" class="oui-input oui-input-sm" data-files-newname :aria-label="labels.folderName ?? labels.newFolder ?? T.name"
               :readonly="editing.busy" :aria-busy="editing.busy || undefined" :aria-invalid="!!editing.error || undefined" :aria-describedby="editing.error ? nameErrorId : undefined" maxlength="300"
               @keydown="onFieldKey" @input="editing.error = ''" @blur="onFieldBlur" @click.stop @dblclick.stop @pointerdown.stop>
               <span v-if="editing.error" :id="nameErrorId" class="oui-files-nameerror" role="alert">{{ editing.error }}</span></span></template>
@@ -1027,7 +1027,7 @@ html[data-oui-drag='refused'], html[data-oui-drag='refused'] * { cursor: not-all
 /* At high zoom the checkbox and size columns alone can be wider than the pane. */
 @container oui-files (max-width: 200px) {
   .oui-files-toolbar, .oui-files-bar { padding-inline: 6px; }
-  .orca-ui :is(.oui-files-tools, .oui-files-bar) .p-button { padding-inline: 3px; white-space: normal; overflow-wrap: anywhere; }
+  .orca-ui :is(.oui-files-tools, .oui-files-bar) .oui-btn { padding-inline: 3px; white-space: normal; overflow-wrap: anywhere; }
   .oui-files-table :is(th, td) { padding-inline: 2px; }
   .oui-files-table :is(th, td).oui-files-check { width: 22px; padding-inline-start: 3px; }
   .oui-files-table th.oui-files-col-size { width: min(44%, 60px); }

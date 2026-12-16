@@ -24,10 +24,10 @@ defineProps<{ label: string; for?: string; hint?: string; error?: string; /** Co
 .oui-formrow-label { display: grid; gap: 1px; min-width: 0; }
 .oui-formrow-label > :first-child { font-weight: 600; }
 .oui-formrow-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--oui-s2); min-width: 0; }
-.oui-formrow-control > :where(.p-inputtext, .p-password) { flex: 1 1 160px; min-width: 0; max-width: 100%; }
-.oui-formrow-control > :where(.p-inputnumber) { flex: 0 1 220px; min-width: 0; max-width: 100%; }
-.oui-formrow-control > :where(.p-select) { flex: 1 1 220px; min-width: 0; max-width: min(100%, 340px); }
-.oui-formrow-control > :where(.p-select-fluid, .p-inputnumber-fluid) { flex: 1 1 160px; max-width: 100%; }
+.oui-formrow-control > :where(.oui-input, .oui-password) { flex: 1 1 160px; min-width: 0; max-width: 100%; }
+.oui-formrow-control > :where(.oui-inputnumber) { flex: 0 1 220px; min-width: 0; max-width: 100%; }
+.oui-formrow-control > :where(.oui-select) { flex: 1 1 220px; min-width: 0; max-width: min(100%, 340px); }
+.oui-formrow-control > :where(.oui-select-fluid, .oui-inputnumber-fluid) { flex: 1 1 160px; max-width: 100%; }
 .oui-formrow-error { flex: 1 0 100%; font-size: var(--oui-text-sm); color: var(--oui-danger); }
 .oui-formrow[data-end] .oui-formrow-control { justify-content: flex-end; }
 .oui-formrow[data-end] .oui-formrow-error { text-align: end; }

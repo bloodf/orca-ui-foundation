@@ -23,11 +23,11 @@ try {
       const until = async (test) => { const deadline = performance.now() + 8000; while (!test()) { if (performance.now() > deadline) throw new Error('UI condition timed out'); await new Promise(r => setTimeout(r, 20)); } };
       const find = text => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text);
       await until(() => find('Link to T1'));
-      await new Promise(r => setTimeout(r, 400)); // PrimeVue 5 eases the theme in on mount
+      await new Promise(r => setTimeout(r, 400)); // let the theme colours ease in
       const button = find('Link to T1'), style = getComputedStyle(button);
       const result = { buttonBackground: style.backgroundColor, buttonColor: style.color, radius: style.borderRadius,
         font: style.fontSize, overflow: document.documentElement.scrollWidth > innerWidth,
-        primeButtons: document.querySelectorAll('.p-button').length,
+        buttons: document.querySelectorAll('.oui-btn').length,
         // Every spool: its render level, the unknown flag, the "?" badge and whether the winding is drawn.
         spools: [...document.querySelectorAll('.oui-spool')].map(s => ({ level: s.dataset.level, unknown: s.hasAttribute('data-unknown'),
           badge: s.querySelector('.oui-spool-unknown')?.textContent ?? null, wind: !!s.querySelector('.oui-spool-wind'),
@@ -36,12 +36,12 @@ try {
       result.dialogOpened = true;
       const dialog = document.querySelector('[role=dialog]');
       // Confirm once the dialog has finished opening, as a person would. Confirming in the same frame it appears
-      // left it open in about 1 run in 9 under reduced motion (PrimeVue's enter and leave overlap); not root-caused.
+      // left it open in about 1 run in 9 under reduced motion (seen with the 5.x dialog; not root-caused).
       await new Promise(r => setTimeout(r, 300));
       [...dialog.querySelectorAll('button')].find(b => b.textContent.trim() === 'Link to T1').click();
       try { await until(() => !document.querySelector('[role=dialog]')); }
       catch { // Say what state the dialog was left in, so a stuck close can be diagnosed from the log.
-        const d = document.querySelector('[role=dialog]'), mask = d.closest('.p-dialog-mask') ?? d.parentElement, cs = getComputedStyle(d);
+        const d = document.querySelector('[role=dialog]'), mask = d.closest('.oui-dialog-mask') ?? d.parentElement, cs = getComputedStyle(d);
         const frames = await Promise.race([new Promise(r => requestAnimationFrame(() => r(true))), new Promise(r => setTimeout(() => r(false), 1000))]);
         throw new Error((frames ? '' : 'FRAMES_STALLED ') + 'Dialog did not close: ' + JSON.stringify({ frames, confirmed: document.body.textContent.includes('Mock link done.'), hidden: document.hidden,
           dialog: [...d.attributes].map(a => a.name + '=' + a.value.slice(0, 50)), mask: [...mask.attributes].map(a => a.name + '=' + a.value.slice(0, 70)),
@@ -50,8 +50,9 @@ try {
       result.dialogClosed = true;
       result.confirmationCompleted = document.body.textContent.includes('Mock link done.');
       await new Promise(r => setTimeout(r, 500));
-      result.licenseBanner = !!document.getElementById('p-license-host');
-      result.motion = [...document.querySelectorAll('.p-button, .p-progressbar-value, .oui-status-dot, .oui-empty-spin, .oui-appbar-tab')].flatMap(el =>
+      // Nothing of the 5.x component library may be left: no licence banner, class or name.
+      result.licenseBanner = !!document.querySelector('#p-license-host, [class^="p-"], [class*=" p-"]') || /PrimeVue|PrimeUI/.test(document.body.textContent);
+      result.motion = [...document.querySelectorAll('.oui-btn, .oui-progressbar-value, .oui-spinner, .oui-status-dot, .oui-empty-spin, .oui-appbar-tab')].flatMap(el =>
         [null, '::before', '::after'].map(pseudo => {
           const cs = getComputedStyle(el, pseudo);
           return { transition: cs.transitionDuration, animation: cs.animationDuration, iterations: cs.animationIterationCount };
@@ -81,8 +82,9 @@ try {
     data.focus = focused.result.value;
     results.push({ theme, width, reduced, ...data });
     assert(data.dialogOpened && data.dialogClosed && data.confirmationCompleted && !data.overflow);
-    assert(!data.licenseBanner, 'PrimeUI license banner shown');
-    assert.equal(data.font, '13px'); assert.equal(data.radius, '4px');   // Button root borderRadius in src/theme.ts
+    assert(!data.licenseBanner, 'PrimeVue/PrimeUI element or text shown');
+    assert(data.buttons > 0, 'No foundation button rendered');
+    assert.equal(data.font, '13px'); assert.equal(data.radius, '4px');   // .oui-btn radius (metrics in src/theme.ts)
     // Unknown amount with a colour: the full reel in that colour plus the "?" badge; with no colour: the bare reel, no badge.
     const unknownSpools = data.spools.filter(s => s.unknown);
     assert(unknownSpools.length >= 3 && unknownSpools.some(s => s.slot === 'T2'), `Unknown spools missing: ${JSON.stringify(data.spools)}`);

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue';
-import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
+import Button from '../ui/Button.vue';
+import InputText from '../ui/InputText.vue';
 import OuiConfirm from './OuiConfirm.vue';
 import OuiEmpty from './OuiEmpty.vue';
 import OuiFormRow from './OuiFormRow.vue';
@@ -150,16 +150,16 @@ function afterRemove() {
 .oui-printer[data-editing] { display: block; padding-block: var(--oui-s2); }
 .oui-printer-edit .oui-formrow { padding-inline: 0; }
 .oui-printer-editactions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--oui-s2); padding-top: var(--oui-s1); }
-.oui-printer > .p-inputtext { flex: 1 1 140px; min-width: 0; }
+.oui-printer > .oui-input { flex: 1 1 140px; min-width: 0; }
 .oui-printer-id { display: grid; flex: 1 1 auto; min-width: 0; }
 /* Only the name gives way: "In use" and the buttons keep their size, so the action column lines up row by row. */
-.oui-printer > :not(.oui-printer-id, .p-inputtext) { flex: none; }
+.oui-printer > :not(.oui-printer-id, .oui-input) { flex: none; }
 .oui-printer > [data-test='printer-use'], .oui-printer > [data-test='printer-active'] { min-width: 72px; justify-content: center; }
 /* Where subgrid is supported every row shares one set of columns: "In use" and Use are one width in any language. */
 @supports (grid-template-columns: subgrid) {
   .oui-printers { grid-template-columns: minmax(0, 1fr) repeat(3, auto); column-gap: var(--oui-s2); }
   .oui-printer { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
-  .oui-printer > .p-inputtext { grid-column: 1 / -1; }
+  .oui-printer > .oui-input { grid-column: 1 / -1; }
   .oui-printer > [data-test='printer-use'], .oui-printer > [data-test='printer-active'] { justify-self: stretch; width: auto; }
 }
 </style>

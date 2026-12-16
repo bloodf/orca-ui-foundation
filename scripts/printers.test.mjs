@@ -60,7 +60,7 @@ test('same-name printers: the detail (or address) tells them apart', async () =>
   assert.equal(nameTaken(list, list[0]), true); assert.equal(nameTaken(list, list[2]), false);
 });
 
-test('OuiPrinterSelect never passes `loading` to PrimeVue Select (it swallows Tab: a keyboard trap)', () => {
+test('OuiPrinterSelect never passes `loading` to Select (it swallows Tab: a keyboard trap)', () => {
   const src = readFileSync(new URL('../src/components/OuiPrinterSelect.vue', import.meta.url), 'utf8');
   assert.doesNotMatch(src.split('<template>')[1], /:loading=/);
   assert.match(src, /aria-busy/);

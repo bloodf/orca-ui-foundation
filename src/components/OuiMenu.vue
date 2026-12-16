@@ -13,7 +13,7 @@ import type { OuiIconData } from '../icons';
  * Opened by a button's click (`@click="menu.isOpen ? menu.close(true) : menu.open($event, items)"`), a press on that button
  * does not close it first, so the click can: give the button `aria-haspopup="menu"` and `:aria-expanded="menu?.isOpen"`.
  * `label` names the menu for screen readers.
- * Its own few lines rather than PrimeVue's ContextMenu (36 kB in a page).
+ * Its own few lines rather than a context-menu library.
  */
 export interface OuiMenuItem { label: string; icon?: OuiIconData; danger?: boolean; disabled?: boolean; /** A line above this item. */ separator?: boolean; run: () => void;
   /** A test hook, set as data-menu on the item. */ id?: string }

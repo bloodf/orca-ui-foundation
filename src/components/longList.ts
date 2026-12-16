@@ -1,5 +1,5 @@
 /*
- * virtualScrollerOptions for a PrimeVue Select, MultiSelect or Listbox whose options can run into the thousands (spools,
+ * virtualScrollerOptions for a ui/ Select, MultiSelect or Listbox whose options can run into the thousands (spools,
  * filament presets): past LONG_LIST options only the rows in view are drawn, each exactly `itemSize` px tall, so opening
  * 2000 spools costs what opening 20 does. A shorter list keeps the plain list and its natural height (the virtual one is
  * always scrollHeight tall).

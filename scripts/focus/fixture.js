@@ -1,8 +1,7 @@
 // Synthetic panel data. Use the shipped styles and controls, with no app, storage or bridge.
 import { createApp, reactive, ref, h } from 'vue';
-import PrimeVue from 'primevue/config';
-import Dialog from 'primevue/dialog';
-import { palette, primeVueOptions } from '../../src';
+import { palette } from '../../src';
+import Dialog from '../../src/ui/Dialog.vue';
 import '../../src/base.css';
 import { useFileBackend } from '../../src/components/fileBackend';
 import OuiAppBar from '../../src/components/OuiAppBar.vue';
@@ -95,6 +94,4 @@ const render = () => s.nested ? [
 for (const [role, colour] of Object.entries(palette.light))
   document.documentElement.style.setProperty('--oui-' + role.replace(/[A-Z]/g, c => '-' + c.toLowerCase()), colour);
 document.body.className = 'orca-ui';
-createApp(() => [render(), button('outside', record('outside'))])
-  .use(PrimeVue, primeVueOptions('en'))
-  .mount('#app');
+createApp(() => [render(), button('outside', record('outside'))]).mount('#app');

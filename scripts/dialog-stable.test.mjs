@@ -5,6 +5,7 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import tailwindcss from '@tailwindcss/vite';
 import { chromeSkip, launch } from '../testing/chrome.mjs';
 
 const skip = chromeSkip();
@@ -46,8 +47,8 @@ before(async () => {
         });`;
     },
   };
-  const [bundle] = await build({ configFile: false, logLevel: 'silent', plugins: [vue(), fixture],
-    define: { __VUE_OPTIONS_API__: true, __VUE_PROD_DEVTOOLS__: false, 'process.env.NODE_ENV': '"production"' },
+  const [bundle] = await build({ configFile: false, logLevel: 'silent', plugins: [tailwindcss(), vue(), fixture],
+    define: { __VUE_OPTIONS_API__: false, __VUE_PROD_DEVTOOLS__: false, 'process.env.NODE_ENV': '"production"' },
     build: { write: false, lib: { entry, name: 'DialogStableFixture', formats: ['iife'] } } });
   css = bundle.output.find(o => o.fileName.endsWith('.css')).source;
   js = bundle.output.find(o => o.type === 'chunk').code;

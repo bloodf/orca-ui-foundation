@@ -1,0 +1,21 @@
+/* Panels portaled into <body> and the option lists in them: Select, MultiSelect, Listbox, Menu. */
+@layer theme, base, components, utilities;
+@layer components {
+  .oui-overlay { box-sizing: border-box; color: var(--oui-text); background: var(--oui-surface); border: 1px solid var(--oui-border); border-radius: 6px;
+    box-shadow: var(--oui-shadow-overlay); font-size: 13px; line-height: 1.4; z-index: 1101; }
+  .oui-overlay-animated { animation: oui-overlay-in .12s var(--oui-ease); }
+  .oui-options { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 4px; list-style: none; outline: none; }
+  .oui-option { display: flex; align-items: center; gap: 6.5px; position: relative; overflow: hidden; margin: 0; padding: 6px 8px; border-radius: 4px; color: var(--oui-text);
+    text-align: start; white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none; outline: none; }
+  .oui-option:is([data-highlighted], .oui-option-focused) { background: var(--oui-control); }
+  .oui-option:is([data-state='checked'], .oui-option-selected) { background: var(--oui-primary-soft); }
+  .oui-option:is([data-disabled], .oui-option-disabled) { opacity: .45; cursor: not-allowed; pointer-events: none; }
+  .oui-option-group { margin: 0; padding: 6.5px 9.75px; color: var(--oui-muted); font-weight: 600; text-align: start; cursor: default; }
+  .oui-option-empty { padding: 6px 8px; white-space: normal; }
+  .oui-list-header { padding: 6.5px 13px 3.25px; }
+  .oui-list-filter { position: relative; }
+  .oui-list-filter > .oui-input { width: 100%; padding-inline-end: 34px; }
+  .oui-list-filter > .oui-glyph { position: absolute; top: 50%; inset-inline-end: 10px; margin-top: -7px; color: var(--oui-muted); pointer-events: none; }
+  .oui-list-container { overflow: auto; }
+}
+@keyframes oui-overlay-in { from { opacity: 0; transform: scaleY(.95); } }

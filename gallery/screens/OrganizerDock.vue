@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import Button from 'primevue/button';
-import InputNumber from 'primevue/inputnumber';
-import Select from 'primevue/select';
+import Button from '../../src/ui/Button.vue';
+import InputNumber from '../../src/ui/InputNumber.vue';
+import Select from '../../src/ui/Select.vue';
 import { OuiAppBar, OuiBanner, OuiEmpty, OuiIcon, OuiJob, OuiKeyValue, OuiPanel, OuiSavedCopy, OuiStatus } from '../../src/components';
 import * as I from '../../src/icons';
 import { t } from '../i18n';
@@ -79,7 +79,7 @@ const path = '/example/user/Library/Application Support/OrcaSlicer/plugins/stora
 .od-grid { display: grid; gap: var(--oui-s3); align-items: start; }
 .od-form { display: grid; gap: var(--oui-s3); align-content: start; }
 .od-actions { display: grid; gap: var(--oui-s2); }
-.od-actions > .p-button { min-height: 40px; font-size: 14px; }
+.od-actions > .oui-btn { min-height: 40px; font-size: 14px; }
 .od-card { padding: var(--oui-s3); border-radius: var(--oui-radius-lg); background: var(--oui-surface); box-shadow: inset 0 0 0 1px var(--oui-border), var(--oui-shadow-panel); overflow: hidden; }
 .od-adv > summary { display: flex; align-items: center; gap: 6px; min-height: 28px; font-weight: 600; cursor: pointer; list-style: none; border-radius: var(--oui-radius); }
 .od-adv > summary::-webkit-details-marker { display: none; }

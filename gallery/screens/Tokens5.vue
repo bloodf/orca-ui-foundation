@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import Button from 'primevue/button';
-import Checkbox from 'primevue/checkbox';
-import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
-import ToggleSwitch from 'primevue/toggleswitch';
+import Button from '../../src/ui/Button.vue';
+import Checkbox from '../../src/ui/Checkbox.vue';
+import InputText from '../../src/ui/InputText.vue';
+import Select from '../../src/ui/Select.vue';
+import ToggleSwitch from '../../src/ui/ToggleSwitch.vue';
 import { OuiAppBar, OuiIcon, OuiPageHeader, OuiPanel, OuiStatus } from '../../src/components';
 import { palette } from '../../src';
 import * as I from '../../src/icons';
@@ -60,7 +60,7 @@ const PLUGINS: [string, keyof typeof MARKS, keyof typeof palette.light][] = [['K
     </OuiPanel>
 
     <div class="oui-dash-pair">
-      <OuiPanel title="Controls in this theme" :icon="I.settings" meta="PrimeVue through the 5.0 preset">
+      <OuiPanel title="Controls in this theme" :icon="I.settings" meta="The ui/ primitives in this theme">
         <div class="oui-stack">
           <div class="oui-row"><Button label="Regular" severity="secondary" /><Button label="Confirm" /><Button label="Quiet" severity="secondary" text /><Button label="Stop print" severity="danger" outlined /><Button label="Emergency stop" severity="danger" /><Button label="Disabled" severity="secondary" disabled /></div>
           <div class="oui-row"><InputText v-model="text" style="width: 120px" aria-label="Layer height" /><Select v-model="pick" :options="['Generic PLA', 'Generic PETG']" aria-label="Filament" />

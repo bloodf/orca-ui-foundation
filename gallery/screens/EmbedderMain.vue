@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import Button from 'primevue/button';
-import Checkbox from 'primevue/checkbox';
-import InputNumber from 'primevue/inputnumber';
-import Select from 'primevue/select';
-import SelectButton from 'primevue/selectbutton';
+import Button from '../../src/ui/Button.vue';
+import Checkbox from '../../src/ui/Checkbox.vue';
+import InputNumber from '../../src/ui/InputNumber.vue';
+import Select from '../../src/ui/Select.vue';
+import SelectButton from '../../src/ui/SelectButton.vue';
 import { OuiAppBar, OuiIcon, OuiKeyValue, OuiPanel, OuiStatus } from '../../src/components';
 import * as I from '../../src/icons';
 import { t } from '../i18n';

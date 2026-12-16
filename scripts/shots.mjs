@@ -145,11 +145,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         const deadline = performance.now() + 8000;
         while (!document.querySelector('#app > *')) { if (performance.now() > deadline) throw new Error('page did not mount'); await new Promise(r => setTimeout(r, 20)); }
         await document.fonts.ready; await new Promise(r => setTimeout(r, 450));
-        const over = [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('.p-datatable, [data-scroll-x], .oui-appbar-tabs, .oui-settings-nav, .oui-files-scroll, .oui-sr'); })
+        const over = [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('.oui-datatable, [data-scroll-x], .oui-appbar-tabs, .oui-settings-nav, .oui-files-scroll, .oui-sr'); })
           .slice(0, 4).map(e => e.tagName.toLowerCase() + '.' + String(e.className).slice(0, 50));
-        const clipped = [...document.querySelectorAll('.p-button-label, .oui-appbar-tab, .oui-status-label, .oui-label')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis')
+        const clipped = [...document.querySelectorAll('.oui-btn-label, .oui-appbar-tab, .oui-status-label, .oui-label')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis')
           .slice(0, 4).map(e => e.textContent.trim().slice(0, 30));
-        return { font: getComputedStyle(document.body).fontFamily.split(',')[0], fontLoaded: document.fonts.check("13px Manrope"), overflowX: document.documentElement.scrollWidth > innerWidth + 1, over, clipped, nested: ${NEST}, pageHeight: document.documentElement.scrollHeight, license: !!document.getElementById('p-license-host') };
+        return { font: getComputedStyle(document.body).fontFamily.split(',')[0], fontLoaded: document.fonts.check("13px Manrope"), overflowX: document.documentElement.scrollWidth > innerWidth + 1, over, clipped, nested: ${NEST}, pageHeight: document.documentElement.scrollHeight, license: !!document.querySelector('#p-license-host, [class^="p-"], [class*=" p-"]') || /PrimeVue|PrimeUI/.test(document.body.textContent) };
       })()` });
       if (result.exceptionDetails) { problems.push(`${name}: ${result.exceptionDetails.exception?.description ?? result.exceptionDetails.text}`); continue; }
       const m = result.result.value;
@@ -173,7 +173,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       // 5.17.1: a printer's Edit form says what is wrong under the field; Remove asks first.
       if (state === 'printers-error' && !(await evaluate(`document.querySelector('[data-test="printer-edit-form"] .oui-formrow-error')?.textContent.trim()`))) bad.push('no message under the edited address');
       if (state === 'printers-edit' && !(await evaluate(`!!document.querySelector('[data-test="printer-edit-form"] [data-test="printer-edit-address"]')`))) bad.push('the Edit form did not open');
-      if (state === 'printers-remove' && !(await evaluate(`!!document.querySelector('.p-dialog')`))) bad.push('Remove did not ask');
+      if (state === 'printers-remove' && !(await evaluate(`!!document.querySelector('.oui-dialog')`))) bad.push('Remove did not ask');
       if (option === 'fill') {
         const page = rgb(await evaluate(`getComputedStyle(document.body).backgroundColor`));
         for (const x of [2, Math.round(width / 2), width - 3]) {
@@ -398,18 +398,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           // offers neither delete nor move, is not a place to move to, and its rows cannot be dragged.
           const actions = document.querySelector('.oui-files-toolbar > .oui-files-path + .oui-files-folderactions'); out.push(actions ? 'folder-actions' + actions.querySelectorAll('button').length : 'NO-FOLDER-ACTIONS');
           click(rows()[0], { ctrlKey: true }); await tick(); const move = document.querySelector('.oui-files-move'); out.push(move ? 'move-offered' : 'NO-MOVE'); move?.click(); await wait();
-          out.push([...document.querySelectorAll('.p-select-option')].some(o => /Timelapses/.test(o.textContent)) ? 'READONLY-IS-A-TARGET' : 'not-a-target'); document.body.click(); await tick();
+          out.push([...document.querySelectorAll('.oui-select-option')].some(o => /Timelapses/.test(o.textContent)) ? 'READONLY-IS-A-TARGET' : 'not-a-target'); document.body.click(); await tick();
           click(document.querySelector('[data-folder="camera"]')); await wait(); out.push(rows().length); click(rows()[0]); await tick(); out.push(count());
           // 5.14: looking at a file (a plain click) arms nothing: its box is not ticked and the bar offers no Delete. Ticking it selects it.
-          out.push(document.querySelector('.oui-files-bar .p-button-danger') || rows()[0].querySelector('input').checked ? 'LOOK-ARMS' : 'look-only');
+          out.push(document.querySelector('.oui-files-bar .oui-btn-danger') || rows()[0].querySelector('input').checked ? 'LOOK-ARMS' : 'look-only');
           rows()[0].querySelector('input').click(); await tick(); out.push(count() + (rows()[0].querySelector('input').checked ? '-ticked' : '-UNTICKED'));
-          out.push(document.querySelector('.oui-files-bar .p-button-danger')?.disabled ? 'no-delete' : 'DELETE-ON'); out.push(rows()[0].draggable ? 'DRAGGABLE' : 'fixed');
-          out.push(document.querySelector('.oui-files-move')?.classList.contains('p-disabled') === false ? 'MOVE-ON' : 'no-move');
+          out.push(document.querySelector('.oui-files-bar .oui-btn-danger')?.disabled ? 'no-delete' : 'DELETE-ON'); out.push(rows()[0].draggable ? 'DRAGGABLE' : 'fixed');
+          out.push(document.querySelector('.oui-files-move')?.classList.contains('oui-disabled') === false ? 'MOVE-ON' : 'no-move');
           key(rows()[0], 'Delete'); await wait(); out.push(document.querySelector('[data-dlg="confirm"]') ? 'ASKED' : 'not-asked');
           // 5.14: with one file looked at and focus moved to another row, Delete asks about the row that has focus.
           click(document.querySelector('[data-folder="local/gifts"]')); await wait(); click(rows()[0]); await tick(); const other = rows()[1]; other.focus(); key(other, 'ArrowDown'); await tick();
           const focused = document.activeElement.querySelector('[title]')?.title, lookedAt = rows()[0].querySelector('[title]')?.title; key(document.activeElement, 'Delete'); await wait();
-          const named = [...document.querySelectorAll('.p-dialog .oui-files-names li')].map(li => li.textContent.trim());
+          const named = [...document.querySelectorAll('.oui-dialog .oui-files-names li')].map(li => li.textContent.trim());
           out.push(named.length === 1 && named[0] === focused && focused !== lookedAt ? 'delete-is-for-the-focused-row' : 'DELETE-FOR ' + named.join('+') + ' focus ' + focused);
           document.querySelector('[data-dlg="cancel"]')?.click(); await wait(); click(document.querySelector('[data-folder="camera"]')); await wait();
           return out.join(','); })()`);
@@ -455,7 +455,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           click(rows()[0]); await tick(); click(rows()[3], { shiftKey: true }); await tick(); click(rows()[6], { ctrlKey: true }); await tick(); out.push(count());
           out.push(document.querySelector('.oui-files-move') ? 'MOVE' : 'no-move'); out.push(rows()[0].draggable ? 'DRAGGABLE' : 'fixed');
           const head = document.querySelector('.oui-files-table thead input'); head.click(); await tick(); out.push(count()); key(rows()[0], 'Escape'); await tick(); out.push(count());
-          click(rows()[1]); await tick(); click(rows()[2], { ctrlKey: true }); await tick(); document.querySelector('.oui-files-bar .p-button-danger').click(); await new Promise(r => setTimeout(r, 400));
+          click(rows()[1]); await tick(); click(rows()[2], { ctrlKey: true }); await tick(); document.querySelector('.oui-files-bar .oui-btn-danger').click(); await new Promise(r => setTimeout(r, 400));
           const yes = document.querySelector('[data-dlg="confirm"]'); out.push(yes ? 'asked' : 'NOT-ASKED'); yes?.click(); await new Promise(r => setTimeout(r, 400)); out.push(rows().length); out.push(count());
           return out.join(','); })()`);
         if (got !== 'no-tree,newest-first,5,no-move,fixed,10,0,asked,8,0') bad.push('file browser without folders: ' + got);
@@ -495,7 +495,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         const more = await evaluate(`(async () => { const m = document.querySelector('[data-test="match-inline"]'), b = m.querySelector('button.oui-match-trigger'), s = document.querySelector('[data-test="saved-asked"]'); const out = [];
           out.push(b && !m.querySelector('.oui-match-head') && b.textContent.trim() === '3D Procer PLA Verde escuro' ? 'name-is-trigger' : 'TRIGGER ' + b?.textContent.trim()); out.push(b.getBoundingClientRect().height <= 28 ? 'one-line' : 'TALL');
           b.click(); await new Promise(r => setTimeout(r, 60)); out.push(m.querySelectorAll('.oui-match-option').length + '-options'); b.click(); await new Promise(r => setTimeout(r, 60));
-          const open = s.querySelector('#kit-open'); out.push(open?.classList.contains('p-button-secondary') ? 'open-secondary' : 'OPEN-PRIMARY'); out.push(s.querySelector('.oui-saved-status .oui-status[data-state="warn"]') ? 'status-warn' : 'STATUS-PLAIN');
+          const open = s.querySelector('#kit-open'); out.push(open?.classList.contains('oui-btn-secondary') ? 'open-secondary' : 'OPEN-PRIMARY'); out.push(s.querySelector('.oui-saved-status .oui-status[data-state="warn"]') ? 'status-warn' : 'STATUS-PLAIN');
           out.push(!s.querySelector('.oui-label') && document.getElementById(s.getAttribute('aria-labelledby'))?.classList.contains('oui-saved-title') ? 'named-by-title' : 'NAME'); out.push(getComputedStyle(s).paddingTop === '0px' ? 'bare' : 'CARD');
           return out.join(','); })()`);
         if (more !== 'name-is-trigger,one-line,2-options,open-secondary,status-warn,named-by-title,bare') bad.push('5.14.1 parts: ' + more);
@@ -556,7 +556,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         const got = await evaluate(`[...document.querySelectorAll('[data-test="head"]')].map((panel, n) => { const head = panel.querySelector('.oui-panel-head'); const p = panel.getBoundingClientRect(), h = head.getBoundingClientRect(); const bad = [];
           if (p.right > document.documentElement.clientWidth + 0.5) bad.push('panel ' + Math.round(p.width) + ' wide');
           if (head.scrollWidth > head.clientWidth + 1) bad.push('header content ' + head.scrollWidth + ' in ' + head.clientWidth);
-          for (const el of head.querySelectorAll('.p-button, .p-select, .oui-status, .oui-panel-title')) { const r = el.getBoundingClientRect(); if (r.left < h.left - 0.5 || r.right > h.right + 0.5) bad.push(el.className.split(' ')[0] + ' outside'); }
+          for (const el of head.querySelectorAll('.oui-btn, .oui-select, .oui-status, .oui-panel-title')) { const r = el.getBoundingClientRect(); if (r.left < h.left - 0.5 || r.right > h.right + 0.5) bad.push(el.className.split(' ')[0] + ' outside'); }
           if (${width} >= 1200 && h.height > 41) bad.push('wrapped at ' + ${width});
           // 5.0.5: a state chip in a header keeps its word.
           for (const label of head.querySelectorAll('.oui-status-label')) if (label.scrollWidth > label.clientWidth + 1 || label.clientWidth < 8) bad.push('state chip cut to ' + Math.round(label.closest('.oui-status').getBoundingClientRect().width) + ' px');

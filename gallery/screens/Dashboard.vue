@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineComponent, h, onMounted, ref, type VNodeChild } from 'vue';
-import Button from 'primevue/button';
+import Button from '../../src/ui/Button.vue';
 import { OuiCamera, OuiDashboard, OuiIcon, OuiJob, OuiPageHeader, OuiPanel, OuiReadout, OuiSlot, OuiStatus, OuiWidgetMaximize, type OuiDashboardState, type OuiTone, type OuiWidget } from '../../src/components';
 import * as I from '../../src/icons';
 import { t } from '../i18n';

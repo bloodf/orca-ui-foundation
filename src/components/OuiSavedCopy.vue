@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, useId } from 'vue';
-import Button from 'primevue/button';
+import Button from '../ui/Button.vue';
 import OuiIcon from './OuiIcon.vue';
 import OuiStatus, { type OuiState } from './OuiStatus.vue';
 import { copyText } from './clipboard';
@@ -73,8 +73,8 @@ onBeforeUnmount(() => clearTimeout(timer));
 .oui-saved-meta { flex: none; }
 .oui-saved-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s1) var(--oui-s2); min-width: 0; }
 /* A long label ("In OrcaSlicer öffnen") wraps inside its button in the dock instead of widening the card. */
-.oui-saved-actions > .p-button { max-width: 100%; white-space: normal; }
-.oui-saved-actions .p-button-label { flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
+.oui-saved-actions > .oui-btn { max-width: 100%; white-space: normal; }
+.oui-saved-actions .oui-btn-label { flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
 .oui-saved[data-bare] { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 /* The status as a state is a sentence here, not a chip's word: it wraps, its mark on the first line. */
 .oui-saved-status > .oui-status { align-items: flex-start; width: auto; white-space: normal; font-weight: 600; }
@@ -85,5 +85,5 @@ onBeforeUnmount(() => clearTimeout(timer));
 .oui-saved-path { display: block; padding: var(--oui-s2) var(--oui-s3); border-radius: var(--oui-radius); overflow-wrap: anywhere; color: var(--oui-text); background: var(--oui-inset);
   user-select: text; -webkit-user-select: text; }
 .oui-saved-notes { display: grid; gap: var(--oui-s1); padding-top: var(--oui-s2); border-top: 1px solid var(--oui-border); font-size: var(--oui-text-sm); color: var(--oui-muted); overflow-wrap: anywhere; }
-@container oui-saved (max-width: 240px) { .oui-saved-actions > .p-button:first-child { flex: 1 1 100%; } }
+@container oui-saved (max-width: 240px) { .oui-saved-actions > .oui-btn:first-child { flex: 1 1 100%; } }
 </style>

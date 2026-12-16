@@ -219,7 +219,7 @@ journey('Confirm: long names and action labels fit, and Tab wraps both ways at 3
   for (const [key, target] of [['Shift+Tab', close], ['Shift+Tab', confirm], ['Tab', close], ['Tab', cancel]]) {
     await press(key);
     await focus(target);
-    assert.ok(await ev(`[...document.querySelectorAll('[role=dialog], .p-dialog-title, [role=dialog] button')].every(el => {
+    assert.ok(await ev(`[...document.querySelectorAll('[role=dialog], .oui-dialog-title, [role=dialog] button')].every(el => {
       const b = el.getBoundingClientRect();
       return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight && el.scrollWidth <= el.clientWidth + 1;
     })`), 'Title and button text must fit with the focused control on screen');
@@ -468,7 +468,7 @@ journey('Files: delete question shows the distinguishing suffix of each long nam
   await focus(cancel);
   assert.ok(await ev(`(() => {
     const names = [...document.querySelectorAll('[role=dialog] .oui-files-names li')];
-    const content = document.querySelector('.p-dialog-content');
+    const content = document.querySelector('.oui-dialog-content');
     return content.scrollWidth <= content.clientWidth + 1 && names.length === 2 &&
       names.every((el, i) => el.textContent === state.files[i].name &&
         el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 &&
@@ -490,7 +490,7 @@ for (const height of [360, 210]) {
     await open('#ask');
     await focus(cancel);
     assert.ok(await ev(`(() => {
-      const dialog = document.querySelector('[role=dialog]'), content = dialog.querySelector('.p-dialog-content');
+      const dialog = document.querySelector('[role=dialog]'), content = dialog.querySelector('.oui-dialog-content');
       const body = content.querySelector('.oui-confirm-body');
       return content.clientHeight >= 2 * parseFloat(getComputedStyle(body).lineHeight) &&
         [dialog, content, body, ...dialog.querySelectorAll('button')].every(el => el.scrollWidth <= el.clientWidth + 1) &&
