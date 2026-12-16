@@ -58,7 +58,11 @@ defineExpose({ scrollToIndex });
 <style>
 @layer theme, base, components, utilities;
 @layer components {
-  .oui-virtualscroller { position: relative; overflow: auto; outline: none; }
+  /* As in 5.x: an active scroller never takes its size from its rows, and a disabled one is no scroll container (a sticky
+     header inside sticks to the page's own). */
+  .oui-virtualscroller { outline: none; }
+  .oui-virtualscroller:not(.oui-virtualscroller-off) { position: relative; overflow: auto; contain: strict; transform: translateZ(0); }
   .oui-virtualscroller:not(.oui-virtualscroller-off) > .oui-virtualscroller-content { position: absolute; top: 0; left: 0; min-width: 100%; }
+  .oui-virtualscroller-spacer { position: absolute; top: 0; left: 0; width: 1px; pointer-events: none; }
 }
 </style>
