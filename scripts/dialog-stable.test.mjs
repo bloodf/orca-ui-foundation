@@ -130,7 +130,7 @@ async function mount(t, panel, selected = null, hostCss = null) {
     assert.deepEqual(events.filter(e => e.method === 'Runtime.exceptionThrown' ||
       (e.method === 'Network.requestWillBeSent' && !e.params.request.url.startsWith('data:'))).map(e => e.method), []);
   };
-  return { call, ev, key, settle, check };
+  return { call, ev, key, settle, check, events };
 }
 
 for (const [panel, selected, move, from, to, reopen] of [
