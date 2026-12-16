@@ -3,5 +3,5 @@
 @layer components {
   .oui-checkbox-box { display: flex; flex: none; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1px solid var(--oui-control-border);
     border-radius: 4px; background: var(--oui-surface); color: var(--oui-surface); transition: background .12s, border-color .12s, box-shadow .12s, outline-color .12s; }
-  [data-checked] > .oui-checkbox-box { border-color: var(--oui-primary-mark); background: var(--oui-primary-mark); }
+  [data-checked] > .oui-checkbox-box { border-color: var(--oui-primary-mark); background: var(--oui-primary-mark); color: var(--oui-on-primary); }
 }

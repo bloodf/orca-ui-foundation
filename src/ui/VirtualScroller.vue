@@ -56,6 +56,6 @@ defineExpose({ scrollToIndex });
 @layer theme, base, components, utilities;
 @layer components {
   .oui-virtualscroller { position: relative; overflow: auto; outline: none; }
-  .oui-virtualscroller:not(.oui-virtualscroller-off) > .oui-virtualscroller-content { position: absolute; top: 0; inset-inline-start: 0; min-width: 100%; }
+  .oui-virtualscroller:not(.oui-virtualscroller-off) > .oui-virtualscroller-content { position: absolute; top: 0; left: 0; min-width: 100%; }
 }
 </style>

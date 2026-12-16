@@ -135,7 +135,7 @@ function dismiss() {
 .oui-banner[data-compact][data-open] .oui-banner-body :is(p, ol, ul) { margin: var(--oui-s1) 0 0; }
 .oui-banner[data-compact][data-open] .oui-banner-body :is(ol, ul) { padding-inline-start: 1.25em; }
 .oui-banner[data-compact] .oui-banner-actions { flex-wrap: nowrap; }
-.oui-banner-more { min-height: 24px; padding: 2px 6px; border: 0; border-radius: var(--oui-radius); font: inherit; font-size: var(--oui-text-sm); color: var(--oui-text); background: none;
+.oui-banner-more { min-height: 24px; padding: 2px 6px; border: 0; border-radius: var(--oui-radius); color: var(--oui-text); background: none;
   cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .oui-banner-close:hover { color: var(--oui-text); }
 .oui-banner-more:hover, .oui-banner-close:hover { background: color-mix(in srgb, var(--oui-tone) 14%, transparent); }

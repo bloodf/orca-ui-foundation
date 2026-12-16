@@ -29,8 +29,8 @@ function close(event: Event): void {
 @layer components {
   .oui-message { --oui-msg-fg: var(--oui-info); --oui-msg-bg: var(--oui-info-bg); border-radius: 4px; outline: 1px solid color-mix(in srgb, var(--oui-msg-fg) 32%, transparent);
     outline-offset: -1px; background: var(--oui-msg-bg); color: var(--oui-text); }
-  .oui-message-success { --oui-msg-fg: var(--oui-ok); --oui-msg-bg: var(--oui-ok-bg); }
-  .oui-message-warn { --oui-msg-fg: var(--oui-warn); --oui-msg-bg: var(--oui-warn-bg); }
+  .oui-message-success { --oui-msg-fg: var(--oui-success); --oui-msg-bg: var(--oui-success-bg); }
+  .oui-message-warn { --oui-msg-fg: var(--oui-warning); --oui-msg-bg: var(--oui-warning-bg); }
   .oui-message-error { --oui-msg-fg: var(--oui-danger); --oui-msg-bg: var(--oui-danger-bg); }
   .oui-message-secondary, .oui-message-contrast { --oui-msg-fg: var(--oui-muted); --oui-msg-bg: var(--oui-raised); }
   .oui-message-content { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }

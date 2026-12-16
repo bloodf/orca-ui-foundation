@@ -101,11 +101,11 @@ const options = computed(() => {
 .oui-match-name[data-none] { font-weight: 500; color: var(--oui-muted); }
 .oui-match-unsure { flex: none; display: inline-grid; place-items: center; color: var(--oui-warning); cursor: help; }
 .oui-match-change { flex: none; display: inline-flex; align-items: center; gap: 6px; height: var(--oui-control-sm); margin-inline-start: auto; padding: 0 10px; border: 1px solid var(--oui-control-border);
-  border-radius: var(--oui-radius); font: inherit; font-weight: 600; color: var(--oui-text); background: var(--oui-surface); cursor: pointer; }
+  border-radius: var(--oui-radius); color: var(--oui-text); background: var(--oui-surface); cursor: pointer; }
 .oui-match-chevron { flex: none; transition: transform .15s var(--oui-ease); }
 .oui-match[data-open] .oui-match-chevron { transform: rotate(180deg); }
 /* Inline: the name is the trigger. No frame until it is pointed at; it starts where the card's other text starts. */
-.oui-match-trigger { justify-self: start; max-width: 100%; min-width: 0; margin-inline: -6px 0; padding: 0 6px; border-color: transparent; font-weight: 650; background: none; }
+.oui-match-trigger { justify-self: start; max-width: 100%; min-width: 0; margin-inline: -6px 0; padding: 0 6px; border-color: transparent; background: none; }
 .oui-match-trigger > [data-none] { font-weight: 500; color: var(--oui-muted); }
 .oui-match-trigger > .oui-match-chevron { color: var(--oui-muted); }
 .oui-match-change:hover:not(:disabled) { background: var(--oui-raised); }

@@ -94,7 +94,8 @@ const passed = computed(() => { const { class: _, ...rest } = attrs; return rest
   .oui-dialog-mask { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--oui-mask); z-index: 1101; font-size: 13px; line-height: 1.4;
     color: var(--oui-text); animation: oui-fade-in .18s var(--oui-ease); }
   .oui-dialog-mask-clear { background: transparent; pointer-events: none; animation: none; }
-  .oui-dialog { display: flex; flex-direction: column; max-height: 90%; pointer-events: auto; color: var(--oui-text); background: var(--oui-surface);
+  /* The resting transform is 5.x's: it keeps the dialog on its own layer, so its rows snap to the same pixels. */
+  .oui-dialog { transform: translate(0); will-change: transform; display: flex; flex-direction: column; max-height: 90%; pointer-events: auto; color: var(--oui-text); background: var(--oui-surface);
     border: 1px solid var(--oui-border); border-radius: 8px; box-shadow: var(--oui-shadow-overlay); outline: none; animation: oui-dialog-in .18s var(--oui-ease); }
   .oui-dialog-header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; padding: 16px 20px 12px; }
   .oui-dialog-title { font-size: 15px; font-weight: 600; }

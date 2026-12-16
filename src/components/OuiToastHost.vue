@@ -79,7 +79,7 @@ watch(() => toastList.list.map(t => t.id), (ids) => {
 .oui-toast-text:focus-visible { outline: 2px solid var(--oui-primary-mark); outline-offset: 2px; }
 .oui-toast-text > strong { font-weight: 700; }
 .oui-toast-action, .oui-toast-close { display: inline-grid; place-items: center; min-height: 28px; border: 0; border-radius: var(--oui-radius); background: none; cursor: pointer; }
-.oui-toast-action { max-width: 144px; overflow-wrap: anywhere; padding: 0 8px; font-weight: 650; color: var(--oui-primary-text); }
+.oui-toast-action { max-width: 144px; overflow-wrap: anywhere; padding: 0 8px; color: var(--oui-primary-text); }
 @media (max-width: 420px) {
   .oui-toast-action { grid-row: 2; grid-column: 1 / 4; justify-self: end; max-width: 100%; }
 }
@@ -103,7 +103,6 @@ watch(() => toastList.list.map(t => t.id), (ids) => {
   .oui-toast .oui-toast-close { grid-area: 1 / 2; }
   .oui-toast-text { grid-area: 2 / 1 / 3 / -1; }
   .oui-toast .oui-toast-action { grid-area: 3 / 1 / 4 / -1; justify-self: stretch; padding: 1px 0; font-size: var(--oui-text-sm); line-height: 1.2; }
-  .oui-toast :focus-visible { outline-offset: 0; }
   /* Keep a readable line and up to four lines of action text. A taller stack scrolls above the footer. */
   .oui-toasts:has(> .oui-toast + .oui-toast) { overflow-y: auto; pointer-events: auto; }
   .oui-toast:not(:only-child) { min-height: 60px; }

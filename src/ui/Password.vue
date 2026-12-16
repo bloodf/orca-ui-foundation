@@ -38,7 +38,7 @@ defineExpose({ focus: () => (input.value?.$el as HTMLElement | undefined)?.focus
   .oui-password-fluid { display: flex; }
   .oui-password-fluid > .oui-input { flex: 1 1 auto; width: 100%; }
   .oui-password-toggle > .oui-input { padding-inline-end: 34px; }
-  .oui-password-eye { position: absolute; top: 50%; inset-inline-end: 10px; display: flex; margin-top: -7px; padding: 0; border: 0; background: transparent;
+  .oui-password-eye { position: absolute; top: 50%; right: 10px; display: flex; margin-top: -7px; padding: 0; border: 0; background: transparent;
     color: var(--oui-muted); cursor: pointer; }
 }
 </style>

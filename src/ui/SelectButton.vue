@@ -53,10 +53,10 @@ const classes = computed(() => cn('oui-selectbutton', { 'oui-selectbutton-sm': p
   .oui-selectbutton { display: inline-flex; border-radius: 4px; vertical-align: bottom; user-select: none; -webkit-user-select: none; }
   .oui-selectbutton.oui-invalid { outline: 1px solid var(--oui-danger); }
   .oui-toggle { display: flex; position: relative; overflow: hidden; margin: 0; padding: 2px; font: inherit; font-weight: 600; text-align: center; color: var(--oui-muted);
-    background: var(--oui-inset); border: 1px solid var(--oui-border); border-inline-start-width: 0; border-radius: 0; cursor: pointer;
+    background: var(--oui-inset); border: 1px solid var(--oui-border); border-left-width: 0; border-radius: 0; cursor: pointer;
     transition: background .12s, color .12s, border-color .12s, outline-color .12s, box-shadow .12s; }
-  .oui-toggle:first-child { border-inline-start-width: 1px; border-start-start-radius: 4px; border-end-start-radius: 4px; }
-  .oui-toggle:last-child { border-start-end-radius: 4px; border-end-end-radius: 4px; }
+  .oui-toggle:first-child { border-left-width: 1px; border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+  .oui-toggle:last-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
   .oui-toggle-content { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 6.5px; padding: 3px 10px; border-radius: 3px; }
   .oui-toggle-label { position: relative; }
   .oui-toggle:not(:disabled):hover { color: var(--oui-text); }

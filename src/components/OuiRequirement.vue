@@ -60,14 +60,14 @@ const listens = !!getCurrentInstance()?.vnode.props?.onOpen;
 .oui-req-id { flex: 1 1 240px; display: grid; gap: 2px; min-width: 0; }
 .oui-req-name { font-weight: 650; }
 .oui-req-detail { overflow-wrap: anywhere; }
-.oui-req-install { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--oui-s2); margin-top: 2px; }
-.oui-req-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600;
+.oui-req-install { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--oui-s2); }
+.oui-req-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none;
   color: var(--oui-primary-text); text-align: start; overflow-wrap: anywhere; cursor: pointer; }
 .oui-req-link:hover { text-decoration: underline; }
 .oui-req-url { font-family: var(--oui-mono); overflow-wrap: anywhere; user-select: all; }
 .oui-req-side { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2); margin-inline-start: auto; }
 .oui-req-check { display: inline-flex; align-items: center; gap: 6px; height: var(--oui-control-sm); padding: 0 10px; border: 1px solid var(--oui-control-border);
-  border-radius: var(--oui-radius); font-weight: 600; color: var(--oui-text); background: var(--oui-surface); cursor: pointer; }
+  border-radius: var(--oui-radius); color: var(--oui-text); background: var(--oui-surface); cursor: pointer; }
 .oui-req-check:hover:not(:disabled) { background: var(--oui-raised); }
 .oui-req-check:disabled { opacity: .55; cursor: not-allowed; }
 </style>

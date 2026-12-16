@@ -6,7 +6,7 @@
     border: 1px solid var(--oui-control-border); border-radius: 4px; appearance: none; -webkit-appearance: none;
     transition: background .12s, color .12s, border-color .12s, outline-color .12s, box-shadow .12s;
   }
-  .oui-input { line-height: 18px; }
+  .oui-input { line-height: 1.4; }
   .oui-textarea { line-height: inherit; }
   :is(.oui-input, .oui-textarea).oui-invalid { border-color: var(--oui-danger); }
   :is(.oui-input, .oui-textarea):enabled:is(:hover, :focus) { border-color: var(--oui-primary-mark); }
@@ -14,8 +14,8 @@
   :is(.oui-input, .oui-textarea):disabled { opacity: 1; color: var(--oui-muted); background: var(--oui-raised); }
   :is(.oui-input, .oui-textarea)::placeholder { color: var(--oui-muted); }
   :is(.oui-input, .oui-textarea).oui-invalid::placeholder { color: var(--oui-danger); }
-  /* A field keeps the field size when its text is monospaced (.oui-mono alone would shrink it). */
-  :is(.oui-input, .oui-textarea).oui-mono { font-family: var(--oui-mono); font-size: 13px; }
+  /* 5.x drew .oui-mono fields in the page font at the field size (PrimeVue's own font rule won). Kept. */
+  :is(.oui-input, .oui-textarea).oui-mono { font-family: inherit; font-size: 13px; }
   /* `font: inherit` above also resets the figures; a number field keeps its digits in columns. */
   .oui-input.oui-inputnumber-input, :is(.oui-input, .oui-textarea).oui-num { font-variant-numeric: tabular-nums; }
   :is(.oui-input, .oui-textarea).oui-input-sm { font-size: 12px; padding: 3px 8px; }

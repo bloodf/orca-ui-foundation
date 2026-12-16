@@ -43,6 +43,8 @@ const options = computed(() => rows.value.filter(r => !r.group));
 const isSelected = (row: Row) => !row.group && props.modelValue !== undefined && same(props.modelValue, row.value);
 const selected = computed(() => options.value.find(isSelected));
 const label = computed(() => (selected.value ? String(selected.value.label ?? '') : props.editable && props.modelValue != null ? String(props.modelValue) : ''));
+// 5.x styled the closed field as a placeholder whenever its text equalled the placeholder, a chosen option included.
+const placeholderShown = computed(() => !selected.value || (props.placeholder !== undefined && label.value === props.placeholder));
 const hasValue = computed(() => !!selected.value || (props.modelValue !== null && props.modelValue !== undefined && props.modelValue !== ''));
 
 function update(value: unknown, event?: Event): void {
@@ -214,7 +216,7 @@ const has = (name: string) => !!slots[name];
 <template>
   <SelectRoot v-if="!advanced" v-model:open="open" :model-value="key" :disabled="disabled" @update:model-value="chooseKey">
     <div :ref="setField" v-bind="boxAttrs" :class="classes" @click="boxClick">
-      <SelectTrigger as="span" v-bind="comboAttrs" :class="['oui-select-label', { 'oui-select-placeholder': !selected }]" :tabindex="disabled ? -1 : 0"
+      <SelectTrigger as="span" v-bind="comboAttrs" :class="['oui-select-label', { 'oui-select-placeholder': placeholderShown }]" :tabindex="disabled ? -1 : 0"
         @focus="emit('focus', $event)" @blur="onBlur">
         <slot v-if="has('value')" name="value" :value="modelValue" :placeholder="placeholder">{{ label || placeholder || ' ' }}</slot>
         <template v-else>{{ label || placeholder || ' ' }}</template>
@@ -252,7 +254,7 @@ const has = (name: string) => !!slots[name];
         <input v-if="editable" v-bind="comboAttrs" class="oui-select-label" type="text" role="combobox" autocomplete="off" aria-haspopup="listbox" aria-autocomplete="list"
           :aria-expanded="open" :aria-controls="open ? listId : undefined" :aria-activedescendant="activeId" :value="modelValue ?? ''" :placeholder="placeholder"
           :disabled="disabled" @input="onType" @focus="emit('focus', $event)" @blur="onBlur">
-        <span v-else v-bind="comboAttrs" :class="['oui-select-label', { 'oui-select-placeholder': !selected }]" role="combobox" :tabindex="disabled ? -1 : 0"
+        <span v-else v-bind="comboAttrs" :class="['oui-select-label', { 'oui-select-placeholder': placeholderShown }]" role="combobox" :tabindex="disabled ? -1 : 0"
           aria-haspopup="listbox" :aria-expanded="open" :aria-controls="open ? listId : undefined" :aria-activedescendant="open && !filter ? activeId : undefined"
           @focus="emit('focus', $event)" @blur="onBlur">
           <slot v-if="has('value')" name="value" :value="modelValue" :placeholder="placeholder">{{ label || placeholder || ' ' }}</slot>

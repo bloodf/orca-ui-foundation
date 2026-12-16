@@ -16,12 +16,15 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [tailwindcss(), vue(), viteSingleFile()],
   define: { __VUE_OPTIONS_API__: false }, // unless your own code uses the Options API
+  build: { target: 'safari14', cssTarget: ['chrome111', 'safari16.4'] },
 });
 ```
 
 Without the Tailwind plugin `base.css` is not compiled. Every test build that imports the foundation needs it too.
 
 Tailwind CSS v4 needs Safari 16.4, Chrome 111 or Firefox 128 (cascade layers, `@property`, `color-mix`).
+
+`build.cssTarget` follows that floor while `build.target` (the JavaScript) may stay at `safari14`. Without it, a `safari14` target is used for CSS too, and logical properties (`inset-inline-start`, `border-start-start-radius` and the like) are rewritten into `:not(:lang(ae,…))` / `:lang(ae,…)` rule pairs. Their higher specificity beats the state rules that should override them. The foundation's own components use physical properties, so they build correctly either way; your own logical properties do not.
 
 ## Imports
 
@@ -54,7 +57,14 @@ Every panel portaled into `<body>` (select, multiselect, popover, menu, colour p
 - Preflight is loaded and then undone (`revert-layer`), so your own markup keeps the browser defaults it had. One exception: an element with `hidden` stays hidden even if your CSS gives it a `display`.
 - Tailwind scans your project for class names. A class of yours that is also a utility (`grid`, `hidden`, `grow`, `container`, `table`, `ring`, `filter`, `transition`) now gets that utility too. It is harmless when your own rule sets the same property; otherwise rename your class.
 
+## Looks the same as 5.28.0
+
+- Text fields are 32.19 px high and small ones 24.8 px, as 5.x drew them.
+- `.oui-mono` on an `InputText` or `Textarea` shows in the page font, as in 5.x (PrimeVue's font rule won there). Put the class on other elements for monospace.
+- A `Select` whose chosen option reads the same as its `placeholder` is drawn muted, as in 5.x.
+- 5.x loaded its base rules after the shared components' styles, so several component sizes and weights never applied (app bar name and tabs, panel titles, plain buttons in components, some margins). 6.0 removes those declarations or gives them the values 5.x rendered.
+
 ## Small visible differences
 
-- Text fields and selects are 32 px high (26 px small); 5.x rendered 32.2 px and 24.8 px.
 - The controls' marks (chevron, check, cross, spinner) are the foundation's own drawings.
+- The foundation's controls position with `left` and `right`, so they do not mirror in a right-to-left page. None of the shipped locales is right-to-left.

@@ -34,7 +34,7 @@ defineProps<{ title?: string; icon?: OuiIconData; /** Colour of the header icon:
    meta gives way, then the actions go to a second line, then they wrap among themselves, and a long title breaks. A
    header never sets the least width of its column. */
 .oui-panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s1) var(--oui-s2); min-height: 40px; padding: 4px var(--oui-s2) 4px var(--oui-s3); border-bottom: 1px solid var(--oui-border); }
-.oui-panel-title { flex: none; max-width: 100%; font-weight: 700; overflow-wrap: anywhere; }
+.oui-panel-title { flex: none; max-width: 100%; font-weight: 650; overflow-wrap: anywhere; }
 /* Beside its icon, never under it: the title's widest is the line less the icon. */
 .oui-panel-icon + .oui-panel-title { max-width: calc(100% - 16px - var(--oui-s2)); }
 .oui-panel-meta { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

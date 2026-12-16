@@ -158,9 +158,9 @@ const rowKey = (row: any, index: number) => (props.dataKey ? identity(row) : ind
   .oui-datatable { position: relative; }
   .oui-datatable-container { overflow: auto; }
   .oui-datatable-table { width: 100%; border-collapse: separate; border-spacing: 0; }
-  .oui-datatable-thead { position: sticky; top: 0; z-index: 1; }
-  .oui-datatable-header-cell { padding: 8px 12px; border-bottom: 1px solid var(--oui-border); background: var(--oui-raised); color: var(--oui-muted); font-weight: 600;
-    text-align: start; white-space: nowrap; }
+  .oui-datatable-header-cell { position: sticky; top: 0; z-index: 1; padding: 8px 12px; border-bottom: 1px solid var(--oui-border); background: var(--oui-raised);
+    color: var(--oui-muted); font-weight: 400; text-align: start; white-space: nowrap; }
+  .oui-datatable-header-cell:is(.oui-num, .oui-end) { text-align: end; }
   .oui-datatable-sm .oui-datatable-header-cell { padding: 6px 12px; }
   .oui-datatable-column-header-content { display: flex; align-items: center; gap: 4px; }
   .oui-datatable-header-cell.oui-num .oui-datatable-column-header-content,

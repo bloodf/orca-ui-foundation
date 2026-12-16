@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
 .oui-settings-nav { grid-area: nav; min-height: 0; overflow-y: auto; }
 .oui-settings-tabs { display: grid; gap: 1px; align-content: start; }
 .oui-settings-link { display: flex; align-items: center; gap: var(--oui-s2); width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--oui-radius);
-  font-weight: 600; text-align: start; background: none; cursor: pointer; transition: background var(--oui-fast), color var(--oui-fast); }
+  text-align: start; background: none; cursor: pointer; transition: background var(--oui-fast), color var(--oui-fast); }
 .orca-ui .oui-settings-link { color: var(--oui-muted); }
 .orca-ui .oui-settings-link:hover { color: var(--oui-text); background: var(--oui-raised); }
 /* The open section: a neutral fill and OrcaSlicer's teal mark. No coloured block. */

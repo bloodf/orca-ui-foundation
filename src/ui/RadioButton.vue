@@ -48,7 +48,7 @@ const classes = computed(() => cn('oui-radio', { 'oui-invalid': props.invalid, '
     background: var(--oui-surface); transition: background .12s, color .12s, border-color .12s, box-shadow .12s, outline-color .12s; }
   .oui-radio-dot { width: 9.75px; height: 9.75px; border-radius: 50%; background: transparent; transform: scale(.1); transition: transform .12s; }
   .oui-radio[data-checked] > .oui-radio-box { border-color: var(--oui-primary); background: var(--oui-primary); }
-  .oui-radio[data-checked] .oui-radio-dot { background: var(--oui-surface); transform: scale(1); }
+  .oui-radio[data-checked] .oui-radio-dot { background: var(--oui-on-primary); transform: scale(1); }
   .oui-radio-input:enabled:hover + .oui-radio-box { border-color: var(--oui-primary-mark); }
   .oui-radio-input:focus-visible + .oui-radio-box { outline: 2px solid var(--oui-primary-mark); outline-offset: 2px; }
   .oui-radio.oui-invalid > .oui-radio-box { border-color: var(--oui-danger); }

@@ -225,12 +225,12 @@ defineExpose({ input: field });
   .oui-inputnumber-input { flex: 1 1 auto; }
   .oui-inputnumber-fluid { width: 100%; }
   .oui-inputnumber-fluid > .oui-inputnumber-input { width: 1%; }
-  .oui-inputnumber-stacked > .oui-inputnumber-input { padding-inline-end: 36px; }
-  .oui-inputnumber-buttons { display: flex; flex-direction: column; position: absolute; top: 1px; bottom: 1px; inset-inline-end: 1px; width: 26px; z-index: 1; }
+  .oui-inputnumber-stacked > .oui-inputnumber-input { padding-right: 36px; }
+  .oui-inputnumber-buttons { display: flex; flex-direction: column; position: absolute; top: 1px; bottom: 1px; right: 1px; width: 26px; z-index: 1; }
   .oui-inputnumber-button { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; position: relative; margin: 0; padding: 0; border: 0;
     background: transparent; color: var(--oui-ramp-400); cursor: pointer; transition: background .12s, color .12s; }
-  .oui-inputnumber-up { border-radius: 0 4px 0 0; }
-  .oui-inputnumber-down { border-radius: 0 0 4px 0; }
+  .oui-inputnumber-up { border-radius: 0 3px 0 0; }
+  .oui-inputnumber-down { border-radius: 0 0 3px 0; }
   .oui-inputnumber-button:not(:disabled):hover { background: var(--oui-raised); color: var(--oui-control-border); }
   .oui-inputnumber-button:disabled { opacity: .45; cursor: default; }
 }
