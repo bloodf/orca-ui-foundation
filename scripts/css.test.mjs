@@ -18,3 +18,10 @@ test('src/ uses no logical position or corner properties', () => {
     [...readFileSync(at('../src/' + name), 'utf8').matchAll(/\b(inset-(inline|block)(-(start|end))?|border-(start|end)-(start|end)-radius)\s*:/g)].map(m => `${name}: ${m[1]}`));
   assert.deepEqual(found, []);
 });
+
+// The panels are portaled into <body>, which a modal Dialog's scroll lock sets to pointer-events: none.
+test('portaled overlay panels stay clickable inside a modal dialog', () => {
+  assert.match(readFileSync(at('../src/ui/overlay.css'), 'utf8'), /\.oui-overlay\s*\{[^}]*\bpointer-events:\s*auto\s*;/);
+  assert.ok(existsSync(at('../dist/index.html')), 'run npm run build first');
+  assert.match(readFileSync(at('../dist/index.html'), 'utf8'), /\.oui-overlay\{[^}]*\bpointer-events:auto[;}]/);
+});

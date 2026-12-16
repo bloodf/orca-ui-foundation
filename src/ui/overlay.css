@@ -2,7 +2,8 @@
 @layer theme, base, components, utilities;
 @layer components {
   .oui-overlay { box-sizing: border-box; color: var(--oui-text); background: var(--oui-surface); border: 1px solid var(--oui-border); border-radius: 6px;
-    box-shadow: var(--oui-shadow-overlay); font-size: 13px; line-height: 1.4; z-index: 1101; }
+    box-shadow: var(--oui-shadow-overlay); font-size: 13px; line-height: 1.4; z-index: 1101;
+    pointer-events: auto; }  /* a modal Dialog's scroll lock sets pointer-events: none on <body> */
   .oui-overlay-animated { animation: oui-overlay-in .12s var(--oui-ease); }
   .oui-options { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 4px; list-style: none; outline: none; }
   .oui-option { display: flex; align-items: center; gap: 6.5px; position: relative; overflow: hidden; margin: 0; padding: 6px 8px; border-radius: 4px; color: var(--oui-text);
