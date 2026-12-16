@@ -4,7 +4,7 @@ import Button from '../../src/ui/Button.vue';
 import InputNumber from '../../src/ui/InputNumber.vue';
 import InputText from '../../src/ui/InputText.vue';
 import Select from '../../src/ui/Select.vue';
-import { OuiAppBar, OuiBanner, OuiIcon, OuiPanel, OuiReadout, OuiStatus, OuiSwatch, OuiThumb } from '../../src/components';
+import { OuiAppBar, OuiBanner, OuiIcon, OuiPanel, OuiReadout, OuiStatus, OuiSwatch } from '../../src/components';
 import * as I from '../../src/icons';
 import { t } from '../i18n';
 import { MARKS } from '../marks';

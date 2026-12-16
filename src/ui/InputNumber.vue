@@ -108,7 +108,7 @@ function onKeypress(event: KeyboardEvent): void {
 function onKeydown(event: KeyboardEvent): void {
   if (props.disabled || event.defaultPrevented) return;
   const key = event.key;
-  if (key === 'Enter') { commit(event); return; }
+  if (key === 'Enter') { commit(); return; }
   if (key === 'ArrowUp' || key === 'ArrowDown') {
     event.preventDefault();
     if (!props.readonly) spin(event, key === 'ArrowUp' ? 1 : -1);
@@ -143,7 +143,7 @@ function onNativeInput(event: Event): void {
   apply(event, f.tidy(f.canonical(input.value)), f.canonical(input.value.slice(0, caret)).length);
 }
 
-function commit(event: Event): void {
+function commit(): void {
   const f = format.value;
   const value = clamp(f.parse(field.value!.value));
   write(value);
@@ -153,7 +153,7 @@ function onBlur(event: FocusEvent): void {
   if (!props.readonly) {
     const raw = field.value!.value;
     emit('blur', { originalEvent: event, value: raw });
-    commit(event);
+    commit();
   } else emit('blur', { originalEvent: event, value: field.value!.value });
 }
 
@@ -232,6 +232,6 @@ defineExpose({ input: field });
   .oui-inputnumber-up { border-radius: 0 3px 0 0; }
   .oui-inputnumber-down { border-radius: 0 0 3px 0; }
   .oui-inputnumber-button:not(:disabled):hover { background: var(--oui-raised); color: var(--oui-control-border); }
-  .oui-inputnumber-button:disabled { opacity: .45; cursor: default; }
+  .oui-inputnumber-button:disabled { cursor: auto; }
 }
 </style>

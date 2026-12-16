@@ -40,7 +40,7 @@ const open = defineModel<boolean>('open', { default: false });
 .oui-disclosure[data-boxed] { border-radius: var(--oui-radius-lg); background: var(--oui-surface); box-shadow: inset 0 0 0 1px var(--oui-border); }
 .oui-disclosure[data-boxed] > .oui-disclosure-summary { border-radius: var(--oui-radius-lg); }
 .oui-disclosure[data-boxed] > .oui-disclosure-summary > .oui-disclosure-head { min-height: 40px; padding-inline: var(--oui-s3); }
-.oui-disclosure[data-boxed][open] > .oui-disclosure-summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; box-shadow: inset 0 -1px 0 var(--oui-border); }
+.oui-disclosure[data-boxed][open] > .oui-disclosure-summary { box-shadow: inset 0 -1px 0 var(--oui-border); }
 .oui-disclosure[data-boxed] > .oui-disclosure-body { padding: var(--oui-s3); }
 @media (prefers-reduced-motion: reduce) { .oui-disclosure-chevron { transition: none; } }
 </style>

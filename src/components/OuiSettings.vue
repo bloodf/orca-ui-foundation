@@ -137,7 +137,15 @@ function measure() {
 // Measured on the next frame, not inside the observer's own callback: setting the height there would resize what it
 // observes in the same frame (the browser reports that as a ResizeObserver loop).
 let frame = 0;
-const remeasure = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; measure(); }); };
+const remeasure = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; measure(); scrollToOpened(); }); };
+// A page opened at #<section id> starts scrolled to that section (on OuiSettingsPages' narrow page that is past the Back
+// row), as in 5.x. The browser's own fragment scroll cannot be relied on for it: the section does not exist yet when the
+// address is read. The height settles over the first frames (app bar, web font), so it is applied after each measure
+// until the fonts are in.
+let openedAt = '';
+function scrollToOpened() {
+  if (openedAt && openedAt === current.value) body.value?.querySelector<HTMLElement>(`#${CSS.escape(openedAt)}`)?.scrollIntoView?.({ block: 'start' });
+}
 // Focus moving into a hidden section (a validation error, a link, a search) opens that section's tab.
 function onFocusIn(event: FocusEvent) {
   if (stacked()) return;   // every section is showing
@@ -173,6 +181,10 @@ onMounted(() => {
     mutations.observe(body.value, { childList: true, subtree: true });
   }
   measure();
+  if (!stacked() && known(fromHash())) {
+    openedAt = current.value;
+    void Promise.resolve(document.fonts?.ready).then(() => { scrollToOpened(); requestAnimationFrame(() => requestAnimationFrame(() => { openedAt = ''; })); });
+  }
   window.addEventListener('resize', remeasure);
   window.addEventListener('resize', relift);
   window.addEventListener('scroll', relift, { passive: true });

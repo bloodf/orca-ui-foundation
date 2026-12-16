@@ -28,7 +28,7 @@ function close(event: Event): void {
 @layer theme, base, components, utilities;
 @layer components {
   .oui-message { --oui-msg-fg: var(--oui-info); --oui-msg-bg: var(--oui-info-bg); border-radius: 4px; outline: 1px solid color-mix(in srgb, var(--oui-msg-fg) 32%, transparent);
-    outline-offset: -1px; background: var(--oui-msg-bg); color: var(--oui-text); }
+    background: var(--oui-msg-bg); color: var(--oui-text); }
   .oui-message-success { --oui-msg-fg: var(--oui-success); --oui-msg-bg: var(--oui-success-bg); }
   .oui-message-warn { --oui-msg-fg: var(--oui-warning); --oui-msg-bg: var(--oui-warning-bg); }
   .oui-message-error { --oui-msg-fg: var(--oui-danger); --oui-msg-bg: var(--oui-danger-bg); }

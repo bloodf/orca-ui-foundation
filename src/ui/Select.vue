@@ -10,7 +10,7 @@ import { computed, nextTick, ref, useAttrs, useId, useSlots, watch } from 'vue';
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectPortal, SelectRoot, SelectTrigger } from 'reka-ui';
 import Glyph from './Glyph.vue';
 import OptionList from './OptionList.vue';
-import { cn, resolve, same } from './utils';
+import { cn, same } from './utils';
 import { filterRows, firstRow, lastRow, rowsOf, search, step, type OptionProps, type Row } from './options';
 import { focusNext } from './focus';
 import { uiLocale } from '../uiLocale';

@@ -165,7 +165,8 @@ const rowKey = (row: any, index: number) => (props.dataKey ? identity(row) : ind
   .oui-datatable-column-header-content { display: flex; align-items: center; gap: 4px; }
   .oui-datatable-header-cell.oui-num .oui-datatable-column-header-content,
   .oui-datatable-header-cell.oui-end .oui-datatable-column-header-content { justify-content: flex-end; }
-  .oui-datatable-column-title { display: block; font-size: 11px; font-weight: 600; line-height: 15.4px; letter-spacing: .05em; text-transform: uppercase; }
+  /* No line-height: the inherited 1.4 is 5.x's header height (Chrome rounds "15.4px" 1/64 px taller). */
+  .oui-datatable-column-title { display: block; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
   .oui-datatable-sort { display: block; }
   .oui-datatable-sort > .oui-glyph { display: inline-block; vertical-align: middle; transition: color var(--oui-transition); }
   .oui-datatable-sortable-column { cursor: pointer; user-select: none; -webkit-user-select: none; }

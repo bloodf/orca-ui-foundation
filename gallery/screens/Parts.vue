@@ -4,7 +4,6 @@ import Button from '../../src/ui/Button.vue';
 import { OuiAppBar, OuiBanner, OuiDetails, OuiDisclosure, OuiFormSection, OuiIcon, OuiMenu, OuiPanel, OuiPrinterList, OuiPrinterSelect, OuiSetpoint, OuiStatus } from '../../src/components';
 import * as I from '../../src/icons';
 import { MARKS } from '../marks';
-import { param } from '../i18n';
 
 // 5.16: the parts no other screen shows, with the foundation's own default texts (no labels passed, so ?lang=de etc.
 // shows them in that language): printers with 1, 2 (same name) and 6 (long names), the picker in the app bar, compact

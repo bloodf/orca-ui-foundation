@@ -18,3 +18,10 @@ export const GLYPHS = {
   sortDown: 'M2.4 9.2 4.6 11.4 6.8 9.2M4.6 11.4V2.6M8.2 2.6h3.7M8.2 5.3h2.6M8.2 8h1.6',
 } as const;
 export type GlyphName = keyof typeof GLYPHS;
+
+/*
+ * Stroke width in grid units. Below 13 px the 1.05 stroke is under one device pixel, which Skia draws as a fainter
+ * hairline, so the small chevrons and checks take a heavier one and keep the weight they have at 14 px.
+ */
+const SMALL: Partial<Record<GlyphName, number>> = { chevronDown: 1.2, chevronUp: 1.2, angleDown: 1.15, angleUp: 1.15, check: 1.2 };
+export const strokeWidth = (name: GlyphName, size: number): number => (size < 13 && SMALL[name]) || 1.05;
