@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, onUpdated, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue';
 import OuiIcon from './OuiIcon.vue';
 import type { OuiIconData } from '../icons';
 
@@ -73,9 +73,11 @@ onMounted(() => { if (typeof ResizeObserver !== 'undefined') sizes = new ResizeO
 onUpdated(wire);   // tabs and what the page put in the slots may have changed
 onBeforeUnmount(() => { sizes?.disconnect(); cancelAnimationFrame(fitFrame); });
 
+// The one Tab stop: the selected tab, else the first (no modelValue yet, or one naming no tab).
+const stop = computed(() => (props.tabs?.some(t => t.value === props.modelValue) ? props.modelValue : props.tabs?.[0]?.value));
 function onKey(event: KeyboardEvent) {
   const tabs = props.tabs ?? [];
-  const at = tabs.findIndex(t => t.value === props.modelValue);
+  const at = tabs.findIndex(t => t.value === stop.value);
   const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
   if (next == null || !tabs.length) return;
   event.preventDefault();
@@ -93,7 +95,7 @@ function onKey(event: KeyboardEvent) {
     </div>
     <nav v-if="tabs?.length" class="oui-appbar-tabs" role="tablist" :aria-label="tabsLabel ?? name" @keydown="onKey">
       <button v-for="tab in tabs" :key="tab.value" v-bind="tab.attrs" type="button" role="tab" class="oui-appbar-tab" :data-tab="tab.value" :id="'oui-tab-' + tab.value"
-        :aria-selected="tab.value === modelValue" :tabindex="tab.value === modelValue ? 0 : -1" @click="emit('update:modelValue', tab.value)">
+        :aria-selected="tab.value === modelValue" :tabindex="tab.value === stop ? 0 : -1" @click="emit('update:modelValue', tab.value)">
         <OuiIcon v-if="tab.icon" :icon="tab.icon" :size="15" /><span>{{ tab.label }}</span>
         <!-- The leading space and comma keep the tab's accessible name readable ("Spools 24", "Printer, needs attention"). -->
         <span v-if="tab.count != null" class="oui-appbar-count oui-num"><span class="oui-sr">{{ ' ' }}</span>{{ tab.count }}</span>

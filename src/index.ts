@@ -7,7 +7,7 @@ import './base.css';
  *  the family (OuiLocale). */
 export type OrcaLocale = 'en' | 'pt-BR' | OuiLocale;
 export type OrcaTheme = 'light' | 'dark';
-export const UI_VERSION = '6.1.0';
+export const UI_VERSION = '6.1.1';
 export { UI_TEXT, uiLocale, type UiTexts } from './uiLocale';
 // Shared components (./components) and primitives (./ui) are separate entries, so a page only pays for what it imports.
 export { palette };

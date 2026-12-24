@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import Glyph from './Glyph.vue';
 import { uiLocale } from '../uiLocale';
 
 const props = withDefaults(defineProps<{ severity?: 'success' | 'info' | 'warn' | 'error' | 'secondary' | 'contrast'; closable?: boolean; size?: 'small' }>(), { severity: 'info' });
 const emit = defineEmits<{ close: [event: Event] }>();
 const visible = ref(true);
+// Only an error or a warning interrupts (and flags an OuiSettingsPages page); the rest is announced politely.
+const urgent = computed(() => props.severity === 'error' || props.severity === 'warn');
 function close(event: Event): void {
   visible.value = false;
   emit('close', event);
@@ -13,7 +15,7 @@ function close(event: Event): void {
 </script>
 
 <template>
-  <div v-if="visible" :class="['oui-message', `oui-message-${props.severity}`, { 'oui-message-sm': size === 'small' }]" role="alert" aria-live="assertive" aria-atomic="true">
+  <div v-if="visible" :class="['oui-message', `oui-message-${props.severity}`, { 'oui-message-sm': size === 'small' }]" :role="urgent ? 'alert' : 'status'" :aria-live="urgent ? 'assertive' : 'polite'" aria-atomic="true">
     <div class="oui-message-content">
       <slot name="icon" />
       <div class="oui-message-text"><slot /></div>

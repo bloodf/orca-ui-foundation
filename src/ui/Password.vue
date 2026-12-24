@@ -4,6 +4,7 @@ import { computed, ref, useAttrs } from 'vue';
 import InputText from './InputText.vue';
 import Glyph from './Glyph.vue';
 import { cn } from './utils';
+import { uiLocale } from '../uiLocale';
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps<{
@@ -24,7 +25,7 @@ defineExpose({ focus: () => (input.value?.$el as HTMLElement | undefined)?.focus
     <InputText ref="input" :id="inputId" :type="shown ? 'text' : 'password'" :model-value="modelValue ?? ''" :class="inputClass as never" :style="inputStyle as never"
       :placeholder="placeholder" :disabled="disabled" :invalid="invalid" :fluid="fluid" :size="size" v-bind="inputProps"
       @update:model-value="(v: any) => emit('update:modelValue', String(v ?? ''))" />
-    <button v-if="toggleMask" type="button" class="oui-password-eye" :aria-label="placeholder ?? ''" :aria-pressed="shown" :disabled="disabled"
+    <button v-if="toggleMask" type="button" class="oui-password-eye" :aria-label="shown ? uiLocale().aria.hidePassword : uiLocale().aria.showPassword" :disabled="disabled"
       :data-shown="shown || undefined" @click="shown = !shown">
       <slot :name="shown ? 'maskicon' : 'unmaskicon'"><Glyph :name="shown ? 'eyeOff' : 'eye'" /></slot>
     </button>

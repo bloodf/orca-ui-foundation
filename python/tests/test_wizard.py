@@ -134,6 +134,9 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(wizard.language(None), "en")
         self.assertEqual(wizard.language("ru-RU"), "ru")
         self.assertEqual(wizard.TEXT["ru"]["step"].format(n=1, m=3), "Шаг 1 из 3")
+        self.assertEqual([wizard.language(t) for t in ("it", "it_IT", "it-CH")], ["it", "it", "it"])
+        self.assertEqual(wizard.TEXT["it"]["step"].format(n=1, m=3), "Passo 1 di 3")
+        self.assertIn('<html lang="it" ', wizard.html_for(wizard.validate(SPEC), "it_IT"))
         for lang, words in wizard.TEXT.items():
             self.assertEqual(set(words), set(wizard.TEXT["en"]), lang)
             self.assertTrue(all(isinstance(v, str) and v.strip() for v in words.values()), lang)

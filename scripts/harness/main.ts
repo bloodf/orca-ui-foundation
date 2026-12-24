@@ -2,9 +2,15 @@
 // reactive props the test changes (window.props), and records what it emits in window.emitted.
 import { createApp, defineComponent, h, reactive } from 'vue';
 import { installOrcaUI } from '../../src';
-import { OuiCompanions, OuiDashboard, OuiFileBrowser, OuiLevel, OuiPanel, OuiPresetMatch, OuiPrinterList, OuiSettings, OuiSetpoint, OuiSlot, OuiSpoolPick } from '../../src/components';
+import { OuiCompanions, OuiDashboard, OuiFileBrowser, OuiLevel, OuiPanel, OuiPresetMatch, OuiPrinterList, OuiSettings, OuiSettingsPages, OuiSetpoint, OuiSlot, OuiSpoolPick } from '../../src/components';
+import { Dialog, Message, MultiSelect, Password, Select } from '../../src/ui';
 
-const COMPONENTS = { OuiCompanions, OuiDashboard, OuiFileBrowser, OuiLevel, OuiPanel, OuiPresetMatch, OuiPrinterList, OuiSettings, OuiSetpoint, OuiSlot, OuiSpoolPick } as const;
+// OuiSettingsPages with a Message of the given severity on page "a".
+const SettingsMessage = defineComponent({ props: { severity: String }, setup: props => () => h(OuiSettingsPages,
+  { sections: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], navLabel: 'Settings', errorLabel: 'has an error' },
+  () => [h('section', { id: 'a' }, h(Message, { severity: props.severity as never }, () => 'Note')), h('section', { id: 'b' }, 'B')]) });
+const COMPONENTS = { OuiCompanions, OuiDashboard, OuiFileBrowser, OuiLevel, OuiPanel, OuiPresetMatch, OuiPrinterList, OuiSettings, OuiSetpoint, OuiSlot, OuiSpoolPick,
+  Dialog, MultiSelect, Password, Select, SettingsMessage } as const;
 const Widget = defineComponent({ props: { config: Object }, setup: () => () => h('div', { style: 'height: 40px' }, 'widget') });
 const w = window as unknown as Record<string, unknown>;
 w.Widget = Widget;

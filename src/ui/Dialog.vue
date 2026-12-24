@@ -73,6 +73,7 @@ function onEscape(event: Event): void {
 function onOutside(event: CustomEvent<{ originalEvent: PointerEvent }>): void {
   const press = event.detail.originalEvent;
   if (!props.dismissableMask || !props.closable || press.button !== 0 || press.ctrlKey || press.target !== mask.value) event.preventDefault();
+  else emit('hide');
 }
 const classes = computed(() => cn('oui-dialog', attrs.class as never));
 const passed = computed(() => { const { class: _, ...rest } = attrs; return rest; });

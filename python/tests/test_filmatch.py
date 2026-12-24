@@ -187,6 +187,24 @@ class MatchesTest(unittest.TestCase):
             self.assertEqual(fm.load_matches(path)["entries"]["spool:1"]["default"], "A")
             self.assertEqual((pathlib.Path(d) / (fm.MATCHES_FILE + ".bad")).read_text(encoding="utf-8"), "{broken")
 
+    def test_a_store_of_the_wrong_shape_is_set_aside_too(self):
+        import pathlib
+        for text in ("[]", "null", '"x"', "3", '{"version": 1, "entries": []}', '{"version": 1}'):
+            with tempfile.TemporaryDirectory() as d:
+                path = pathlib.Path(d) / fm.MATCHES_FILE
+                path.write_text(text, encoding="utf-8")
+                self.assertEqual(fm.load_matches(path), {"version": 1, "entries": {}}, text)
+                with self.assertRaises(ValueError, msg=text):
+                    fm.load_matches(path, strict=True)
+                fm.remember(path, {"spool:1": "A"})
+                self.assertEqual(fm.load_matches(path)["entries"]["spool:1"]["default"], "A", text)
+                self.assertEqual((pathlib.Path(d) / (fm.MATCHES_FILE + ".bad")).read_text(encoding="utf-8"), text)
+        with tempfile.TemporaryDirectory() as d:   # missing: an empty store, nothing set aside
+            path = os.path.join(d, fm.MATCHES_FILE)
+            self.assertEqual(fm.load_matches(path, strict=True), {"version": 1, "entries": {}})
+            fm.remember(path, {"spool:1": "A"})
+            self.assertFalse(os.path.exists(path + ".bad"))
+
     def test_store_round_trip(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "sub", fm.MATCHES_FILE)

@@ -506,3 +506,54 @@ test('OuiPanel: no empty heading when it has only actions (FND-029)', { skip }, 
   assert.equal(await ev(`document.querySelector('h2').textContent`), 'Camera');
   await page.close();
 });
+
+test('Password: the eye is named by what it does, in the page language, and the name follows it', { skip }, async () => {
+  await mount('Password', `{ modelValue: 'secret', toggleMask: true, placeholder: 'Access code' }`, ['update:modelValue']);
+  const eye = `document.querySelector('.oui-password-eye')`;
+  assert.deepEqual(await ev(`[${eye}.getAttribute('aria-label'), document.querySelector('input').type]`), ['Show password', 'password']);
+  await click('.oui-password-eye');
+  await tick();
+  assert.deepEqual(await ev(`[${eye}.getAttribute('aria-label'), document.querySelector('input').type]`), ['Hide password', 'text']);
+  await page.close();
+});
+
+test('Select clear and MultiSelect select-all carry action names, not Close or Row Selected', { skip }, async () => {
+  await mount('Select', `{ options: ['A', 'B'], modelValue: 'A', showClear: true, ariaLabel: 'Letter' }`, ['update:modelValue']);
+  assert.equal(await ev(`document.querySelector('.oui-select-clear').getAttribute('aria-label')`), 'Clear');
+  await page.close();
+  await mount('MultiSelect', `{ options: ['A', 'B'], modelValue: [], showToggleAll: true, ariaLabel: 'Letters' }`, ['update:modelValue']);
+  await click('.oui-multiselect');
+  await until(`document.querySelector('.oui-multiselect-all input')`);
+  const all = `document.querySelector('.oui-multiselect-all input')`;
+  assert.equal(await ev(`${all}.getAttribute('aria-label')`), 'Select all');
+  await click('.oui-multiselect-all input');
+  await until(`${all}.getAttribute('aria-label') === 'Unselect all'`);
+  assert.deepEqual(await emitted('update:modelValue'), [[['A', 'B']]]);
+  await page.close();
+});
+
+test('Message: only error and warn are assertive alerts; an info or success one does not flag its settings page', { skip }, async () => {
+  await mount('SettingsMessage', `{ severity: 'info' }`, []);
+  const read = `[document.querySelector('.oui-message').getAttribute('role'), document.querySelector('.oui-message').getAttribute('aria-live'),
+    !!document.querySelector('.oui-settings-flag'), document.querySelector('.oui-settings-link[data-section="a"]').getAttribute('aria-label')]`;
+  await tick(150);
+  assert.deepEqual(await ev(read), ['status', 'polite', false, null]);
+  for (const [severity, want] of [['success', ['status', 'polite', false, null]], ['error', ['alert', 'assertive', true, 'A, has an error']],
+    ['warn', ['alert', 'assertive', true, 'A, has an error']], ['info', ['status', 'polite', false, null]]]) {
+    await ev(`window.props.severity = '${severity}'`);
+    await tick(150);
+    assert.deepEqual(await ev(read), want, severity);
+  }
+  await page.close();
+});
+
+test('Dialog: a press on its own mask closes it with update:visible and hide, as Escape does', { skip }, async () => {
+  await mount('Dialog', `{ visible: true, header: 'Mask', dismissableMask: true }`, ['update:visible', 'hide']);
+  await until(`document.querySelector('.oui-dialog-mask')`);
+  await tick(300);
+  for (const type of ['mousePressed', 'mouseReleased']) await page.call('Input.dispatchMouseEvent', { type, x: 4, y: 4, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+  await until(`window.emitted.some(e => e[0] === 'hide')`);
+  assert.deepEqual(await emitted('update:visible'), [[false]]);
+  assert.deepEqual(await emitted('hide'), [[]]);
+  await page.close();
+});

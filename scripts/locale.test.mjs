@@ -103,8 +103,10 @@ test('primitive texts: every language has every key, translated, and follows oui
   const { UI_TEXT, uiLocale } = await import('../src/uiLocale.ts');
   const want = ['accept', 'reject', 'choose', 'upload', 'cancel', 'emptyMessage', 'emptyFilterMessage', 'emptySearchMessage',
     'searchMessage', 'selectionMessage', 'emptySelectionMessage', 'aria.close', 'aria.previous', 'aria.next', 'aria.firstPageLabel',
-    'aria.lastPageLabel', 'aria.nextPageLabel', 'aria.prevPageLabel', 'aria.selectRow', 'aria.unselectRow'];
-  const translated = ['accept', 'reject', 'choose', 'upload', 'cancel', 'emptyMessage', 'emptyFilterMessage', 'emptySearchMessage', 'aria.close', 'aria.previous', 'aria.next'];
+    'aria.lastPageLabel', 'aria.nextPageLabel', 'aria.prevPageLabel', 'aria.selectRow', 'aria.unselectRow',
+    'aria.showPassword', 'aria.hidePassword', 'aria.clear', 'aria.selectAll', 'aria.unselectAll'];
+  const translated = ['accept', 'reject', 'choose', 'upload', 'cancel', 'emptyMessage', 'emptyFilterMessage', 'emptySearchMessage', 'aria.close', 'aria.previous', 'aria.next',
+    'aria.showPassword', 'aria.hidePassword', 'aria.clear', 'aria.selectAll', 'aria.unselectAll'];
   for (const locale of OUI_LOCALES) {
     const t = uiLocale(locale);
     assert.equal(t, UI_TEXT[locale], locale);

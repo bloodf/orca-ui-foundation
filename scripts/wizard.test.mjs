@@ -668,3 +668,32 @@ test('a form step shows an optional link: open through the action, copy locally,
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('focus inside a step stays inside it when the step redraws, also after waiting on an answer; focus outside is left alone', { skip }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wizard-page-'));
+  const b = await launch();
+  try {
+    const p = await b.newPage();
+    await p.init(ORCA);
+    const file = join(dir, 'wizard.html');
+    writeFileSync(file, page());
+    await p.goto(pathToFileURL(file).href);
+    const ev = s => p.evaluate(s);
+    const lastRun = async () => (await ev('window.__sent.splice(0)')).filter(m => m.op === 'run').pop();
+    const reply = (run, o) => ev(`__reply(${JSON.stringify({ op: 'result', id: run.id, ...o })})`);
+    const focused = () => ev(`(a => [document.getElementById('m').contains(a), a.tagName, a.type || a.id || ''])(document.activeElement)`);
+
+    await ev(`document.getElementById('next').focus(); document.getElementById('next').click()`);
+    await reply(await lastRun(), { ok: false, text: 'Not allowed' });
+    assert.equal((await focused())[0], false);   // focus was in the footer: the redraw does not pull it into the step
+    await ev(`(a => { a.focus(); a.click(); })(document.querySelector('main button.again'))`);   // empties the step while it searches
+    await reply(await lastRun(), { ok: true, data: { items: [{ id: 'a', label: 'U1 A' }] } });
+    assert.deepEqual(await focused(), [true, 'INPUT', 'radio']);
+    await ev(`(a => { a.focus(); a.click(); })(document.querySelector('main button.again'))`);
+    await reply(await lastRun(), { ok: false, text: 'Gone' });
+    assert.deepEqual(await focused(), [true, 'INPUT', 'text']);   // no list now: the address field is the first control
+  } finally {
+    await b.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

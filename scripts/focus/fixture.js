@@ -2,6 +2,8 @@
 import { createApp, reactive, ref, h } from 'vue';
 import { palette } from '../../src';
 import Dialog from '../../src/ui/Dialog.vue';
+import DataTable from '../../src/ui/DataTable.vue';
+import Column from '../../src/ui/Column.vue';
 import '../../src/base.css';
 import { useFileBackend } from '../../src/components/fileBackend';
 import OuiAppBar from '../../src/components/OuiAppBar.vue';
@@ -33,7 +35,8 @@ const s = window.state = reactive({
   printers: ['East', 'West'].map((name, i) => ({ id: 'p' + i, name, address: '192.0.2.' + (i + 1) })),
   spools: [1, 2, 3].map(id => ({ id, name: 'Roll ' + id, colour: id === 3 ? '#008844' : '#d00000', remaining: 500 - id })),
   busy: false, readonly: false, allOff: false, loading: false, open: false, outer: false, trigger: true, title: 'Delete item?',
-  confirmLabel: 'Delete', cancelLabel: 'Keep', ...window.initial,
+  confirmLabel: 'Delete', cancelLabel: 'Keep', rows: ['One', 'Two', 'Three'].map((name, i) => ({ id: i + 1, name })), selection: null, mode: 'single',
+  ...window.initial,
 });
 // Same binding as the Files panel, with an explicitly released local operation instead of a printer.
 const backend = window.panel === 'backend' && (window.storageFixture = useFileBackend({
@@ -45,9 +48,11 @@ const backend = window.panel === 'backend' && (window.storageFixture = useFileBa
   },
 }, { onError: record('error') }));
 const panels = {
-  appbar: () => h(OuiAppBar, { name: 'Kobra Control', modelValue: '0',
+  appbar: () => h(OuiAppBar, { name: 'Kobra Control', modelValue: s.tab === null ? undefined : s.tab ?? '0', 'onUpdate:modelValue': v => { s.tab = v; },
     tabs: ['Dashboard', 'Files', 'Filament', 'Settings'].map((label, i) => ({ label, value: String(i) })) },
     { status: () => h('span', { class: 'oui-status' }, 'Connected'), actions: () => button('printer', record('printer')) }),
+  table: () => h(DataTable, { value: s.rows, selection: s.selection, selectionMode: s.mode, dataKey: s.dataKey,
+    'onUpdate:selection': v => { s.selection = v; } }, () => h(Column, { field: 'name', header: 'Name' })),
   backend: () => h(OuiFileBrowser, { ...backend.props, labels, onDelete: backend.on.delete,
     'onUpdate:selected': backend.on['update:selected'], onOpen: record('open') }),
   files: () => h(OuiFileBrowser, {

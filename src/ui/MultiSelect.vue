@@ -188,7 +188,7 @@ const setField = (el: any) => { field.value = el?.$el ?? el; };
         <slot name="header" :value="modelValue" :options="options" />
         <div v-if="showToggleAll || filter" class="oui-list-header oui-multiselect-header">
           <span v-if="showToggleAll" class="oui-checkbox oui-multiselect-all" :data-checked="allChosen || undefined">
-            <input type="checkbox" class="oui-checkbox-input" :checked="allChosen" :aria-label="allChosen ? uiLocale().aria.unselectRow : uiLocale().aria.selectRow"
+            <input type="checkbox" class="oui-checkbox-input" :checked="allChosen" :aria-label="allChosen ? uiLocale().aria.unselectAll : uiLocale().aria.selectAll"
               @change="toggleAll" @keydown="onKeydown">
             <span class="oui-checkbox-box" aria-hidden="true"><Glyph v-if="allChosen" name="check" :size="11" /></span>
           </span>

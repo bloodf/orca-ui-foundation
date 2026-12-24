@@ -51,6 +51,46 @@ test('App bar: reflow after a size change avoids a ResizeObserver loop', { skip,
   } finally { await p.close(); }
 });
 
+const stops = ev => ev(`[...document.querySelectorAll('[tabindex="0"]')].map(e => e.dataset.index ?? e.dataset.tab)`);
+
+journey('DataTable: the selected row is the one Tab stop, and Tab comes back to it', 'table', { selection: { id: 2, name: 'Two' } },
+  async ({ tabTo, press, focus, change, ev }) => {
+    assert.deepEqual(await stops(ev), ['1']);   // selected by the page, before any key
+    await tabTo('tr[data-index="1"]');
+    await press('ArrowDown', 'Space');
+    assert.equal(await ev('state.selection.name'), 'Three');
+    assert.deepEqual(await stops(ev), ['2']);
+    await press('Tab');
+    await focus('#outside');
+    await press('Shift+Tab');
+    await focus('tr[data-index="2"]');
+    await change('state.selection = null');
+    assert.deepEqual(await stops(ev), ['0']);
+  });
+
+journey('DataTable: a multiple selection without dataKey unselects after the data reloads', 'table', { mode: 'multiple', selection: [] },
+  async ({ tabTo, press, change, ev }) => {
+    await tabTo('tr[data-index="0"]');
+    await press('ArrowDown', 'Space');
+    assert.deepEqual(await ev('state.selection.map(r => r.name)'), ['Two']);
+    await change('state.rows = state.rows.map(r => ({ ...r }))');   // the same rows as new objects
+    assert.deepEqual(await stops(ev), ['1']);
+    await tabTo('tr[data-index="1"]');
+    await press('Space');
+    assert.deepEqual(await ev('[...state.selection].map(r => r.name)'), []);
+  });
+
+for (const [what, tab] of [['unset', null], ['naming no tab', 'gone']])
+  journey(`App bar: a modelValue ${what} leaves the first tab as the Tab stop, and ArrowLeft wraps to the last`, 'appbar', { tab },
+    async ({ tabTo, press, focus, ev }) => {
+      assert.deepEqual(await stops(ev), ['0']);
+      await tabTo('[data-tab="0"]');
+      await press('ArrowLeft');
+      await focus('[data-tab="3"]');
+      assert.equal(await ev('state.tab'), '3');
+      assert.deepEqual(await stops(ev), ['3']);
+    });
+
 const row = '[data-file=alpha]';
 const cancel = '[data-dlg=cancel]';
 const confirm = '[data-dlg=confirm]';

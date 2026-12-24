@@ -62,7 +62,6 @@ const isSelected = (row: any): boolean => {
   const eq = (other: any) => (props.dataKey ? identity(other) === identity(row) : same(other, row));
   return Array.isArray(s) ? s.some(eq) : eq(s);
 };
-const hasSelection = computed(() => (Array.isArray(props.selection) ? props.selection.length > 0 : !!props.selection));
 
 function activate(row: any, index: number, event: Event): void {
   // A control inside a row does its own work; it does not also select the row.
@@ -75,7 +74,7 @@ function activate(row: any, index: number, event: Event): void {
     emit('update:selection', selected ? null : row);
   } else {
     const list: any[] = Array.isArray(props.selection) ? props.selection : [];
-    emit('update:selection', selected ? list.filter(o => identity(o) !== identity(row)) : [...list, row]);
+    emit('update:selection', selected ? list.filter(o => !(props.dataKey ? identity(o) === identity(row) : same(o, row))) : [...list, row]);
   }
   const payload = { originalEvent: event, data: row, index };
   if (selected) emit('row-unselect', payload); else emit('row-select', payload);
@@ -94,7 +93,9 @@ function onRowKey(event: KeyboardEvent, row: any, index: number): void {
   event.preventDefault();
   if (to && to !== at) { at.tabIndex = -1; to.tabIndex = 0; to.focus(); }
 }
-const tabindex = (index: number) => (props.selectionMode ? (!hasSelection.value && index === 0 ? 0 : -1) : undefined);
+// The one Tab stop: the first selected row, else the first row.
+const tabStop = computed(() => { const i = rows.value.findIndex(isSelected); return i < 0 ? 0 : i; });
+const tabindex = (index: number) => (props.selectionMode ? (index === tabStop.value ? 0 : -1) : undefined);
 
 const groupKey = (row: any) => cell(row, props.groupRowsBy);
 const startsGroup = (index: number) => !!props.rowGroupMode && (index === 0 || !same(groupKey(rows.value[index - 1]), groupKey(rows.value[index])));

@@ -201,7 +201,7 @@ const has = (name: string) => !!slots[name];
           <slot v-if="has('value')" name="value" :value="modelValue" :placeholder="placeholder">{{ label || placeholder || ' ' }}</slot>
           <template v-else>{{ label || placeholder || ' ' }}</template>
         </span>
-        <span v-if="showClear && hasValue && !disabled" class="oui-select-clear" role="button" :aria-label="uiLocale().aria.close" @click.stop="clear" @mousedown.prevent>
+        <span v-if="showClear && hasValue && !disabled" class="oui-select-clear" role="button" :aria-label="uiLocale().aria.clear" @click.stop="clear" @mousedown.prevent>
           <Glyph name="times" :size="14" />
         </span>
         <span class="oui-select-dropdown" aria-hidden="true">
