@@ -1,4 +1,4 @@
-# Orca UI foundation 6.0.0 — Vue, reka-ui and Tailwind CSS
+# Orca UI foundation 6.1.0 — Vue, reka-ui and Tailwind CSS
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v6.0.0" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v6.1.0" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -32,6 +32,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version. `scripts/check-release.mjs` fails when the tag `v<version>` exists and `manifest.json` differs from that tag's (a hashed file changed under a released number, as a Renovate update after a release does): bump the version first. CI runs it as a warning on branches and as an error on a tag push, where the tag must also be `v<version>`.
 
+
+Version 6.1.0 (2026-12-24): Italian translation. `it` joins the family languages: `OUI_LOCALES`, `OUI_TEXT.it` (the default texts), `UI_TEXT.it` (the primitives' own texts) and `OrcaLocale`. Tags `it`, `it-IT` and `it_IT` read as Italian. The Python texts (start wizard, `projectsync.py`) stay in English for Italian pages. Additive: plugins bump the tag and rebuild.
 
 Version 6.0.0: PrimeVue is gone. The controls are the foundation's own primitives in `src/ui/` (Tailwind CSS v4 and reka-ui, in the shadcn-vue manner), with the same palette, metrics and `.oui-*` layout classes. **A breaking change for every plugin:** follow `MIGRATION-6.0.md`. No PrimeUI licence key is needed and `scripts/license-check.mjs`, `scripts/trim-prime-css.mjs` and `src/license.ts` are removed. No Python file changed.
 

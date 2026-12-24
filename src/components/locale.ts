@@ -12,10 +12,10 @@ import type { OuiPrinterLabels } from './printers';
  * language at run time sets that already); setOuiLocale(tag) sets it from code. Tags are read loosely: "pt_BR", "pt",
  * "zh_CN", "zh-TW", "de-AT" all name a language here; anything else is English.
  */
-export const OUI_LOCALES = ['en', 'pt-BR', 'es', 'de', 'zh-CN', 'pl', 'cs', 'ru'] as const;
+export const OUI_LOCALES = ['en', 'pt-BR', 'es', 'de', 'zh-CN', 'pl', 'cs', 'ru', 'it'] as const;
 export type OuiLocale = typeof OUI_LOCALES[number];
 
-const BY_LANGUAGE: Record<string, OuiLocale> = { en: 'en', pt: 'pt-BR', es: 'es', de: 'de', zh: 'zh-CN', pl: 'pl', cs: 'cs', ru: 'ru' };
+const BY_LANGUAGE: Record<string, OuiLocale> = { en: 'en', pt: 'pt-BR', es: 'es', de: 'de', zh: 'zh-CN', pl: 'pl', cs: 'cs', ru: 'ru', it: 'it' };
 /** The family language a tag names ("pt_BR" → "pt-BR", "de-AT" → "de"), or undefined. */
 export function ouiLocaleOf(tag: string | null | undefined): OuiLocale | undefined {
   return tag ? BY_LANGUAGE[tag.trim().toLowerCase().split(/[-_]/)[0]] : undefined;
@@ -197,6 +197,25 @@ export const OUI_TEXT: Record<OuiLocale, OuiText> = {
       place: (w, x, y, cw, ch) => `${w}: столбец ${x}, строка ${y}, ${cw} × ${ch}`, removed: w => `Удалено: ${w}`,
       hint: 'Перетащите виджет, чтобы переместить его, а его края или углы — чтобы изменить размер. Клавиатура: стрелки перемещают, Shift и стрелки меняют размер, Delete удаляет.',
       narrow: 'Расширьте окно, чтобы изменить макет.', empty: 'В этом макете нет виджетов. Измените макет, чтобы добавить их.', maximize: 'Развернуть', restore: 'Восстановить', layoutMenu: 'Действия с макетом',
+    },
+  },
+  it: {
+    common: { details: 'Dettagli', close: 'Chiudi', back: 'Indietro', notifications: 'Notifiche', more: 'Altro', less: 'Meno', unknown: 'Sconosciuto' },
+    printers: { printer: 'Stampante', inUse: 'In uso', use: 'Usa', rename: 'Rinomina', remove: 'Rimuovi', removeTitle: 'Rimuovere {name}?', cancel: 'Annulla',
+      none: 'Nessuna stampante salvata', name: 'Nome', namePlaceholder: 'Stampante', address: 'Indirizzo della stampante', addressPlaceholder: ADDRESS, add: 'Aggiungi stampante',
+      edit: 'Modifica', save: 'Salva', nameEmpty: 'Inserisci un nome.', addressEmpty: 'Inserisci l’indirizzo della stampante.', nameTaken: 'Un’altra stampante ha già questo nome.', addressTaken: 'Un’altra stampante ha già questo indirizzo.' },
+    files: { newFolder: 'Nuova cartella', rename: 'Rinomina', refresh: 'Aggiorna', name: 'Nome', move: 'Sposta', listView: 'Elenco', gridView: 'Griglia', removeFolderText: 'Verrà eliminato anche tutto il suo contenuto. L’operazione non può essere annullata.',
+      removeFolderTitle: n => `Eliminare ${n}?`,
+      folderError: { empty: 'Inserisci un nome.', invalid: 'Un nome non può contenere / né essere . o ..', spaces: 'Un nome non può iniziare o finire con uno spazio.',
+        long: 'Un nome può avere al massimo 255 caratteri.', taken: 'In questa cartella c’è già un elemento con questo nome.' } },
+    dashboard: {
+      toolbar: 'Layout della dashboard', layout: 'Layout', edit: 'Modifica layout', save: 'Salva layout', cancel: 'Annulla', add: 'Aggiungi widget', addTitle: 'Widget', added: 'Nella dashboard', close: 'Chiudi',
+      newLayout: 'Nuovo layout', rename: 'Rinomina layout', remove: 'Elimina layout', reset: 'Ripristina predefinito', create: 'Crea', apply: 'Rinomina', keep: 'Mantieni',
+      removeAsk: name => `Eliminare il layout «${name}»? L’operazione non può essere annullata.`, nameEmpty: 'Inserisci un nome.', nameTaken: 'Esiste già un layout con questo nome.',
+      settings: w => `Impostazioni di ${w}`, removeWidget: w => `Rimuovi ${w}`, widget: w => `${w}: trascina per spostare; le frecce spostano, Maiusc e frecce ridimensionano, Canc rimuove`,
+      place: (w, x, y, cw, ch) => `${w}: colonna ${x}, riga ${y}, ${cw} per ${ch}`, removed: w => `${w} rimosso`,
+      hint: 'Trascina un widget per spostarlo e trascinane i bordi o gli angoli per ridimensionarlo. Tastiera: le frecce spostano, Maiusc e frecce ridimensionano, Canc rimuove.',
+      narrow: 'Allarga la finestra per modificare il layout.', empty: 'Nessun widget in questo layout. Modifica il layout per aggiungerne.', maximize: 'Ingrandisci', restore: 'Ripristina', layoutMenu: 'Azioni del layout',
     },
   },
 };

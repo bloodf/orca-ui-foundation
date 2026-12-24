@@ -78,6 +78,14 @@ export const UI_TEXT: Record<OuiLocale, UiTexts> = {
     aria: { close: 'Закрыть', previous: 'Предыдущий', next: 'Следующий', firstPageLabel: 'Первая страница', lastPageLabel: 'Последняя страница',
       nextPageLabel: 'Следующая страница', prevPageLabel: 'Предыдущая страница', selectRow: 'Выбрать строку', unselectRow: 'Снять выбор строки' },
   },
+  it: {
+    accept: 'Conferma', reject: 'Indietro', choose: 'Seleziona', upload: 'Carica', cancel: 'Annulla',
+    emptyMessage: 'Nessun elemento', emptyFilterMessage: 'Nessun risultato con questi filtri',
+    emptySearchMessage: 'Nessun risultato trovato', searchMessage: '{0} risultati trovati',
+    selectionMessage: '{0} elementi selezionati', emptySelectionMessage: 'Nessun elemento selezionato',
+    aria: { close: 'Chiudi', previous: 'Precedente', next: 'Successivo', firstPageLabel: 'Prima pagina', lastPageLabel: 'Ultima pagina',
+      nextPageLabel: 'Pagina successiva', prevPageLabel: 'Pagina precedente', selectRow: 'Seleziona riga', unselectRow: 'Deseleziona riga' },
+  },
 };
 
 

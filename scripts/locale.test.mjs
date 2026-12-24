@@ -31,6 +31,7 @@ test('tags name a family language loosely; anything else is English', () => {
   assert.equal(ouiLocaleOf('pt_BR'), 'pt-BR'); assert.equal(ouiLocaleOf('pt'), 'pt-BR'); assert.equal(ouiLocaleOf('zh_CN'), 'zh-CN');
   assert.equal(ouiLocaleOf('zh-TW'), 'zh-CN'); assert.equal(ouiLocaleOf('de-AT'), 'de'); assert.equal(ouiLocaleOf('CS'), 'cs'); assert.equal(ouiLocaleOf('pl_PL'), 'pl');
   assert.equal(ouiLocaleOf('ru'), 'ru'); assert.equal(ouiLocaleOf('ru-RU'), 'ru'); assert.equal(ouiLocaleOf('ru_RU'), 'ru');
+  assert.equal(ouiLocaleOf('it'), 'it'); assert.equal(ouiLocaleOf('it_IT'), 'it'); assert.equal(ouiLocaleOf('it-CH'), 'it');
   assert.equal(ouiLocaleOf('fr'), undefined); assert.equal(ouiLocaleOf(''), undefined);
   setOuiLocale('de_DE'); assert.equal(ouiLocale.value, 'de'); assert.equal(ouiText().common.close, 'Schließen');
   setOuiLocale('ru_RU'); assert.equal(ouiText().common.close, 'Закрыть');
