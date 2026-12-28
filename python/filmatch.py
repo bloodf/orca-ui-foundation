@@ -145,6 +145,8 @@ MATERIAL_ALIASES = {
     "PLA+": "PLA", "PLAPLUS": "PLA", "PLAPRO": "PLA", "HSPLA": "PLA", "PLAHS": "PLA",
     "SILKPLA": "PLA", "PLASILK": "PLA", "MATTEPLA": "PLA", "PLAMATTE": "PLA", "PETG+": "PETG",
     "HSPETG": "PETG", "PETGHS": "PETG", "PETGHF": "PETG", "ABS+": "ABS", "NYLON": "PA",
+    # Words before the polymer: OrcaSlicer's HT-PLA presets have the filament_type PLA (spooler#237).
+    "HTPLA": "PLA", "HIGHSPEEDPLA": "PLA", "HIGHSPEEDPETG": "PETG",
 }
 
 # Material -> OrcaFilamentLibrary family (MRA map_filament_type_to_generic_id).

@@ -127,6 +127,41 @@ class XrevMatchingBugs(unittest.TestCase):
         self.assertEqual(fm.type_score("PA", "Nylon"), 6)
         self.assertEqual(fm.type_score("PLA", "PLA Matte"), 6)   # Spoolman's spelling, an alias of PLA
 
+    def test_words_before_the_polymer_are_aliases(self):
+        """spooler#237: "HT-PLA" and "High Speed PETG" fitted no preset (OrcaSlicer's HT-PLA presets have the type PLA)."""
+        for candidate, material in (("PLA", "HT-PLA"), ("PLA", "ht pla"), ("PLA", "High Speed PLA"),
+                                    ("PETG", "High Speed PETG"), ("PETG", "HIGH-SPEED PETG")):
+            self.assertEqual(fm.type_score(candidate, material), 6, (candidate, material))
+        for candidate, material in (("PETG", "HT-PLA"), ("PLA-CF", "HT-PLA"), ("PLA", "High Speed PETG"),
+                                    ("PLA High Speed", "High Speed PETG"), ("PETG", "High Speed PLA"), ("PE", "High Speed PETG")):
+            self.assertLess(fm.type_score(candidate, material), 6, (candidate, material))
+        self.assertEqual(fm.type_score("PETG", "HT-PLA"), -1)
+        self.assertEqual(fm.type_score("PLA", "High Speed PETG"), -1)
+        u1 = "Snapmaker U1 (0.4 nozzle)"
+
+        def preset(name, vendor, ftype, printers=()):
+            return {"name": name, "vendor": vendor, "type": ftype, "printers": list(printers)}
+        parents = [preset("Generic PLA @System", "Generic", "PLA"), preset("Generic PLA High Speed @System", "Generic", "PLA"),
+                   preset("Generic PETG @System", "Generic", "PETG"), preset("Generic PETG HF @System", "Generic", "PETG"),
+                   preset("Polymaker PLA @Snapmaker U1", "Polymaker", "PLA", [u1]),
+                   preset("Polymaker PLA Pro @Snapmaker U1", "Polymaker", "PLA", [u1]),
+                   preset("Polymaker HT-PLA @Snapmaker U1", "Polymaker", "PLA", [u1]),
+                   preset("Polymaker HT-PLA-GF @Snapmaker U1", "Polymaker", "PLA", [u1]),
+                   preset("Polymaker PETG @Snapmaker U1", "Polymaker", "PETG", [u1])]
+        for name in ("HT-PLA Black", "HT-PLA Pro Black"):
+            self.assertEqual(fm.best_parent({"name": name, "material": "HT-PLA", "vendor": {"name": "Polymaker"}}, u1, parents),
+                             "Polymaker HT-PLA @Snapmaker U1", name)
+        self.assertEqual(fm.best_parent({"name": "Grey", "material": "High Speed PETG", "vendor": {"name": "Elegoo"}}, u1, parents),
+                         "Generic PETG @System")
+        self.assertEqual(fm.best_parent({"name": "White", "material": "High Speed PLA"}, u1, parents),
+                         "Generic PLA High Speed @System")
+        # Unrelated materials keep their own parents.
+        self.assertEqual(fm.best_parent({"name": "Black", "material": "PLA", "vendor": {"name": "Polymaker"}}, u1, parents),
+                         "Polymaker PLA @Snapmaker U1")
+        self.assertEqual(fm.best_parent({"name": "Black", "material": "PETG", "vendor": {"name": "Polymaker"}}, u1, parents),
+                         "Polymaker PETG @Snapmaker U1")
+        self.assertEqual(fm.best_parent({"name": "Black", "material": "PE"}, u1, parents), "")
+
     def test_parents_and_ofd_of_another_polymer_are_not_offered(self):
         parents = [{"name": "Generic PETG @System", "vendor": "Generic", "type": "PETG", "printers": []}]
         self.assertEqual(fm.best_parent({"material": "PE"}, "P1", parents), "")
