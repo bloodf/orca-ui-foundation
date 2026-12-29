@@ -32,7 +32,7 @@ const pairs = [
     // The solid red button always has a label; its fill is held to 3:1 on the page and on panels.
     ...(bg === 'background' || bg === 'surface' ? [['dangerSolid', bg, 3]] : [])]),
   // The neutral button (OrcaSlicer's regular button) and its label; the teal primary and its label; the tick on a checked mark.
-  ['text', 'control', 4.5], ['text', 'controlHover', 4.5], ['onPrimary', 'primary', 4.5], ['onPrimary', 'primaryHover', 4.5], ['onPrimary', 'primaryMark', 3],
+  ['primaryText', 'control', 3], ['text', 'control', 4.5], ['text', 'controlHover', 4.5], ['onPrimary', 'primary', 4.5], ['onPrimary', 'primaryHover', 4.5], ['onPrimary', 'primaryMark', 3],
   // Selection: text on the teal tint.
   ['text', 'primarySoft', 4.5], ['muted', 'primarySoft', 4.5], ['primaryText', 'primarySoft', 4.5],
   // Each hue as a solid chip with its on-colour, as a tint behind text or its own colour, and as the plugin's mark tile.

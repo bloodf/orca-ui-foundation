@@ -4,6 +4,12 @@
   .oui-overlay { box-sizing: border-box; color: var(--oui-text); background: var(--oui-surface); border: 1px solid var(--oui-border); border-radius: 6px;
     box-shadow: var(--oui-shadow-overlay); font-size: 13px; line-height: 1.4; z-index: 1101;
     pointer-events: auto; }  /* a modal Dialog's scroll lock sets pointer-events: none on <body> */
+  .oui-overlay:is(.oui-select-overlay, .oui-menu-overlay, .oui-popover, .oui-colorpicker-panel) {
+    --oui-panel-width: min(var(--reka-popover-content-available-width, 100vw), 100vw - 16px);
+    max-width: var(--oui-panel-width);
+    max-height: min(var(--reka-popover-content-available-height, 100vh), 100vh - 16px);
+    display: flex; flex-direction: column; overflow-wrap: anywhere;
+  }
   .oui-overlay-animated { animation: oui-overlay-in .12s var(--oui-ease); }
   .oui-options { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 4px; list-style: none; outline: none; }
   .oui-option { display: flex; flex-shrink: 0; align-items: center; gap: 6.5px; position: relative; overflow: hidden; margin: 0; padding: 6px 8px; border-radius: 4px; color: var(--oui-text);
@@ -11,12 +17,16 @@
   .oui-option:is([data-highlighted], .oui-option-focused) { background: var(--oui-control); }
   .oui-option:is([data-state='checked'], .oui-option-selected) { background: var(--oui-primary-soft); }
   .oui-option:is([data-disabled], .oui-option-disabled) { opacity: .45; cursor: not-allowed; pointer-events: none; }
+  .oui-option.oui-option-focused { outline: 2px solid var(--oui-primary-text); outline-offset: -2px; }
+  @media (forced-colors: active) {
+    .oui-option.oui-option-focused, .oui-menu .oui-menu-item-focused > .oui-menu-item-content { outline-color: Highlight; }
+  }
   .oui-option-group { flex-shrink: 0; margin: 0; padding: 6.5px 9.75px; color: var(--oui-muted); font-weight: 600; text-align: start; cursor: default; }
   .oui-option-empty { padding: 6px 8px; white-space: normal; }
   .oui-list-header { padding: 6.5px 13px 3.25px; }
-  .oui-list-filter { position: relative; }
+  .oui-list-filter { min-width: 0; position: relative; }
   .oui-list-filter > .oui-input { width: 100%; padding-right: 34px; }
   .oui-list-filter > .oui-glyph { position: absolute; top: 50%; right: 10px; margin-top: -7px; color: var(--oui-muted); pointer-events: none; }
-  .oui-list-container { overflow: auto; }
+  .oui-list-container { min-height: 0; overflow: auto; }
 }
 @keyframes oui-overlay-in { from { opacity: 0; transform: scaleY(.95); } }

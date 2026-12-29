@@ -5,6 +5,7 @@ import { ouiLocale, ouiLocaleOf, type OuiLocale } from './components/locale';
 
 /** What every language has (checked by the type and by scripts/locale.test.mjs). */
 export interface UiTexts {
+  loading: string; colourArea: string; saturation: string; brightness: string; hue: string;
   accept: string; reject: string; choose: string; upload: string; cancel: string;
   emptyMessage: string; emptyFilterMessage: string; emptySearchMessage: string; searchMessage: string;
   selectionMessage: string; emptySelectionMessage: string;
@@ -15,6 +16,7 @@ export interface UiTexts {
 
 export const UI_TEXT: Record<OuiLocale, UiTexts> = {
   en: {
+    loading: 'Loading…', colourArea: 'Colour area', saturation: 'Saturation', brightness: 'Brightness', hue: 'Hue',
     accept: 'Yes', reject: 'No', choose: 'Choose', upload: 'Upload', cancel: 'Cancel',
     emptyMessage: 'No available options', emptyFilterMessage: 'No results found',
     emptySearchMessage: 'No results found', searchMessage: '{0} results are available',
@@ -25,6 +27,7 @@ export const UI_TEXT: Record<OuiLocale, UiTexts> = {
   },
   'pt-BR': {
 
+    loading: 'Carregando…', colourArea: 'Área de cor', saturation: 'Saturação', brightness: 'Brilho', hue: 'Matiz',
     accept: 'Confirmar', reject: 'Voltar', choose: 'Selecionar', upload: 'Enviar', cancel: 'Cancelar',
     emptyMessage: 'Nenhum item encontrado', emptyFilterMessage: 'Nenhum resultado para estes filtros',
     emptySearchMessage: 'Nenhum resultado encontrado', searchMessage: '{0} resultados encontrados',
@@ -34,6 +37,7 @@ export const UI_TEXT: Record<OuiLocale, UiTexts> = {
       showPassword: 'Mostrar senha', hidePassword: 'Ocultar senha', clear: 'Limpar', selectAll: 'Selecionar tudo', unselectAll: 'Desmarcar tudo' },
   },
   es: {
+    loading: 'Cargando…', colourArea: 'Área de color', saturation: 'Saturación', brightness: 'Brillo', hue: 'Matiz',
     accept: 'Confirmar', reject: 'Volver', choose: 'Seleccionar', upload: 'Subir', cancel: 'Cancelar',
     emptyMessage: 'No hay elementos', emptyFilterMessage: 'Ningún resultado con estos filtros',
     emptySearchMessage: 'No se encontraron resultados', searchMessage: '{0} resultados encontrados',
@@ -43,6 +47,7 @@ export const UI_TEXT: Record<OuiLocale, UiTexts> = {
       showPassword: 'Mostrar contraseña', hidePassword: 'Ocultar contraseña', clear: 'Borrar', selectAll: 'Seleccionar todo', unselectAll: 'Deseleccionar todo' },
   },
   de: {
+    loading: 'Wird geladen…', colourArea: 'Farbfeld', saturation: 'Sättigung', brightness: 'Helligkeit', hue: 'Farbton',
     accept: 'Bestätigen', reject: 'Zurück', choose: 'Auswählen', upload: 'Hochladen', cancel: 'Abbrechen',
     emptyMessage: 'Keine Einträge', emptyFilterMessage: 'Keine Ergebnisse für diese Filter',
     emptySearchMessage: 'Keine Ergebnisse gefunden', searchMessage: '{0} Ergebnisse gefunden',
@@ -52,6 +57,7 @@ export const UI_TEXT: Record<OuiLocale, UiTexts> = {
       showPassword: 'Passwort anzeigen', hidePassword: 'Passwort verbergen', clear: 'Leeren', selectAll: 'Alle auswählen', unselectAll: 'Alle abwählen' },
   },
   'zh-CN': {
+    loading: '加载中…', colourArea: '颜色区域', saturation: '饱和度', brightness: '亮度', hue: '色相',
     accept: '确定', reject: '返回', choose: '选择', upload: '上传', cancel: '取消',
     emptyMessage: '没有项目', emptyFilterMessage: '没有符合这些筛选条件的结果',
     emptySearchMessage: '未找到结果', searchMessage: '找到 {0} 个结果',
@@ -61,6 +67,7 @@ export const UI_TEXT: Record<OuiLocale, UiTexts> = {
       showPassword: '显示密码', hidePassword: '隐藏密码', clear: '清除', selectAll: '全选', unselectAll: '取消全选' },
   },
   pl: {
+    loading: 'Ładowanie…', colourArea: 'Obszar koloru', saturation: 'Nasycenie', brightness: 'Jasność', hue: 'Barwa',
     accept: 'Potwierdź', reject: 'Wróć', choose: 'Wybierz', upload: 'Wyślij', cancel: 'Anuluj',
     emptyMessage: 'Brak elementów', emptyFilterMessage: 'Brak wyników dla tych filtrów',
     emptySearchMessage: 'Nie znaleziono wyników', searchMessage: 'Znalezione wyniki: {0}',
@@ -70,6 +77,7 @@ export const UI_TEXT: Record<OuiLocale, UiTexts> = {
       showPassword: 'Pokaż hasło', hidePassword: 'Ukryj hasło', clear: 'Wyczyść', selectAll: 'Zaznacz wszystko', unselectAll: 'Odznacz wszystko' },
   },
   cs: {
+    loading: 'Načítání…', colourArea: 'Barevná plocha', saturation: 'Sytost', brightness: 'Jas', hue: 'Odstín',
     accept: 'Potvrdit', reject: 'Zpět', choose: 'Vybrat', upload: 'Nahrát', cancel: 'Zrušit',
     emptyMessage: 'Žádné položky', emptyFilterMessage: 'Těmto filtrům nic neodpovídá',
     emptySearchMessage: 'Nic nenalezeno', searchMessage: 'Nalezené výsledky: {0}',
@@ -79,6 +87,7 @@ export const UI_TEXT: Record<OuiLocale, UiTexts> = {
       showPassword: 'Zobrazit heslo', hidePassword: 'Skrýt heslo', clear: 'Vymazat', selectAll: 'Vybrat vše', unselectAll: 'Zrušit výběr všech' },
   },
   ru: {
+    loading: 'Загрузка…', colourArea: 'Область цвета', saturation: 'Насыщенность', brightness: 'Яркость', hue: 'Оттенок',
     accept: 'Подтвердить', reject: 'Назад', choose: 'Выбрать', upload: 'Загрузить', cancel: 'Отмена',
     emptyMessage: 'Нет элементов', emptyFilterMessage: 'Ничего не найдено по этим фильтрам',
     emptySearchMessage: 'Ничего не найдено', searchMessage: 'Найдено результатов: {0}',
@@ -88,6 +97,7 @@ export const UI_TEXT: Record<OuiLocale, UiTexts> = {
       showPassword: 'Показать пароль', hidePassword: 'Скрыть пароль', clear: 'Очистить', selectAll: 'Выбрать все', unselectAll: 'Снять выбор со всех' },
   },
   it: {
+    loading: 'Caricamento…', colourArea: 'Area colore', saturation: 'Saturazione', brightness: 'Luminosità', hue: 'Tonalità',
     accept: 'Conferma', reject: 'Indietro', choose: 'Seleziona', upload: 'Carica', cancel: 'Annulla',
     emptyMessage: 'Nessun elemento', emptyFilterMessage: 'Nessun risultato con questi filtri',
     emptySearchMessage: 'Nessun risultato trovato', searchMessage: '{0} risultati trovati',

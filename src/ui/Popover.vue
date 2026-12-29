@@ -72,7 +72,7 @@ defineExpose({ toggle, show, hide });
 @layer theme, base, components, utilities;
 @layer components {
   .oui-popover { outline: none; }
-  .oui-popover-content { padding: 12px; }
+  .oui-popover-content { overflow: auto; min-height: 0; padding: 12px; }
   .oui-popover-arrow { display: block; overflow: visible; margin-top: -1px; fill: var(--oui-surface); stroke: var(--oui-border); stroke-width: 1; }
 }
 </style>

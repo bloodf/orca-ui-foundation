@@ -2,6 +2,7 @@
 // A swatch that opens a saturation/brightness square and a hue strip. The value is six hex digits, no '#'.
 import { computed, ref, useAttrs, watch } from 'vue';
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
+import { uiLocale } from '../uiLocale';
 import { cn } from './utils';
 import { hexToHsb, hsbToHex, parseHex } from './color';
 import './overlay.css';
@@ -59,6 +60,7 @@ function onHueKey(event: KeyboardEvent): void {
   event.preventDefault();
   set({ h: (colour.value.h + move + 360) % 360 }, event);
 }
+const sliderName = (name: string) => [props.ariaLabel, name].filter(Boolean).join(' · ');
 const passed = computed(() => { const { class: _, ...rest } = attrs; return rest; });
 </script>
 
@@ -71,13 +73,13 @@ const passed = computed(() => { const { class: _, ...rest } = attrs; return rest
       </PopoverTrigger>
     </div>
     <PopoverPortal>
-      <PopoverContent class="oui-overlay oui-colorpicker-panel app-chrome" align="start" :side-offset="2" data-oui-overlay="colorpicker" v-bind="pt?.panel">
-        <div class="oui-colorpicker-area" tabindex="0" role="slider" :aria-label="ariaLabel" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(colour.s)"
-          :aria-valuetext="'#' + hex" :style="{ backgroundColor: `hsl(${colour.h} 100% 50%)` }" @pointerdown="drag($event, pickArea)" @keydown="onAreaKey">
+      <PopoverContent class="oui-overlay oui-colorpicker-panel app-chrome" align="start" :collision-padding="8" sticky="always" :side-offset="2" data-oui-overlay="colorpicker" v-bind="pt?.panel">
+        <div class="oui-colorpicker-area" tabindex="0" role="slider" :aria-label="sliderName(uiLocale().colourArea)" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(colour.s)"
+          :aria-valuetext="`${uiLocale().saturation} ${Math.round(colour.s)}%, ${uiLocale().brightness} ${Math.round(colour.b)}%, #${hex}`" :style="{ backgroundColor: `hsl(${colour.h} 100% 50%)` }" @pointerdown="drag($event, pickArea)" @keydown="onAreaKey">
           <div class="oui-colorpicker-area-handle" :style="{ left: colour.s + '%', top: (100 - colour.b) + '%' }" />
         </div>
-        <div class="oui-colorpicker-hue" tabindex="0" role="slider" :aria-label="ariaLabel" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="359"
-          :aria-valuenow="Math.round(colour.h)" @pointerdown="drag($event, pickHue)" @keydown="onHueKey">
+        <div class="oui-colorpicker-hue" tabindex="0" role="slider" :aria-label="sliderName(uiLocale().hue)" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="359"
+          :aria-valuenow="Math.min(359, Math.round(colour.h))" @pointerdown="drag($event, pickHue)" @keydown="onHueKey">
           <div class="oui-colorpicker-hue-handle" :style="{ top: (100 - colour.h / 3.6) + '%' }" />
         </div>
       </PopoverContent>
@@ -92,10 +94,10 @@ const passed = computed(() => { const { class: _, ...rest } = attrs; return rest
   .oui-colorpicker-preview { width: 19.5px; height: 19.5px; padding: 0; border: 0; border-radius: 4px; cursor: pointer; }
   .oui-colorpicker-preview:disabled { cursor: default; }
   .oui-colorpicker-panel { position: relative; width: 193px; height: 166px; }
-  .oui-colorpicker-area { position: absolute; top: 8px; left: 8px; width: 150px; height: 150px; cursor: crosshair; touch-action: none;
+  .oui-colorpicker-area { position: absolute; top: 8px; left: 8px; right: 33px; bottom: 8px; cursor: crosshair; touch-action: none;
     background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent); }
   .oui-colorpicker-area-handle { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border: 1px solid #fff; border-radius: 50%; pointer-events: none; }
-  .oui-colorpicker-hue { position: absolute; top: 8px; left: 167px; width: 17px; height: 150px; opacity: .8; cursor: pointer; touch-action: none;
+  .oui-colorpicker-hue { position: absolute; top: 8px; right: 8px; width: 17px; bottom: 8px; opacity: .8; cursor: pointer; touch-action: none;
     background: linear-gradient(to top, #f00 0, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%); }
   .oui-colorpicker-hue-handle { position: absolute; left: -2px; width: 21px; height: 10px; margin-top: -5px; border: 1px solid #fff; border-radius: 2px; pointer-events: none; }
 }

@@ -83,13 +83,16 @@ const passed = computed(() => { const { class: _, ...rest } = attrs; return rest
   <DialogRoot :open="!!visible" :modal="false" @update:open="(on: boolean) => { if (!on) emit('update:visible', false); }">
     <DialogPortal>
       <div v-if="visible" ref="mask" :class="cn('oui-dialog-mask', !modal && 'oui-dialog-mask-clear', maskClass)" data-oui-overlay="dialog" @pointerdown.left.self.prevent>
-        <DialogContent ref="content" v-bind="passed" :class="classes" :aria-describedby="undefined" :aria-modal="modal ? 'true' : undefined"
+        <DialogContent ref="content" tabindex="-1" v-bind="passed" :class="classes" :aria-describedby="undefined" :aria-modal="modal ? 'true' : undefined"
           @open-auto-focus="onOpenFocus" @escape-key-down="onEscape" @pointer-down-outside="onOutside" @focus-outside.prevent>
           <div class="oui-dialog-header">
-            <slot name="header">
-              <DialogTitle as="span" class="oui-dialog-title">{{ header }}</DialogTitle>
-            </slot>
-            <DialogTitle v-if="slots.header" as="span" class="oui-sr">{{ header }}</DialogTitle>
+            <template v-if="slots.header && header">
+              <slot name="header" />
+              <DialogTitle as="span" class="oui-sr">{{ header }}</DialogTitle>
+            </template>
+            <DialogTitle v-else as="div" :class="slots.header ? 'oui-dialog-slot-title' : 'oui-dialog-title'">
+              <slot name="header">{{ header }}</slot>
+            </DialogTitle>
             <div class="oui-dialog-header-actions">
               <Button v-if="closable" :aria-label="uiLocale().aria.close" v-bind="closeAttrs" @click="close">
                 <slot name="closeicon"><Glyph name="times" /></slot>
@@ -112,9 +115,10 @@ const passed = computed(() => { const { class: _, ...rest } = attrs; return rest
     color: var(--oui-text); animation: oui-fade-in .18s var(--oui-ease); }
   .oui-dialog-mask-clear { background: transparent; pointer-events: none; animation: none; }
   /* The resting transform is 5.x's: it keeps the dialog on its own layer, so its rows snap to the same pixels. */
-  .oui-dialog { transform: translate(0); will-change: transform; display: flex; flex-direction: column; max-height: 90%; pointer-events: auto; color: var(--oui-text); background: var(--oui-surface);
+  .oui-dialog { transform: translate(0); will-change: transform; display: flex; flex-direction: column; max-width: calc(100% - 16px); max-height: 90%; pointer-events: auto; color: var(--oui-text); background: var(--oui-surface);
     border: 1px solid var(--oui-border); border-radius: 8px; box-shadow: var(--oui-shadow-overlay); outline: none; animation: oui-dialog-in .18s var(--oui-ease); }
-  .oui-dialog-header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; padding: 16px 20px 12px; }
+  .oui-dialog-header { overflow-wrap: anywhere; overflow: auto; max-height: 50vh; display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; padding: 16px 20px 12px; }
+  .oui-dialog-title, .oui-dialog-slot-title { min-width: 0; }
   .oui-dialog-title { font-size: 15px; font-weight: 600; }
   .oui-dialog-header-actions { display: flex; align-items: center; gap: 6.5px; }
   .oui-dialog-content { flex: 1 1 auto; overflow: auto; padding: 0 20px 20px; }

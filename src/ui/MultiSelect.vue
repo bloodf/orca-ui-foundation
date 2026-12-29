@@ -40,6 +40,7 @@ const counted = computed(() => (props.selectedItemsLabel ?? uiLocale().selection
 const summary = computed(() => (overflow.value ? counted.value : labels.value.map(l => l.label).join(', ')));
 
 function update(value: any[], event?: Event): void {
+  if (props.disabled) return;
   emit('update:modelValue', value);
   emit('change', { originalEvent: event, value });
 }
@@ -53,9 +54,11 @@ const open = ref(false);
  * changes every frame inside a Dialog's scaling entrance and loops Floating UI's ResizeObserver (a page error).
  */
 const overlayMinWidth = ref('var(--reka-popover-trigger-width)');
+watch(() => props.disabled, disabled => { if (disabled) hide(); });
 watch(open, on => (on ? emit('show') : emit('hide')));
 const field = ref<HTMLElement | null>(null);
 const combobox = ref<HTMLElement | null>(null);
+const allInput = ref<HTMLInputElement | null>(null);
 const filterInput = ref<HTMLInputElement | null>(null);
 const filterText = ref('');
 const shown = computed(() => (props.filter ? filterRows(rows.value, filterText.value, props.filterFields) : rows.value));
@@ -97,6 +100,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (props.disabled || event.isComposing) return;
   const inText = event.target instanceof HTMLInputElement && (event.target as HTMLInputElement).type === 'text';
   const k = event.key;
+  if (k === ' ' && event.target === allInput.value) return;
   if (k === 'ArrowDown' || k === 'ArrowUp') {
     event.preventDefault();
     if (!open.value) { void show(); return; }
@@ -116,6 +120,9 @@ function onKeydown(event: KeyboardEvent): void {
   } else if (k === 'Tab') {
     if (!open.value) return;
     const at = combobox.value;
+    const next = event.shiftKey ? (inText ? allInput.value : null)
+      : event.target === at ? allInput.value ?? filterInput.value : event.target === allInput.value ? filterInput.value : null;
+    if (next) { event.preventDefault(); next.focus(); return; }
     if (at && event.target !== at) { event.preventDefault(); hide(); void nextTick(() => focusNext(at, event.shiftKey)); }
     else hide();
   } else if (!inText && k.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -173,7 +180,7 @@ const setField = (el: any) => { field.value = el?.$el ?? el; };
           <template v-else-if="display === 'chip' && !overflow">
             <span v-for="(item, i) in labels" :key="i" class="oui-multiselect-chip">
               <slot name="chip" :value="item.value" :label="item.label"><span class="oui-multiselect-chip-label">{{ item.label }}</span></slot>
-              <span class="oui-chip-remove" aria-hidden="true" @click.stop="toggleValue(item.value, $event)" @mousedown.prevent><Glyph name="timesCircle" :size="13" /></span>
+              <span v-if="!disabled" class="oui-chip-remove" aria-hidden="true" @click.stop="toggleValue(item.value, $event)" @mousedown.prevent><Glyph name="timesCircle" :size="13" /></span>
             </span>
           </template>
           <template v-else>{{ summary }}</template>
@@ -182,13 +189,13 @@ const setField = (el: any) => { field.value = el?.$el ?? el; };
       </div>
     </PopoverAnchor>
     <PopoverPortal>
-      <PopoverContent align="start" :side-offset="2" :class="cn('oui-overlay oui-select-overlay oui-multiselect-overlay app-chrome', overlayClass)"
-        :style="{ minWidth: overlayMinWidth }" data-oui-overlay="multiselect" :data-oui-select="uid" role="presentation"
+      <PopoverContent align="start" :side-offset="2" :collision-padding="8" sticky="always" :class="cn('oui-overlay oui-select-overlay oui-multiselect-overlay app-chrome', overlayClass)"
+        :style="{ '--oui-anchor-width': overlayMinWidth }" data-oui-overlay="multiselect" :data-oui-select="uid" role="presentation"
         @open-auto-focus="onOpenFocus" @close-auto-focus.prevent @pointer-down-outside="outside" @focus-outside="outside" @escape-key-down.prevent="hide(true)">
         <slot name="header" :value="modelValue" :options="options" />
         <div v-if="showToggleAll || filter" class="oui-list-header oui-multiselect-header">
           <span v-if="showToggleAll" class="oui-checkbox oui-multiselect-all" :data-checked="allChosen || undefined">
-            <input type="checkbox" class="oui-checkbox-input" :checked="allChosen" :aria-label="allChosen ? uiLocale().aria.unselectAll : uiLocale().aria.selectAll"
+            <input ref="allInput" type="checkbox" class="oui-checkbox-input" :checked="allChosen" :aria-label="allChosen ? uiLocale().aria.unselectAll : uiLocale().aria.selectAll"
               @change="toggleAll" @keydown="onKeydown">
             <span class="oui-checkbox-box" aria-hidden="true"><Glyph v-if="allChosen" name="check" :size="11" /></span>
           </span>
@@ -199,7 +206,7 @@ const setField = (el: any) => { field.value = el?.$el ?? el; };
           </div>
         </div>
         <OptionList :id="listId" :rows="shown" :focused="focused" :is-selected="isSelected" :scroll-height="scrollHeight" :item-size="virtualScrollerOptions?.itemSize"
-          multiple :aria-label="ariaLabel" :empty-text="emptyText" @choose="choose" @hover="(i: number) => (focused = i)">
+          multiple :aria-label="ariaLabel" :aria-labelledby="ariaLabelledby" :empty-text="emptyText" @choose="choose" @hover="(i: number) => (focused = i)">
           <template #option="{ option, index, selected }">
             <span class="oui-checkbox-box" :data-on="selected || undefined" aria-hidden="true"><Glyph v-if="selected" name="check" :size="11" /></span>
             <slot name="option" :option="option" :index="index" :selected="selected"><span class="oui-option-label">{{ options[index]?.label }}</span></slot>

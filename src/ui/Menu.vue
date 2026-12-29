@@ -120,7 +120,7 @@ defineExpose({ toggle, show, hide: () => hide(false) });
   <component :is="popup ? PopoverRoot : 'div'" v-bind="popup ? { open, 'onUpdate:open': (on: boolean) => { if (!on) hide(); } } : {}" class="oui-menu-host">
     <PopoverAnchor v-if="popup && anchor" :reference="anchor" />
     <component :is="popup ? PopoverPortal : 'div'">
-      <component :is="popup ? PopoverContent : 'div'" v-bind="{ ...attrs, ...(popup ? { align: 'start', sideOffset: 2, role: 'presentation', 'data-oui-overlay': 'menu',
+      <component :is="popup ? PopoverContent : 'div'" v-bind="{ ...attrs, ...(popup ? { align: 'start', sideOffset: 2, collisionPadding: 8, sticky: 'always', role: 'presentation', 'data-oui-overlay': 'menu',
           onOpenAutoFocus: onOpenFocus, onCloseAutoFocus: (e: Event) => e.preventDefault(), onPointerDownOutside: outside, onFocusOutside: outside } : {}) }"
         :id="id" :class="cn('oui-menu', popup && 'oui-overlay oui-menu-overlay', attrs.class as never)">
         <slot name="start" />
@@ -157,14 +157,15 @@ defineExpose({ toggle, show, hide: () => hide(false) });
 @layer components {
   .oui-menu { min-width: 162.5px; }
   .oui-menu:not(.oui-menu-overlay) { color: var(--oui-text); background: var(--oui-surface); border: 1px solid var(--oui-border); border-radius: 6px; }
-  .oui-menu-overlay { box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1); }
+  .oui-menu-overlay { min-width: min(162.5px, var(--oui-panel-width)); box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1); }
+  .oui-menu-overlay > .oui-menu-list { overflow: auto; min-height: 0; }
   .oui-menu-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 3.25px; list-style: none; outline: none; }
   .oui-menu-item-content { border-radius: 4px; overflow: hidden; }
   .oui-menu-item-link { display: flex; align-items: center; gap: 6.5px; position: relative; overflow: hidden; padding: 6.5px 9.75px; color: var(--oui-primary-text);
     text-decoration: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
   .oui-menu-item-icon { color: var(--oui-ramp-400); }
-  .oui-menu-item-focused > .oui-menu-item-content { background: var(--oui-control); }
-  .oui-menu-list:not(:focus) .oui-menu-item-focused:not(:hover) > .oui-menu-item-content { background: transparent; }
+  .oui-menu-item-focused > .oui-menu-item-content { background: var(--oui-control); outline: 2px solid var(--oui-primary-text); outline-offset: -2px; }
+  .oui-menu-list:not(:focus) .oui-menu-item-focused:not(:hover) > .oui-menu-item-content { background: transparent; outline: none; }
   .oui-menu-item-disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
   .oui-menu-separator { border-top: 1px solid var(--oui-border); }
   .oui-menu-group { padding: 6.5px 9.75px; color: var(--oui-muted); font-weight: 600; }

@@ -175,6 +175,7 @@ const comboAttrs = computed(() => ({
   id: props.labelId ?? props.inputId,
   'aria-label': props.ariaLabel ?? (props.ariaLabelledby ? undefined : label.value || props.placeholder || undefined),
   'aria-labelledby': props.ariaLabelledby,
+  'aria-busy': props.loading || attrs['aria-busy'] === true || attrs['aria-busy'] === 'true' || undefined,
   'aria-invalid': props.invalid || undefined,
   'aria-disabled': props.disabled ? true : undefined,
   ...nameAttrs.value,
@@ -201,9 +202,9 @@ const has = (name: string) => !!slots[name];
           <slot v-if="has('value')" name="value" :value="modelValue" :placeholder="placeholder">{{ label || placeholder || ' ' }}</slot>
           <template v-else>{{ label || placeholder || ' ' }}</template>
         </span>
-        <span v-if="showClear && hasValue && !disabled" class="oui-select-clear" role="button" :aria-label="uiLocale().aria.clear" @click.stop="clear" @mousedown.prevent>
+        <button v-if="showClear && hasValue && !disabled" type="button" class="oui-select-clear" @keydown.stop :aria-label="uiLocale().aria.clear" @click.stop="clear" @mousedown.prevent>
           <Glyph name="times" :size="14" />
-        </span>
+        </button>
         <span class="oui-select-dropdown" aria-hidden="true">
           <slot v-if="loading && has('loadingicon')" name="loadingicon" />
           <slot v-else-if="has('dropdownicon')" name="dropdownicon" class="oui-select-icon" />
@@ -212,7 +213,7 @@ const has = (name: string) => !!slots[name];
       </div>
     </PopoverAnchor>
     <PopoverPortal>
-      <PopoverContent align="start" :side-offset="2" :class="overlayClasses" :style="{ minWidth: overlayMinWidth }" data-oui-overlay="select" :data-oui-select="uid"
+      <PopoverContent align="start" :side-offset="2" :collision-padding="8" sticky="always" :class="overlayClasses" :style="{ '--oui-anchor-width': overlayMinWidth }" data-oui-overlay="select" :data-oui-select="uid"
         role="presentation" @open-auto-focus="onOpenFocus" @close-auto-focus.prevent @pointer-down-outside="outside" @focus-outside="outside" @escape-key-down.prevent="hide(true)">
         <slot name="header" :value="modelValue" :options="props.options" />
         <div v-if="filter" class="oui-list-header">
@@ -222,7 +223,7 @@ const has = (name: string) => !!slots[name];
             <Glyph name="search" />
           </div>
         </div>
-        <OptionList :id="listId" :aria-label="ariaLabel" :aria-labelledby="ariaLabelledby" :rows="shown" :focused="focused" :is-selected="isSelected" :scroll-height="scrollHeight" :item-size="virtualScrollerOptions?.itemSize"
+        <OptionList :loading="loading" :id="listId" :aria-label="ariaLabel" :aria-labelledby="ariaLabelledby" :rows="shown" :focused="focused" :is-selected="isSelected" :scroll-height="scrollHeight" :item-size="virtualScrollerOptions?.itemSize"
           :empty-text="emptyText" @choose="choose" @hover="(i: number) => (focused = i)">
           <template v-if="has('option')" #option="slot"><slot name="option" v-bind="slot" /></template>
           <template v-if="has('optiongroup')" #optiongroup="slot"><slot name="optiongroup" v-bind="slot" /></template>

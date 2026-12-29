@@ -28,6 +28,7 @@ before(async () => {
         import Listbox from '../src/ui/Listbox.vue';
         import Menu from '../src/ui/Menu.vue';
         import Popover from '../src/ui/Popover.vue';
+        import ColorPicker from '../src/ui/ColorPicker.vue';
         import Select from '../src/ui/Select.vue';
         import MultiSelect from '../src/ui/MultiSelect.vue';
         import Button from '../src/ui/Button.vue';
@@ -42,7 +43,40 @@ before(async () => {
         const Scoped = { __scopeId: 'data-v-parent', render: () => h(Listbox, { id: 'lb', class: 'mine', 'data-x': 'kept', ariaLabel: 'Files',
           scrollHeight: '120px', options: Array.from({ length: 14 }, (_, i) => 'File ' + i) },
           { option: ({ option }) => h('div', [h('div', option), h('div', 'Two lines tall')]) }) };
+        const state = window.state = ref({ busy: true, disabled: false, options: [], error: false });
+        const many = Array.from({ length: 80 }, (_, i) => ({ label: 'Option ' + i + ' ' + 'long'.repeat(35), id: i, disabled: i === 19 }));
         const app = createApp(() => {
+          if (panel.startsWith('resize-')) {
+            const kind = panel.slice(7);
+            const props = { options: many, filter: true, optionLabel: 'label', ariaLabel: 'Long', style: 'width:480px;max-width:100%' };
+            if (kind === 'menu' || kind === 'popover') return h('div', [
+              h('button', { onClick: e => pop.value.show(e) }, 'Open'),
+              kind === 'menu' ? h(Menu, { ref: pop, model: many, popup: true, ariaLabel: 'Long' })
+                : h(Popover, { ref: pop }, () => h('div', { style: 'width:480px;height:800px' }, many[0].label)),
+            ]);
+            return h('div', [h(kind === 'select' ? Select : MultiSelect, props)]);
+          }
+          if (panel === 'controls') return h('div', [
+            h('span', { id: 'external' }, 'External name'),
+            h(MultiSelect, { style: 'width:480px;max-width:100%', display: 'chip', ariaLabelledby: 'external', filter: true,
+              options: [{ title: 'First', items: many.slice(0, 15) }, { title: 'Next', items: many.slice(15) }],
+              optionGroupLabel: 'title', optionGroupChildren: 'items', optionLabel: 'label', optionValue: 'id', optionDisabled: 'disabled',
+              disabled: state.value.disabled, virtualScrollerOptions: { itemSize: 32 }, modelValue: printers.value,
+              'onUpdate:modelValue': v => { printers.value = v; results.push(v); } }),
+            h(Select, { style: 'width:480px;max-width:100%', ariaLabel: 'Choice', showClear: true, filter: true,
+              modelValue: letter.value, loading: state.value.busy, options: state.value.options,
+              'onUpdate:modelValue': v => { letter.value = v; results.push(v); } },
+              state.value.error ? { empty: () => 'Try again' } : {}),
+            h(ColorPicker, { ariaLabel: 'Ink' }),
+          ]);
+          if (panel === 'slot') return h('div', [
+            h('button', { id: 'trigger', onClick: () => open.value = true }, 'Ask'),
+            h(Dialog, { visible: open.value, closable: false, 'onUpdate:visible': v => open.value = v }, {
+              header: () => 'Title'.repeat(20),
+              default: () => [h(MultiSelect, { filter: true, options: ['A', 'B'], ariaLabel: 'Test' }),
+                h('button', { id: 'done', onClick: () => open.value = false }, 'Done')],
+            }),
+          ]);
           if (panel === 'listbox') return h(Scoped);
           if (panel === 'host') return h('div', [h(Button, null, () => 'Save'), h(InputText, { modelValue: 'abc' }), h('button', { id: 'plain' }, 'Plain')]);
           if (panel === 'virtual') return h(Listbox, { ariaLabel: 'Many', scrollHeight: '220px', virtualScrollerOptions: { itemSize: 38 },
@@ -114,7 +148,7 @@ async function mount(t, panel, selected = null, hostCss = null) {
   await ev('document.fonts.ready.then(() => true)');
   const key = async name => {
     const code = name.replace('Shift+', ''), modifiers = name === code ? 0 : 8;
-    const props = { key: code, code, modifiers, windowsVirtualKeyCode: { Tab: 9, Enter: 13, Escape: 27, ArrowDown: 40, ArrowUp: 38 }[code] };
+    const props = { key: code === 'Space' ? ' ' : code, code, modifiers, windowsVirtualKeyCode: { Space: 32, Tab: 9, Enter: 13, Escape: 27, ArrowDown: 40, ArrowUp: 38 }[code] };
     await call('Input.dispatchKeyEvent', { ...props, ...(code === 'Enter' ? { type: 'keyDown', text: '\r' } : { type: 'rawKeyDown' }) });
     await call('Input.dispatchKeyEvent', { ...props, type: 'keyUp' });
   };
@@ -130,7 +164,7 @@ async function mount(t, panel, selected = null, hostCss = null) {
     assert.deepEqual(events.filter(e => e.method === 'Runtime.exceptionThrown' ||
       (e.method === 'Network.requestWillBeSent' && !e.params.request.url.startsWith('data:'))).map(e => e.method), []);
   };
-  return { call, ev, key, settle, check, events };
+  return { call, ev, key, settle, check, events, size: page.size };
 }
 
 for (const [panel, selected, move, from, to, reopen] of [
@@ -384,3 +418,127 @@ test('OrcaSlicer\'s host styles leave the Button and InputText alone: injected b
   await clean.ev(`void (document.getElementById('orca-plugin-defaults').textContent = ${JSON.stringify(hostRules('#8000ff'))})`);
   await assertLayered(clean, baseline, 'rgb(128, 0, 255)');
 });
+
+test('MultiSelect preserves filtered positions, native select-all and disabled chips', { skip }, async t => {
+  const { ev, key, settle, call } = await mount(t, 'controls');
+  await ev('document.querySelector(".oui-multiselect").click()');
+  await settle();
+  await call('Input.insertText', { text: '9 ' });
+  await settle();
+  assert.deepEqual(await ev('Array.from(document.querySelectorAll("[role=option]"), x => [x.id.split("_").pop(), x.ariaPosInSet, x.ariaSetSize]).slice(0,2)'),
+    [['9', '1', '8'], ['19', '2', '8']]);
+  assert.equal(await ev('document.querySelector("[role=listbox]").getAttribute("aria-labelledby")'), 'external');
+  await key('Shift+Tab');
+  assert.equal(await ev('document.activeElement.type'), 'checkbox');
+  await key('Space');
+  assert.deepEqual(await ev('results'), [[9, 29, 39, 49, 59, 69, 79]]);
+  await key('Tab');
+  assert.equal(await ev('document.activeElement.type'), 'text');
+  await ev('state.value.disabled = true');
+  await settle();
+  assert.equal(await ev('!!document.querySelector(".oui-chip-remove, .oui-multiselect-overlay")'), false);
+  await ev('document.querySelector(".oui-multiselect-chip").click()');
+  assert.equal(await ev('results.length'), 1);
+  assert.deepEqual(await ev('errors'), []);
+});
+
+test('Select distinguishes loading, errors, retry and filtering, then clears from the keyboard', { skip }, async t => {
+  const { ev, key, settle, call } = await mount(t, 'controls');
+  await ev('document.querySelector(".oui-select").click()');
+  await settle();
+  const message = () => ev('document.querySelector("[role=listbox]").textContent.trim()');
+  assert.equal(await message(), 'Loading…');
+  assert.equal(await ev('document.querySelector("[role=listbox]").ariaBusy'), 'true');
+  await ev('state.value.busy = false');
+  assert.equal(await message(), 'No available options');
+  await ev('state.value.error = true');
+  assert.equal(await message(), 'Try again');
+  await ev('state.value.busy = true');
+  assert.equal(await message(), 'Loading…');
+  await ev('Object.assign(state.value, { busy: false, error: false, options: ["A"] })');
+  await call('Input.insertText', { text: 'Z' });
+  assert.equal(await message(), 'No results found');
+  await key('Escape');
+  await settle();
+  await key('ArrowDown');
+  await settle();
+  await key('Enter');
+  await settle();
+  await key('Tab');
+  assert.equal(await ev('document.activeElement.matches("button.oui-select-clear")'), true);
+  await key('Enter');
+  assert.deepEqual(await ev('results'), ['A', null]);
+  assert.equal(await ev('!!document.querySelector(".oui-select-overlay")'), false);
+});
+
+test('Dialog uses its visible slot title and keeps focus through nested Escape', { skip }, async t => {
+  const { ev, key, settle, call } = await mount(t, 'slot');
+  await ev('document.querySelector("#trigger").focus()');
+  await key('Enter');
+  await settle();
+  const tree = await call('Accessibility.getFullAXTree');
+  assert.equal(tree.nodes.find(n => n.role.value === 'dialog')?.name.value, 'Title'.repeat(20));
+  assert.ok(await ev('document.activeElement.matches(".oui-dialog") && document.activeElement.scrollWidth <= innerWidth'));
+  await key('Tab');
+  await key('ArrowDown');
+  await settle();
+  await key('Escape');
+  await settle();
+  assert.ok(await ev('document.activeElement.matches("[role=combobox]") && !document.querySelector(".oui-multiselect-overlay")'));
+  await key('Shift+Tab');
+  assert.equal(await ev('document.activeElement.id'), 'done');
+  await key('Tab');
+  assert.ok(await ev('document.activeElement.matches("[role=combobox]")'));
+  await key('Tab');
+  await key('Enter');
+  await settle();
+  assert.equal(await ev('document.activeElement.id'), 'trigger');
+});
+
+test('Colour sliders stay in range in a short window', { skip }, async t => {
+  const { ev, key, settle, size, call } = await mount(t, 'controls');
+  await size(320, 225);
+  await ev('document.querySelector(".oui-colorpicker-preview").click()');
+  await settle();
+  const [x, y, bottom] = await ev('(() => { const r = document.querySelector(".oui-colorpicker-hue").getBoundingClientRect(); return [r.x+5,r.y,r.bottom] })()');
+  assert.ok(y >= 0 && bottom <= 225 && bottom > y);
+  for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  assert.equal(await ev('document.activeElement.ariaValueNow'), '359');
+  await key('ArrowUp');
+  assert.equal(await ev('document.activeElement.ariaValueNow'), '1');
+  await ev('document.querySelector(".oui-colorpicker-area").focus()');
+  await key('Shift+ArrowDown');
+  await key('ArrowLeft');
+  assert.match(await ev('document.activeElement.ariaValueText'), /Saturation 99%, Brightness 90%/);
+  assert.deepEqual(await ev('Array.from(document.querySelectorAll("[role=slider]"), e => e.ariaLabel)'), ['Ink · Colour area', 'Ink · Hue']);
+});
+
+for (const kind of ['select', 'multiselect', 'menu', 'popover']) {
+  test(kind + ' stays open with internal scrolling through diagonal resize and zoom', { skip }, async t => {
+    const { ev, key, size, settle, call } = await mount(t, 'resize-' + kind);
+    await size(1024, 768);
+    await ev('document.querySelector("button, [role=combobox]").click()');
+    await settle();
+    if (kind === 'menu') {
+      await key('ArrowDown');
+      await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+      assert.equal(await ev('getComputedStyle(document.querySelector(".oui-menu-item-focused > div")).outlineWidth'), '2px');
+    }
+    await ev('window.initialFocus = document.activeElement; void 0');
+    for (const [width, height, zoom] of [[1024, 768, 1], [320, 225, 1], [320, 225, 1.25], [1024, 768, 1]]) {
+      await size(width, height);
+      await ev('document.querySelector("#app").style.zoom = ' + zoom);
+      await settle();
+      const metrics = await ev(`(() => {
+        const panel = document.querySelector('[data-oui-overlay="${kind}"]');
+        const r = panel.getBoundingClientRect();
+        const scroll = panel.querySelector('.oui-list-container,.oui-menu-list,.oui-popover-content');
+        return [r.left, r.top, r.right, r.bottom, scroll.clientHeight, scroll.scrollHeight, initialFocus === document.activeElement];
+      })()`);
+      t.diagnostic(JSON.stringify({ kind, width, height, zoom, metrics }));
+      const [left, top, right, bottom, visible, total, sameFocus] = metrics;
+      assert.ok(left >= 0 && top >= 0 && right <= width && bottom <= height && visible > 0 && total > visible && sameFocus);
+      assert.deepEqual(await ev('errors'), []);
+    }
+  });
+}

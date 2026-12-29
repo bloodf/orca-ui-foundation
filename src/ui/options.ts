@@ -1,7 +1,7 @@
 // The options of a list control as flat rows, and the keyboard movement over them.
 import { resolve } from './utils';
 
-export interface Row { group: boolean; option: any; value: any; label: any; disabled: boolean; /** Position among the options (group headers not counted). */ index: number }
+export interface Row { group: boolean; option: any; value: any; label: any; disabled: boolean; /** Position among the options (group headers not counted). */ index: number; position?: number }
 export interface OptionProps {
   options?: any[]; optionLabel?: string | ((o: any) => unknown); optionValue?: string | ((o: any) => unknown); optionDisabled?: string | ((o: any) => unknown);
   optionGroupLabel?: string | ((o: any) => unknown); optionGroupChildren?: string | ((o: any) => unknown);
@@ -25,12 +25,13 @@ export function filterRows(rows: Row[], text: string, fields?: string[]): Row[] 
   if (!needle) return rows;
   const match = (r: Row) => (fields?.length ? fields.map(f => resolve(r.option, f, '')) : [r.label]).some(v => fold(v).includes(needle));
   const out: Row[] = [];
+  let position = 0;
   let header: Row | null = null;
   for (const r of rows) {
     if (r.group) header = r;
     else if (match(r)) {
       if (header) { out.push(header); header = null; }
-      out.push(r);
+      out.push({ ...r, position: ++position });
     }
   }
   return out;
