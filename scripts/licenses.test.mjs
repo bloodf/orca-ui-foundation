@@ -1,5 +1,7 @@
 // Every third-party package a plugin bundles through these sources ships its notice. node --test scripts/licenses.test.mjs
 // (scripts/manifest.mjs copies them into licenses/; run npm run build after a dependency update.)
+import { createHash } from 'node:crypto';
+import { noticeMap } from './notices.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -49,4 +51,17 @@ test('every package bundled from all the sources has a notice', async () => {
     .map(id => [...id.matchAll(/node_modules\/((?:@[^/]+\/)?[^/]+)/g)].pop()?.[1]).filter(Boolean));
   assert.ok(bundled.has('reka-ui') && bundled.has('@floating-ui/core'), 'the build bundled nothing to check');
   assert.deepEqual([...bundled].filter(name => !COVERED.some(pattern => pattern.test(name))).sort(), []);
+});
+
+test('the distribution map includes the root MIT licence and hashes the exact bytes', async () => {
+  const manifest = JSON.parse(read('manifest.json'));
+  const expected = { 'Orca-UI-Foundation.txt': 'LICENSE', ...Object.fromEntries(NOTICES.map(path => [path.slice(9), path])) };
+  assert.deepEqual(manifest.notices, expected);
+  for (const source of Object.values(expected)) {
+    assert.equal(manifest.files[source], createHash('sha256').update(readFileSync(at(source))).digest('hex'));
+  }
+  await assert.rejects(noticeMap(at(''), ['licenses/Missing.txt']), { code: 'ENOENT' });
+  await assert.rejects(noticeMap(at('licenses'), []), { code: 'ENOENT' });
+  await assert.rejects(noticeMap(at(''), ['licenses/Orca-UI-Foundation.txt']), /Duplicate notice/);
+  await assert.rejects(noticeMap(at(''), ['licenses/Vue.txt', 'other/vue.txt']), /Duplicate notice/);
 });

@@ -21,18 +21,26 @@ export function releaseProblems(manifest, tagManifest, ref = {}) {
     .filter(f => released.files?.[f] !== manifest.files?.[f]).sort();
   if (changed.length) out.push(`${manifest.version} is released (${tag}) but these files differ from it: ${changed.join(', ')}. Bump the version.`);
   if (JSON.stringify(released.dependencies) !== JSON.stringify(manifest.dependencies)) out.push(`${manifest.version}: peer dependencies differ from ${tag}. Bump the version.`);
+  if (JSON.stringify(released.notices) !== JSON.stringify(manifest.notices)) out.push(`${manifest.version}: notices differ from ${tag}. Bump the version.`);
   return out;
 }
 
-function tagManifest(tag) {
-  try { return execFileSync('git', ['show', `refs/tags/${tag}:manifest.json`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); }
-  catch { return null; }
+export function tagManifest(tag, run = execFileSync) {
+  const ref = 'refs/tags/' + tag;
+  const options = { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
+  try { run('git', ['show-ref', '--exists', ref], options); }
+  catch (error) {
+    if (error.status === 2) return null; // show-ref --exists reserves 2 for a missing reference.
+    throw error;
+  }
+  return run('git', ['show', ref + ':manifest.json'], options);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.json'), 'utf8'));
-  const problems = releaseProblems(manifest, tagManifest('v' + manifest.version), { type: process.env.GITHUB_REF_TYPE, name: process.env.GITHUB_REF_NAME });
-  if (!problems.length) console.log(`Release check: ${manifest.version} ${tagManifest('v' + manifest.version) == null ? 'is not released yet' : 'matches its tag'}.`);
+  const tagged = tagManifest('v' + manifest.version);
+  const problems = releaseProblems(manifest, tagged, { type: process.env.GITHUB_REF_TYPE, name: process.env.GITHUB_REF_NAME });
+  if (!problems.length) console.log(`Release check: ${manifest.version} ${tagged == null ? 'is not released yet' : 'matches its tag'}.`);
   else if (process.argv.includes('--warn')) problems.forEach(p => console.log(`::warning title=Release check::${p}`));
   else { problems.forEach(p => console.error('Release check: ' + p)); process.exit(1); }
 }

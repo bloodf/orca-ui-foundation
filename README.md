@@ -1,4 +1,4 @@
-# Orca UI foundation 6.1.1 — Vue, reka-ui and Tailwind CSS
+# Orca UI foundation 6.1.2 — Vue, reka-ui and Tailwind CSS
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v6.1.1" }
+"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v6.1.2" }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -19,7 +19,7 @@ import { OuiPanel, OuiIcon } from '@orca-plugins/ui-foundation/src/components';
 import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 ```
 
-`vue`, `reka-ui`, `clsx` and `tailwind-merge` are peer dependencies with caret ranges (the versions the foundation is built and tested with are its dev dependencies); each plugin pins exact versions itself in its own `ui/package.json`, so the page bundles one Vue. The plugin also needs `tailwindcss` and `@tailwindcss/vite`, with `tailwindcss()` before `vue()` in its Vite config (see `MIGRATION-6.0.md`). Type-check with `node node_modules/@orca-plugins/ui-foundation/scripts/vue-tsc.mjs --noEmit` (vue-tsc on the TypeScript 6 compiler; the plugin needs `vue-tsc` and `@typescript/typescript6` as dev dependencies). The licence texts the page bundles are in `node_modules/@orca-plugins/ui-foundation/licenses/`.
+`vue`, `reka-ui`, `clsx` and `tailwind-merge` are peer dependencies with caret ranges (the versions the foundation is built and tested with are its dev dependencies); each plugin pins exact versions itself in its own `ui/package.json`, so the page bundles one Vue. The plugin also needs `tailwindcss` and `@tailwindcss/vite`, with `tailwindcss()` before `vue()` in its Vite config (see `MIGRATION-6.0.md`). Type-check with `node node_modules/@orca-plugins/ui-foundation/scripts/vue-tsc.mjs --noEmit` (vue-tsc on the TypeScript 6 compiler; the plugin needs `vue-tsc` and `@typescript/typescript6` as dev dependencies). Copy every entry in `manifest.json`'s `notices` map into the plugin's licences directory. Each key is the destination filename and its value is relative to the Foundation package root. Verify the bytes against `files`. For older releases without this map, copy the root `LICENSE` as `Orca-UI-Foundation.txt` and keep all `licenses/*.txt` under their original names. Single-file plugins embed the full texts instead.
 
 ## Releasing
 
@@ -32,6 +32,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version. `scripts/check-release.mjs` fails when the tag `v<version>` exists and `manifest.json` differs from that tag's (a hashed file changed under a released number, as a Renovate update after a release does): bump the version first. CI runs it as a warning on branches and as an error on a tag push, where the tag must also be `v<version>`.
 
+
+Version 6.1.2: presence writes respect mesh session ownership, preset ranking separates printer names from materials, and queued replies take priority over events. Refresh vendored mesh, filmatch and pagehost modules. Overlays adapt to small windows and keyboard users can operate selection controls. The manifest lists the Foundation MIT licence alongside all twelve third-party notices.
 
 Version 6.1.1 (2026-12-24): accessibility and data fixes on top of 6.1.0. A selectable DataTable keeps one Tab stop (the first selected row) and a multiple selection without `dataKey` can be unselected after the data reloads; the Password eye, the Select clear button and the MultiSelect select-all box have their own names in every language (new `UI_TEXT` keys `aria.showPassword`, `aria.hidePassword`, `aria.clear`, `aria.selectAll`, `aria.unselectAll`); only an error or warning Message is an assertive alert (so an info Message no longer flags its OuiSettingsPages page); OuiAppBar keeps a Tab stop when `modelValue` names no tab; a Dialog closed from its mask emits `hide`. Python: the start wizard and `projectsync.py` speak Italian, the wizard keeps focus inside a step when it redraws, and a `matches.json` of the wrong shape is set aside as `.bad` instead of being overwritten; `filmatch.py` reads the Spoolman materials `HT-PLA` and `High Speed PLA` as PLA and `High Speed PETG` as PETG, so they find a parent preset again (OrcaSlicer's HT-PLA presets have the material PLA) while other materials keep their own. Plugins bump the tag, rebuild, and refresh vendored `python/wizard.py`, `python/projectsync.py` and `python/filmatch.py` (or their `python/slim/` copies).
 
