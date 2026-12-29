@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-"dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v6.1.2" }
+{ "dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v6.1.2" } }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -27,7 +27,7 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 2. Bump `version` in `package.json` and `UI_VERSION` in `src/index.ts` to the same number.
 3. `npm ci --ignore-scripts && npm run build && npm run check && node scripts/check-release.mjs` (the build regenerates `src/icons.ts`, `licenses/` and `manifest.json`; commit them). `node scripts/shots.mjs` for screenshots of the reference gallery when the look changed.
 4. Open a PR; CI runs the build and the check and fails if a regenerated file differs from what is committed. Merge it.
-5. Tag the merge commit and push the tag: `git tag v5.0.9 && git push origin v5.0.9`.
+5. Check out the reviewed merge commit and verify that the release tag matches the new version in `package.json` with a leading `v`. Create and push that tag once. Never move a published tag.
 6. Renovate in each plugin sees the new tag, opens a PR bumping `github:bloodf/orca-ui-foundation#v…` and its lockfile, and merges it itself when the plugin's CI is green. A release that raises the lowest `vue`, `reka-ui`, `clsx` or `tailwind-merge` version in the peer ranges also needs the plugin's own pins raised in the same PR (a plugin below the range fails the install, so that PR stays open for a person). A Renovate PR that changes a hashed file after a release needs a version bump to pass `scripts/check-release.mjs`.
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version. `scripts/check-release.mjs` fails when the tag `v<version>` exists and `manifest.json` differs from that tag's (a hashed file changed under a released number, as a Renovate update after a release does): bump the version first. CI runs it as a warning on branches and as an error on a tag push, where the tag must also be `v<version>`.
@@ -734,23 +734,23 @@ Version 2.0.2 omits the locale option for English so PrimeVue retains its built-
 
 Version 2.0.1 fixes focus-ring contrast for secondary/info/success/warn buttons and ensures reduced-motion preferences override runtime-injected component styles. Remove equivalent temporary per-app motion overrides after updating the shared snapshot.
 
-All six plugin frontends use **Vue 3 with the primitives in `src/ui/`** (reka-ui and Tailwind CSS v4). Vue, reka-ui, Tailwind CSS, tailwind-merge and clsx are MIT; their licence texts, Lucide's (ISC) and Manrope's (OFL) are in `licenses/`. Bootstrap is not part of this foundation or an accepted implementation.
+Plugin frontends use **Vue 3 with the primitives in `src/ui/`** (reka-ui and Tailwind CSS v4). Vue, reka-ui, Tailwind CSS, tailwind-merge and clsx are MIT; their licence texts, Lucide's (ISC) and Manrope's (OFL) are in `licenses/`. Bootstrap is not part of this foundation or an accepted implementation.
 
 ## Shared source and builds
 
-The workspace root is not a Git repository. Keep a versioned identical snapshot of all files listed in `manifest.json`, plus that manifest, in each repository at `ui/shared/`. The authoritative working source lives here; vendored snapshots keep each plugin independently reproducible. Do not copy node_modules, gallery, evidence or dist. The `package.json` in the snapshot describes the release; consumers install the three pinned runtime dependencies into their own `ui/package.json` and retain their lockfile.
+Pin the reviewed Foundation release in `ui/package.json` and commit the lockfile. Build each plugin with its own locked dependencies.
 
-`node ui/shared/scripts/check.mjs` checks shared file hashes and exact palette contrast without npm dependencies. All six consumers must use the same manifest version and hashes. Changes to the primitives go through one shared release, not individual patches in a consumer. Local domain layout is allowed; separate palettes/component styles are not. Shared components live in `src/components/` and are imported per component.
+Run `npm run check` in the Foundation repository to verify shared file hashes, palette contrast and tests. Changes to the primitives go through one shared release, not individual patches in a consumer. Local domain layout is allowed; separate palettes/component styles are not. Shared components live in `src/components/` and are imported per component.
 
-This source project's `npm ci --ignore-scripts && npm run build && npm run check` builds the offline reference gallery (`?screen=tokens|kit|kobra-dash|u1-dash|kobra-stock|u1-stock|kobra-files|u1-files|kobra-settings|spooler-spools|calc-quote|organizer-dock|embedder-main|notices|spool-pick|fleet`, `&state=`, `&theme=dark|light`, `&lang=en|pt-BR`) and the manifest. `node scripts/shots.mjs` screenshots every reference screen into `evidence-5.0.0/after/`, fails on overflow, clipped labels, console errors or a licence banner, and drives `OuiFileBrowser` through its selection, keyboard, drag and delete paths; `node scripts/sizes.mjs` prints the built size of each shared component. `scripts/verify-gallery.mjs` and `scripts/contact-sheet.mjs` are the 4.0.0 evidence tools, kept for the record and not updated for 5.0. Applications compile the shared TypeScript with their own Vue components using Vite and `vite-plugin-singlefile`, or an equivalent self-contained build already used by the plugin. No CDN, runtime npm, remote font, iframe or sibling-plugin dependency. Include licenses in the plugin distribution.
+This source project's `npm ci --ignore-scripts && npm run build && npm run check` builds the offline reference gallery (`?screen=tokens|kit|kobra-dash|u1-dash|kobra-stock|u1-stock|kobra-files|u1-files|kobra-settings|spooler-spools|calc-quote|organizer-dock|embedder-main|notices|spool-pick|fleet`, `&state=`, `&theme=dark|light`, `&lang=en|pt-BR`) and the manifest. `node scripts/shots.mjs` screenshots every reference screen into `evidence-5.0.7/after/` (or the directory set by `OUT`), fails on overflow, clipped labels, console errors or a licence banner, and drives `OuiFileBrowser` through its selection, keyboard, drag and delete paths; `node scripts/sizes.mjs` prints the built size of each shared component. `scripts/verify-gallery.mjs` and `scripts/contact-sheet.mjs` are the 4.0.0 evidence tools, kept for the record and not updated for 5.0. Applications compile the shared TypeScript with their own Vue components using Vite and `vite-plugin-singlefile`, or an equivalent self-contained build already used by the plugin. No CDN, runtime npm, remote font, iframe or sibling-plugin dependency. Include licenses in the plugin distribution.
 
 ## Application integration
 
 ```ts
 import { createApp } from 'vue';
 import App from './App.vue';
-import { installOrcaUI, applyOrcaTheme } from '../shared/src';
-// in components: import { OuiAppBar, OuiPanel, OuiStatus } from '../shared/src/components';
+import { installOrcaUI, applyOrcaTheme } from '@orca-plugins/ui-foundation';
+// in components: import { OuiAppBar, OuiPanel, OuiStatus } from '@orca-plugins/ui-foundation/src/components';
 
 document.body.classList.add('orca-ui');
 applyOrcaTheme('light'); // use the resolved host theme; keep it synchronized
