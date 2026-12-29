@@ -353,6 +353,55 @@ class LegacyTest(unittest.TestCase):
         with open(self.path, encoding="utf-8") as f:
             return json.load(f)
 
+    def test_reload_while_waiting_for_file(self):
+        self.b.process = self.a.process
+        self.a.ready()
+        self.a.join()
+        self.assertTrue(self.a.sync_legacy())
+        waiting = threading.Event()
+        lock = mesh._file_lock
+
+        def delayed(*args):
+            waiting.set()
+            return lock(*args)
+
+        results = []
+        with lock(self.path, 2), mock.patch.object(mesh, "_file_lock", delayed):
+            thread = threading.Thread(target=lambda: results.append(self.a.sync_legacy()))
+            thread.start()
+            self.assertTrue(waiting.wait(2))
+            self.b.ready()
+            self.b.join()
+        thread.join(5)
+        self.assertEqual(results, [False])
+        self.assertTrue(self.b.sync_legacy())
+        self.assertFalse(self.a.sync_legacy())
+        self.assertEqual(self.read()["session"], self.b.session)
+        self.b.leave()
+        self.assertFalse(self.a.sync_legacy())
+        self.a.leave()
+        self.assertEqual(self.read()["state"], "stopped")
+
+    def test_legacy_failure_does_not_block_mailbox(self):
+        self.a.ready()
+        self.a.join()
+        received, logs = [], []
+        self.a.log = logs.append
+        for error in (ValueError(), OSError()):
+            self.b.send(self.a.id, "refresh")
+            with mock.patch.object(mesh, "_write_json", side_effect=error):
+                self.a.beat(received.append, mock.Mock(side_effect=error) if isinstance(error, ValueError) else dict)
+            self.a.beat(received.append)
+        self.assertEqual([m["action"] for m in received], ["refresh", "refresh"])
+        self.assertEqual(len(logs), 2)
+        with mock.patch.object(mesh, "_file_lock", side_effect=TimeoutError):
+            self.assertFalse(self.a.sync_legacy())
+        self.assertIn("lock timeout", logs[-1])
+        self.b.ready()
+        self.assertTrue(self.b.sync_legacy())
+        self.assertFalse(self.a.sync_legacy())
+        self.assertIn("another process", logs[-1])
+
     def test_nothing_is_written_before_ready(self):
         self.assertFalse(self.a.sync_legacy({}))
         self.assertFalse(self.a.stop_legacy())
@@ -566,6 +615,13 @@ class HelpersTest(unittest.TestCase):
         self.assertEqual(mesh.data_root(storage), root)
         self.assertEqual(mesh.data_root(""), "")
         self.assertEqual(mesh.data_root(None), "")
+
+    def test_checkout_beside_unrelated_system_folder(self):
+        root = tempdir(self)
+        os.makedirs(os.path.join(root, "system"))
+        checkout = os.path.join(root, "orca_plugins", "source")
+        os.makedirs(os.path.join(checkout, ".git"))
+        self.assertEqual(mesh.data_root(os.path.join(checkout, "python", "mesh.py")), "")
 
     def test_plain_data_limits(self):
         nested = []

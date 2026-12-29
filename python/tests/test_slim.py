@@ -66,7 +66,7 @@ class SlimTest(unittest.TestCase):
         env = {**os.environ, "OUI_PYTHON": os.path.join(PYTHON, "slim")}
         out = subprocess.run([sys.executable, "-c", "import sys, unittest; sys.path.insert(0, sys.argv[1]); import filmatch; "
                               "assert filmatch.__file__.startswith(sys.argv[1]), filmatch.__file__; "
-                              "unittest.main(module=None, argv=['x', 'test_colour', 'test_projectsync'])", os.path.join(PYTHON, "slim")],
+                              "unittest.main(module=None, argv=['x', 'test_colour', 'test_projectsync', 'test_filmatch.MaterialRanking'])", os.path.join(PYTHON, "slim")],
                              cwd=HERE, env=env, capture_output=True, text=True, timeout=300)
         self.assertEqual(out.returncode, 0, out.stderr[-3000:])
 

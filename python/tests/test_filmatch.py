@@ -14,6 +14,27 @@ import filmatch as fm  # noqa: E402
 U1 = "Snapmaker U1 (0.4 nozzle)"
 
 
+class MaterialRanking(unittest.TestCase):
+    def test_printer_is_not_material(self):
+        rank = fm.rank_filament_presets
+        head = {"type": "PLA", "vendor": "Maker", "sub_type": "Silk"}
+        bad = "Generic PETG @U1 PLA 0.4"
+        self.assertEqual(rank([bad], head), [])
+        self.assertEqual(rank([bad, "Generic PLA @System"], head)[0]["name"], "Generic PLA @System")
+        self.assertFalse(rank([{"name": "PLA", "type": "PETG"}], head))
+        self.assertTrue(rank([{"name": "Custom", "filament_type": "PLA"}], head))
+        reasons = rank(["PLA @U1 Maker Silk CF 0.4"], head)[0]["reasons"]
+        self.assertEqual(reasons, [["material", "PLA"], ["printer", ""], ["nozzle", "0.4"]])
+        for material in ("PA12", "PLA+", "PLA-CF"):
+            self.assertIn(["material", material], rank([material], {"type": material})[0]["reasons"])
+
+    def test_aliases(self):
+        for alias, family in (("HTPLA", "PLA"), ("HIGHSPEEDPLA", "PLA"), ("HIGHSPEEDPETG", "PETG")):
+            self.assertEqual(fm.type_score(family, alias), 6)
+            ranked = fm.rank_filament_presets(["Generic " + family, alias], {"type": alias})
+            self.assertEqual([r["name"] for r in ranked], [alias, "Generic " + family])
+
+
 class ColourTest(unittest.TestCase):
     def test_norm_colour(self):
         self.assertEqual(fm.norm_colour("ff0000"), "#FF0000")

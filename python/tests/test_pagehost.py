@@ -36,6 +36,31 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 
 class Channel(unittest.TestCase):
+    def test_burst_preserves_replies_and_latest_frame(self):
+        logs = []
+        ch = pagehost.Channel(log=logs.append)
+        ch.incoming("b", {})
+        cmd = ch.incoming("a", {"id": 1})
+        ch.push({"type": "reply", "id": cmd["id"]})
+        for i in range(400):
+            ch.push({"type": "status", "n": i})
+            ch.push({"type": "frame", "n": i})
+        seq, batch = ch.batch("a", 0, 0)
+        self.assertEqual(batch[0], {"type": "reply", "id": 1})
+        self.assertEqual(ch.batch("a", 0, 0)[1], batch)
+        self.assertFalse(ch.poll("a", 0, seq + 1))
+        other = ch.poll("b", 0)
+        self.assertFalse(any(m["type"] == "reply" for m in other))
+        for messages in (batch, other):
+            self.assertEqual(len(messages), 200)
+            self.assertEqual([m["n"] for m in messages if m["type"] == "frame"], [399])
+        for i in range(201):
+            ch.push({"type": "reply", "id": ch.incoming("a", {"id": i})["id"]})
+        ch.push({"type": "status"})
+        self.assertEqual([m["id"] for m in ch.poll("a", 0)], list(range(200)))
+        self.assertEqual(len(logs), 1)
+        self.assertIn("saturated", logs[0])
+
     def test_replies_reach_only_the_page_that_asked(self):
         ch = pagehost.Channel()
         other = "f" * 32
