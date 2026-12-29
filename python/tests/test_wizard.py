@@ -137,6 +137,9 @@ class SpecTest(unittest.TestCase):
         self.assertEqual([wizard.language(t) for t in ("it", "it_IT", "it-CH")], ["it", "it", "it"])
         self.assertEqual(wizard.TEXT["it"]["step"].format(n=1, m=3), "Passo 1 di 3")
         self.assertIn('<html lang="it" ', wizard.html_for(wizard.validate(SPEC), "it_IT"))
+        self.assertEqual([wizard.language(t) for t in ("fr", "fr_FR", "fr-CA")], ["fr", "fr", "fr"])
+        self.assertEqual(wizard.TEXT["fr"]["step"].format(n=1, m=3), "Étape 1 sur 3")
+        self.assertIn('<html lang="fr" ', wizard.html_for(wizard.validate(SPEC), "fr_FR"))
         for lang, words in wizard.TEXT.items():
             self.assertEqual(set(words), set(wizard.TEXT["en"]), lang)
             self.assertTrue(all(isinstance(v, str) and v.strip() for v in words.values()), lang)
@@ -413,7 +416,7 @@ class CompanionStepTest(unittest.TestCase):
     def test_the_page_says_its_language(self):
         self.assertIn('<html lang="ru" ', wizard.html_for(wizard.validate(SPEC), "ru_RU"))
         self.assertIn('<html lang="pt-BR" ', wizard.html_for(wizard.validate(SPEC), "pt"))
-        self.assertIn('<html lang="en" ', wizard.html_for(wizard.validate(SPEC), "fr"))
+        self.assertIn('<html lang="en" ', wizard.html_for(wizard.validate(SPEC), "nl"))
 
     def test_the_companions_panel_on_its_own(self):
         """U1 Control's page has no room for OuiCompanions: the panel shows the companions step alone, records nothing."""

@@ -106,6 +106,16 @@ export const UI_TEXT: Record<OuiLocale, UiTexts> = {
       nextPageLabel: 'Pagina successiva', prevPageLabel: 'Pagina precedente', selectRow: 'Seleziona riga', unselectRow: 'Deseleziona riga',
       showPassword: 'Mostra password', hidePassword: 'Nascondi password', clear: 'Cancella', selectAll: 'Seleziona tutto', unselectAll: 'Deseleziona tutto' },
   },
+  fr: {
+    loading: 'Chargement…', colourArea: 'Zone de couleur', saturation: 'Saturation', brightness: 'Luminosité', hue: 'Teinte',
+    accept: 'Confirmer', reject: 'Retour', choose: 'Sélectionner', upload: 'Envoyer', cancel: 'Annuler',
+    emptyMessage: 'Aucun élément', emptyFilterMessage: 'Aucun résultat avec ces filtres',
+    emptySearchMessage: 'Aucun résultat trouvé', searchMessage: '{0} résultats trouvés',
+    selectionMessage: '{0} éléments sélectionnés', emptySelectionMessage: 'Aucun élément sélectionné',
+    aria: { close: 'Fermer', previous: 'Précédent', next: 'Suivant', firstPageLabel: 'Première page', lastPageLabel: 'Dernière page',
+      nextPageLabel: 'Page suivante', prevPageLabel: 'Page précédente', selectRow: 'Sélectionner la ligne', unselectRow: 'Désélectionner la ligne',
+      showPassword: 'Afficher le mot de passe', hidePassword: 'Masquer le mot de passe', clear: 'Effacer', selectAll: 'Tout sélectionner', unselectAll: 'Tout désélectionner' },
+  },
 };
 
 

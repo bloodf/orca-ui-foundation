@@ -10,12 +10,12 @@ import type { OuiPrinterLabels } from './printers';
  *
  * installOrcaUI(app, locale) sets it, and from then on it follows the page's <html lang> (a plugin that switches
  * language at run time sets that already); setOuiLocale(tag) sets it from code. Tags are read loosely: "pt_BR", "pt",
- * "zh_CN", "zh-TW", "de-AT" all name a language here; anything else is English.
+ * "zh_CN", "zh-TW", "de-AT", "fr-CA" all name a language here; anything else is English.
  */
-export const OUI_LOCALES = ['en', 'pt-BR', 'es', 'de', 'zh-CN', 'pl', 'cs', 'ru', 'it'] as const;
+export const OUI_LOCALES = ['en', 'pt-BR', 'es', 'de', 'zh-CN', 'pl', 'cs', 'ru', 'it', 'fr'] as const;
 export type OuiLocale = typeof OUI_LOCALES[number];
 
-const BY_LANGUAGE: Record<string, OuiLocale> = { en: 'en', pt: 'pt-BR', es: 'es', de: 'de', zh: 'zh-CN', pl: 'pl', cs: 'cs', ru: 'ru', it: 'it' };
+const BY_LANGUAGE: Record<string, OuiLocale> = { en: 'en', pt: 'pt-BR', es: 'es', de: 'de', zh: 'zh-CN', pl: 'pl', cs: 'cs', ru: 'ru', it: 'it', fr: 'fr' };
 /** The family language a tag names ("pt_BR" → "pt-BR", "de-AT" → "de"), or undefined. */
 export function ouiLocaleOf(tag: string | null | undefined): OuiLocale | undefined {
   return tag ? BY_LANGUAGE[tag.trim().toLowerCase().split(/[-_]/)[0]] : undefined;
@@ -216,6 +216,26 @@ export const OUI_TEXT: Record<OuiLocale, OuiText> = {
       place: (w, x, y, cw, ch) => `${w}: colonna ${x}, riga ${y}, ${cw} per ${ch}`, removed: w => `${w} rimosso`,
       hint: 'Trascina un widget per spostarlo e trascinane i bordi o gli angoli per ridimensionarlo. Tastiera: le frecce spostano, Maiusc e frecce ridimensionano, Canc rimuove.',
       narrow: 'Allarga la finestra per modificare il layout.', empty: 'Nessun widget in questo layout. Modifica il layout per aggiungerne.', maximize: 'Ingrandisci', restore: 'Ripristina', layoutMenu: 'Azioni del layout',
+    },
+  },
+  fr: {
+    // French spacing: a no-break space (U+00A0, in the Manrope subset; U+202F is not) before : ; ? and inside « ».
+    common: { details: 'Détails', close: 'Fermer', back: 'Retour', notifications: 'Notifications', more: 'Plus', less: 'Moins', unknown: 'Inconnu' },
+    printers: { printer: 'Imprimante', inUse: 'Utilisée', use: 'Utiliser', rename: 'Renommer', remove: 'Retirer', removeTitle: 'Retirer {name}\u00a0?', cancel: 'Annuler',
+      none: 'Aucune imprimante enregistrée', name: 'Nom', namePlaceholder: 'Imprimante', address: 'Adresse de l’imprimante', addressPlaceholder: ADDRESS, add: 'Ajouter une imprimante',
+      edit: 'Modifier', save: 'Enregistrer', nameEmpty: 'Saisissez un nom.', addressEmpty: 'Saisissez l’adresse de l’imprimante.', nameTaken: 'Une autre imprimante porte déjà ce nom.', addressTaken: 'Une autre imprimante a déjà cette adresse.' },
+    files: { newFolder: 'Nouveau dossier', rename: 'Renommer', refresh: 'Actualiser', name: 'Nom', move: 'Déplacer', listView: 'Liste', gridView: 'Grille', removeFolderText: 'Tout son contenu est aussi supprimé. Cette action est irréversible.',
+      removeFolderTitle: n => `Supprimer ${n}\u00a0?`,
+      folderError: { empty: 'Saisissez un nom.', invalid: 'Un nom ne peut pas contenir / ni être . ou ..', spaces: 'Un nom ne peut pas commencer ni finir par un espace.',
+        long: 'Un nom compte au plus 255 caractères.', taken: 'Ce dossier contient déjà un élément portant ce nom.' } },
+    dashboard: {
+      toolbar: 'Disposition du tableau de bord', layout: 'Disposition', edit: 'Modifier la disposition', save: 'Enregistrer la disposition', cancel: 'Annuler', add: 'Ajouter un widget', addTitle: 'Widgets', added: 'Sur le tableau de bord', close: 'Fermer',
+      newLayout: 'Nouvelle disposition', rename: 'Renommer la disposition', remove: 'Supprimer la disposition', reset: 'Rétablir par défaut', create: 'Créer', apply: 'Renommer', keep: 'La conserver',
+      removeAsk: name => `Supprimer la disposition «\u00a0${name}\u00a0»\u00a0? Cette action est irréversible.`, nameEmpty: 'Saisissez un nom.', nameTaken: 'Une autre disposition porte déjà ce nom.',
+      settings: w => `Paramètres de ${w}`, removeWidget: w => `Retirer ${w}`, widget: w => `${w}\u00a0: faites glisser pour déplacer\u00a0; les flèches déplacent, Maj et flèches redimensionnent, Suppr retire`,
+      place: (w, x, y, cw, ch) => `${w}\u00a0: colonne ${x}, ligne ${y}, ${cw} × ${ch}`, removed: w => `Widget retiré\u00a0: ${w}`,
+      hint: 'Faites glisser un widget pour le déplacer, et ses bords ou ses coins pour le redimensionner. Clavier\u00a0: les flèches déplacent, Maj et flèches redimensionnent, Suppr retire.',
+      narrow: 'Agrandissez la fenêtre pour modifier la disposition.', empty: 'Aucun widget dans cette disposition. Modifiez la disposition pour en ajouter.', maximize: 'Agrandir', restore: 'Restaurer', layoutMenu: 'Actions de la disposition',
     },
   },
 };

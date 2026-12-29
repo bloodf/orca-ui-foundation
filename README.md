@@ -1,4 +1,4 @@
-# Orca UI foundation 6.1.2 — Vue, reka-ui and Tailwind CSS
+# Orca UI foundation 6.2.0 — Vue, reka-ui and Tailwind CSS
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-{ "dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v6.1.2" } }
+{ "dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v6.2.0" } }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -32,6 +32,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version. `scripts/check-release.mjs` fails when the tag `v<version>` exists and `manifest.json` differs from that tag's (a hashed file changed under a released number, as a Renovate update after a release does): bump the version first. CI runs it as a warning on branches and as an error on a tag push, where the tag must also be `v<version>`.
 
+
+Version 6.2.0 (2026-12-29): French translation. `fr` joins the family languages: `OUI_LOCALES`, `OUI_TEXT.fr` (the default texts), `UI_TEXT.fr` (the primitives' own texts), `OrcaLocale`, and the Python texts of the start wizard (`python/wizard.py`, its slim copy) and `python/projectsync.py` (French plurals: 0 and 1 are singular). Tags `fr`, `fr-FR`, `fr_FR` and `fr-CA` read as French. French pages stay in Manrope: the subset already has Latin-1 and œ Œ, so no `:lang(fr)` font rule; French texts use the no-break space U+00A0 before `: ; ? !` and inside « », never the narrow U+202F (not in the subset). Plugins that vendor `python/slim/wizard.py` or `python/projectsync.py` refresh their copy. Additive: plugins bump the tag and rebuild.
 
 Version 6.1.2: presence writes respect mesh session ownership, preset ranking separates printer names from materials, and queued replies take priority over events. Refresh vendored mesh, filmatch and pagehost modules. Overlays adapt to small windows and keyboard users can operate selection controls. The manifest lists the Foundation MIT licence alongside all twelve third-party notices.
 

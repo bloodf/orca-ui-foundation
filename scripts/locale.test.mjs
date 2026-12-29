@@ -32,9 +32,11 @@ test('tags name a family language loosely; anything else is English', () => {
   assert.equal(ouiLocaleOf('zh-TW'), 'zh-CN'); assert.equal(ouiLocaleOf('de-AT'), 'de'); assert.equal(ouiLocaleOf('CS'), 'cs'); assert.equal(ouiLocaleOf('pl_PL'), 'pl');
   assert.equal(ouiLocaleOf('ru'), 'ru'); assert.equal(ouiLocaleOf('ru-RU'), 'ru'); assert.equal(ouiLocaleOf('ru_RU'), 'ru');
   assert.equal(ouiLocaleOf('it'), 'it'); assert.equal(ouiLocaleOf('it_IT'), 'it'); assert.equal(ouiLocaleOf('it-CH'), 'it');
-  assert.equal(ouiLocaleOf('fr'), undefined); assert.equal(ouiLocaleOf(''), undefined);
+  assert.equal(ouiLocaleOf('fr'), 'fr'); assert.equal(ouiLocaleOf('fr_FR'), 'fr'); assert.equal(ouiLocaleOf('fr-CA'), 'fr');
+  assert.equal(ouiLocaleOf('nl'), undefined); assert.equal(ouiLocaleOf('ja'), undefined); assert.equal(ouiLocaleOf(''), undefined);
   setOuiLocale('de_DE'); assert.equal(ouiLocale.value, 'de'); assert.equal(ouiText().common.close, 'Schließen');
   setOuiLocale('ru_RU'); assert.equal(ouiText().common.close, 'Закрыть');
+  setOuiLocale('fr_FR'); assert.equal(ouiLocale.value, 'fr'); assert.equal(ouiText().common.close, 'Fermer');
   setOuiLocale('xx'); assert.equal(ouiLocale.value, 'en');
 });
 
@@ -119,5 +121,13 @@ test('primitive texts: every language has every key, translated, and follows oui
   }
   assert.equal(uiLocale('xx'), UI_TEXT.en);
   setOuiLocale('pt-BR'); assert.equal(uiLocale().aria.close, 'Fechar');
+  assert.equal(uiLocale('fr'), UI_TEXT.fr); assert.equal(uiLocale('fr_FR').aria.close, 'Fermer');
+  setOuiLocale('fr-CA'); assert.equal(uiLocale().aria.close, 'Fermer');
   setOuiLocale('en'); assert.equal(uiLocale().aria.close, 'Close');
+
+  // French needs no :lang(fr) rule: Latin-1 and œ Œ are in the Manrope subset (README's pyftsubset --unicodes).
+  // The narrow no-break space (U+202F) and Ÿ (U+0178) are not, so they would switch font mid-word.
+  const subset = /^[\u0020-\u007e\u00a0-\u00ff\u0152\u0153\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u2030\u20ac\u2212×]*$/u;
+  const texts = o => Object.values(o).flatMap(v => (typeof v === 'function' ? [v('Name', 1, 2, 3, 4)] : v && typeof v === 'object' ? texts(v) : [v]));
+  for (const t of [...texts(OUI_TEXT.fr), ...texts(UI_TEXT.fr)]) assert.match(t, subset, `fr: ${t}`);
 });

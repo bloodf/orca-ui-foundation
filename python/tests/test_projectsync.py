@@ -214,13 +214,15 @@ class TextTest(unittest.TestCase):
         self.assertIn("3 个耗材槽", said("zh-CN", 3))
         self.assertIn("1 posizione ", said("it", 1))
         self.assertIn("2 posizioni ", said("it", 2))
+        self.assertIn("1 emplacement ", said("fr", 1))
+        self.assertIn("2 emplacements ", said("fr", 2))
         for lang in ps.TEXT:
             for n in range(0, 30):
                 self.assertNotIn("(", said(lang, n), (lang, n))
 
     def test_language_tags(self):
-        self.assertEqual([ps.language(t) for t in ("pt_BR", "de-AT", "zh_CN", "ru_RU", "it_IT", "fr", None)],
-                         ["pt-BR", "de", "zh-CN", "ru", "it", "en", "en"])
+        self.assertEqual([ps.language(t) for t in ("pt_BR", "de-AT", "zh_CN", "ru_RU", "it_IT", "fr_CA", "nl", None)],
+                         ["pt-BR", "de", "zh-CN", "ru", "it", "fr", "en", "en"])
 
     def test_text(self):
         line = ps.text([[1, "Spooler/Brand PLA @Snapmaker U1"]], [["add_slots", 2], ["colour_by_hand", None], ["colour_by_hand", None]])
