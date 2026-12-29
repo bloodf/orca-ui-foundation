@@ -29,16 +29,18 @@ class MaterialRanking(unittest.TestCase):
             self.assertIn(["material", material], rank([material], {"type": material})[0]["reasons"])
 
     def test_manual_alias_with_vendor_or_nozzle(self):
-        for alias in ("HTPLA", "HIGHSPEEDPLA", "HIGHSPEEDPETG"):
+        for alias, generic, nozzle in (("HTPLA", 36, 21), ("HIGHSPEEDPLA", 36, 21), ("HIGHSPEEDPETG", 36, 21),
+                                       ("HIGH-SPEEDPLA", 44, 29), ("High_SpeedPETG", 44, 29), ("High SpeedPLA", 44, 29)):
             head = {"type": alias}
-            for name, score in ((f"Generic {alias} @U1 0.4", 36), (f"{alias} 0.4", 21)):
+            for name, score in ((f"Generic {alias} @U1 0.4", generic), (f"{alias} 0.4", nozzle)):
                 with self.subTest(name=name), tempfile.TemporaryDirectory() as root:
                     self.assertEqual(fm.rank_filament_presets([name], head)[0]["score"], score)
                     path = os.path.join(root, "matches.json")
                     fm.remember(path, {"spool:1": name}, U1)
                     recalled = fm.recall([fm.load_matches(path)], ["spool:1"], U1)
                     self.assertEqual([n for n in recalled if fm.rank_filament_presets([n], head)], [name])
-            self.assertFalse(fm.rank_filament_presets(["X" + alias, alias + "2", "ABS @" + alias,
+            self.assertFalse(fm.rank_filament_presets(["HIGH", "HIGH-SPEED", "X" + alias, alias + "2",
+                                                       "ABS @" + alias,
                                                        {"name": alias, "filament_type": "ABS"}], head))
 
     def test_aliases(self):

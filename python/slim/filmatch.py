@@ -273,6 +273,20 @@ def override_name(names, head, tag, overrides):
     return ""
 
 
+def _has_material_alias(text, family):
+    words = re.findall(r"[A-Z0-9+]+", text)
+    longest = max(map(len, MATERIAL_ALIASES))
+    for start in range(len(words)):
+        key = ""
+        for end in range(start, len(words)):
+            key += words[end]
+            if len(key) > longest:
+                break
+            if MATERIAL_ALIASES.get(key) == family:
+                return True
+    return False
+
+
 def _preset_scorer(head, tag, printer_hint):
     ftype = (tag.get("type") or head.get("type") or "").upper()
     family = MATERIAL_ALIASES.get(material_key(ftype)) or material_base(ftype)
@@ -288,8 +302,7 @@ def _preset_scorer(head, tag, printer_hint):
         polymer = MATERIAL_ALIASES.get(material_key(up), up)
         if not family:
             return None, []
-        if not re.search(r"(?<![A-Z0-9])%s(?![A-Z])" % re.escape(family), polymer) and not any(
-                MATERIAL_ALIASES.get(word) == family for word in re.findall(r"[A-Z0-9+]+", up)):
+        if not re.search(r"(?<![A-Z0-9])%s(?![A-Z])" % re.escape(family), polymer) and not _has_material_alias(up, family):
             return None, []
         exact = re.search(r"(?<![A-Z0-9])%s(?![A-Z0-9+])" % re.escape(ftype.replace(" ", "-")), up.replace(" ", "-"))
         s, reasons = (20, [["material", ftype]]) if exact else (5, [["variant", family]])
