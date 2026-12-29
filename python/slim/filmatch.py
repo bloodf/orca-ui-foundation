@@ -286,7 +286,10 @@ def _preset_scorer(head, tag, printer_hint):
         base, separator, printer = name.partition("@")
         n, up = base.lower(), (preset_type or base).upper()
         polymer = MATERIAL_ALIASES.get(material_key(up), up)
-        if not family or not re.search(r"(?<![A-Z0-9])%s(?![A-Z])" % re.escape(family), polymer):
+        if not family:
+            return None, []
+        if not re.search(r"(?<![A-Z0-9])%s(?![A-Z])" % re.escape(family), polymer) and not any(
+                MATERIAL_ALIASES.get(word) == family for word in re.findall(r"[A-Z0-9+]+", up)):
             return None, []
         exact = re.search(r"(?<![A-Z0-9])%s(?![A-Z0-9+])" % re.escape(ftype.replace(" ", "-")), up.replace(" ", "-"))
         s, reasons = (20, [["material", ftype]]) if exact else (5, [["variant", family]])

@@ -3,7 +3,9 @@ must not take the checkout root's parent for one and write <parent>/<plugin>/pre
 
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PYTHON = os.environ.get("OUI_PYTHON") or os.path.dirname(HERE)
@@ -15,44 +17,37 @@ from test_mesh import fresh_registry  # noqa: E402
 PLUGIN = "dataguard"   # not a real plugin id: a regression shows up as a new <parent>/dataguard folder
 
 
-def checkout_parent():
-    """The parent of the nearest orca_plugins folder above this checkout ("" when there is none, as on CI)."""
-    cur = HERE
-    while os.path.dirname(cur) != cur:
-        if os.path.basename(cur) == "orca_plugins":
-            return os.path.dirname(cur)
-        cur = os.path.dirname(cur)
-    return ""
-
-
-def snapshot(parent):
-    """The names in parent (non-recursive) and in <parent>/<plugin> (recursive). Names only: sibling repos and other
-    tools change mtimes there at any time, while the regression is a new <parent>/<plugin> folder or file."""
-    if not parent:
-        return set()
-    out = set(os.listdir(parent))
-    for base, dirs, files in os.walk(os.path.join(parent, PLUGIN)):
-        out.update(os.path.join(base, name) for name in dirs + files)
-    return out
-
-
 class DataDirGuardTest(unittest.TestCase):
-    def test_this_checkout_is_not_a_data_dir(self):
-        self.assertEqual(mesh.data_root(mesh.__file__), "")
-        self.assertEqual(mesh.data_root(os.path.join(PYTHON, "plugin_data", PLUGIN)), "")
-
-    def test_the_mesh_flow_writes_nothing_beside_the_checkout(self):
+    def test_checkout_is_not_a_data_dir(self):
         fresh_registry(self)
-        parent = checkout_parent()
-        before = snapshot(parent)
-        m = mesh.Mesh(PLUGIN, "Data guard", "1", root=mesh.data_root(os.path.join(PYTHON, "plugin_data", PLUGIN)))
-        m.ready()
-        m.join()
-        self.assertFalse(m.sync_legacy({}))   # the presence write that used to land in <parent>/<plugin>/
-        m.companions(["spooler"])
-        m.leave()
-        m.stop_legacy()
-        self.assertEqual(snapshot(parent), before)
+        with tempfile.TemporaryDirectory() as folder:
+            parent = Path(folder).resolve()
+            (parent / "system").mkdir()
+            for sub in ("repo", "group/repo"):
+                repo = parent / "orca_plugins" / sub
+                repo.mkdir(parents=True)
+                module = repo / "python" / "mesh.py"
+                self.assertEqual(mesh.data_root(module), str(parent))
+                marker = repo / ".git"
+                for directory in (False, True):
+                    with self.subTest(sub=sub, directory=directory):
+                        if directory:
+                            marker.mkdir()
+                        else:
+                            marker.touch()
+                        self.assertEqual(mesh.data_root(module), "")
+                        root = mesh.data_root(repo / "plugin_data" / PLUGIN)
+                        self.assertEqual(root, "")
+                        m = mesh.Mesh(PLUGIN, "Data guard", "1", root=root)
+                        m.ready()
+                        m.join()
+                        self.assertFalse(m.sync_legacy({}))
+                        m.companions(["spooler"])
+                        m.leave()
+                        m.stop_legacy()
+                        self.assertFalse((parent / PLUGIN).exists())
+                        if not directory:
+                            marker.unlink()
 
 
 if __name__ == "__main__":

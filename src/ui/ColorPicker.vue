@@ -16,6 +16,13 @@ const emit = defineEmits<{ 'update:modelValue': [value: string]; change: [event:
 const attrs = useAttrs();
 
 const open = ref(false);
+let stopDrag: (() => void) | undefined;
+watch(() => props.disabled, disabled => {
+  if (disabled) {
+    stopDrag?.();
+    open.value = false;
+  }
+});
 watch(open, on => (on ? emit('show') : emit('hide')));
 const hex = computed(() => parseHex(props.modelValue) ?? parseHex(props.defaultColor) ?? 'ff0000');
 const colour = ref(hexToHsb(hex.value));
@@ -23,6 +30,7 @@ const colour = ref(hexToHsb(hex.value));
 watch(hex, v => { if (hsbToHex(colour.value) !== v) colour.value = hexToHsb(v); });
 
 function set(next: Partial<typeof colour.value>, event: Event): void {
+  if (props.disabled) return;
   colour.value = { ...colour.value, ...next };
   const value = hsbToHex(colour.value);
   emit('update:modelValue', value);
@@ -30,6 +38,8 @@ function set(next: Partial<typeof colour.value>, event: Event): void {
 }
 const clamp = (v: number, max = 100) => Math.min(max, Math.max(0, v));
 function drag(event: PointerEvent, pick: (x: number, y: number, e: Event) => void): void {
+  if (props.disabled) return;
+  stopDrag?.();
   const el = event.currentTarget as HTMLElement;
   const at = (e: PointerEvent) => {
     const r = el.getBoundingClientRect();
@@ -38,7 +48,14 @@ function drag(event: PointerEvent, pick: (x: number, y: number, e: Event) => voi
   event.preventDefault();
   el.focus({ preventScroll: true });
   el.setPointerCapture?.(event.pointerId);
-  const stop = () => { el.removeEventListener('pointermove', at); el.removeEventListener('pointerup', stop); el.removeEventListener('pointercancel', stop); };
+  const stop = () => {
+    el.removeEventListener('pointermove', at);
+    el.removeEventListener('pointerup', stop);
+    el.removeEventListener('pointercancel', stop);
+    if (el.hasPointerCapture?.(event.pointerId)) el.releasePointerCapture(event.pointerId);
+    stopDrag = undefined;
+  };
+  stopDrag = stop;
   el.addEventListener('pointermove', at);
   el.addEventListener('pointerup', stop);
   el.addEventListener('pointercancel', stop);

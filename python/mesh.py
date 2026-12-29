@@ -123,15 +123,15 @@ def data_root(storage_path):
     orca_plugins folder above it)."""
     if not storage_path:
         return ""
-    child = cur = os.path.abspath(storage_path)
+    cur = os.path.abspath(storage_path)
     while os.path.dirname(cur) != cur:
+        # A checkout can have an unrelated system/ beside orca_plugins. Worktrees use a .git file.
+        if os.path.exists(os.path.join(cur, ".git")):
+            return ""
         if os.path.basename(cur) == "orca_plugins":
-            # A checkout can have an unrelated system/ beside orca_plugins. Worktrees use a .git file.
-            if os.path.exists(os.path.join(child, ".git")):
-                return ""
             parent = os.path.dirname(cur)
             return parent if os.path.isdir(os.path.join(parent, "system")) else ""
-        child, cur = cur, os.path.dirname(cur)
+        cur = os.path.dirname(cur)
     return ""
 
 
@@ -207,6 +207,7 @@ class Mesh:
         self._joined = False
         self._left = False   # leave() ran: a beat already under way writes nothing more (until the next join)
         self._fields = {}
+        self._superseded = False
         self._beat = None
         self._stop = threading.Event()
 
@@ -221,6 +222,7 @@ class Mesh:
         with _registry().lock:
             self._publish(dict(caps=caps or {}, printers=printers or [], page=page or {"kind": "tab"},
                                wizard=wizard or {}, state=state), claim=True)
+            self._superseded = False
             self._joined, self._left = True, False   # after the entry: a bad argument leaves it unjoined
 
     def update(self, **fields):
@@ -265,6 +267,8 @@ class Mesh:
             if reg.entries.get(self.id, {}).get("session") == self.session:
                 reg.entries = {k: v for k, v in reg.entries.items() if k != self.id}
                 reg.inbox = {k: v for k, v in reg.inbox.items() if k != self.id}
+            elif self._joined:
+                self._superseded = True   # only an explicit join can reclaim a replaced session
             self._joined = False   # under the lock: an update() already past its check sees it
         try:
             self.stop_legacy()
@@ -397,13 +401,14 @@ class Mesh:
                 reg = _registry()
                 # File first: join cannot replace us between the ownership check and the atomic write.
                 with reg.lock:
-                    if self._left or (self._joined and reg.entries.get(self.id, {}).get("session") != self.session):
+                    owner = reg.entries.get(self.id, {}).get("session")
+                    if self._left or self._superseded or owner != (self.session if self._joined else None):
                         return False
                     if self._leader(_read_json(path), now):
                         _write_json(path, doc)
                         return True
             self.log("mesh: another process leads legacy presence")
-        except TimeoutError:
+        except _LockTimeout:
             self.log("mesh: legacy presence lock timeout")
         return False
 
@@ -424,7 +429,7 @@ class Mesh:
                 if not isinstance(doc, dict) or doc.get("pid") != self.process or doc.get("session") != self.session:
                     return False
                 _write_json(path, {**doc, "state": "stopped", "ts": self.clock()})
-        except TimeoutError:
+        except _LockTimeout:
             return False
         return True
 
@@ -531,6 +536,10 @@ except ImportError:   # Windows
     import msvcrt
 
 
+class _LockTimeout(TimeoutError):
+    pass
+
+
 class _file_lock:
     """The lock file ".<name>.lock" next to path, held against other threads and processes (opened by path; the
     system lets go of it when its process ends). Raises TimeoutError after `wait` s."""
@@ -550,7 +559,7 @@ class _file_lock:
             except OSError:
                 if time.monotonic() >= deadline:
                     self.f.close()
-                    raise TimeoutError("%s is busy in another window" % os.path.basename(self.path))
+                    raise _LockTimeout("%s is busy in another window" % os.path.basename(self.path))
                 time.sleep(0.02)
 
     def __exit__(self, *exc):

@@ -382,6 +382,34 @@ class LegacyTest(unittest.TestCase):
         self.a.leave()
         self.assertEqual(self.read()["state"], "stopped")
 
+    def test_legacy_restart_cannot_replace_registered_session(self):
+        self.b.process = self.a.process
+        for writer in (self.a, self.b):
+            writer.ready()
+            writer.join()
+            self.assertTrue(writer.sync_legacy())
+        self.a.leave()
+        self.a.start(every=3600)
+        self.addCleanup(self.a.leave)
+        legacy = mesh.Mesh(self.a.id, "U1", "1", self.root, pid_of_process=self.a.process)
+        legacy.ready()
+        self.assertFalse(self.a.sync_legacy())
+        self.assertFalse(legacy.sync_legacy())
+        self.assertEqual(self.read()["session"], self.b.session)
+        self.b.leave()
+        self.assertFalse(self.a.sync_legacy())
+        self.assertTrue(legacy.sync_legacy())
+
+    def test_write_timeout_reaches_beat(self):
+        logs = []
+        self.a.log = logs.append
+        self.a.ready()
+        with mock.patch.object(mesh, "_write_json", side_effect=TimeoutError("disk")):
+            with self.assertRaisesRegex(TimeoutError, "disk"):
+                self.a.sync_legacy()
+            self.a.beat(legacy=dict)
+        self.assertEqual(logs, ["mesh: legacy presence failed (TimeoutError('disk'))"])
+
     def test_legacy_failure_does_not_block_mailbox(self):
         self.a.ready()
         self.a.join()
@@ -394,11 +422,13 @@ class LegacyTest(unittest.TestCase):
             self.a.beat(received.append)
         self.assertEqual([m["action"] for m in received], ["refresh", "refresh"])
         self.assertEqual(len(logs), 2)
-        with mock.patch.object(mesh, "_file_lock", side_effect=TimeoutError):
+        with mock.patch.object(mesh, "_file_lock", side_effect=mesh._LockTimeout):
             self.assertFalse(self.a.sync_legacy())
         self.assertIn("lock timeout", logs[-1])
+        self.a.leave()
         self.b.ready()
         self.assertTrue(self.b.sync_legacy())
+        self.a.join()
         self.assertFalse(self.a.sync_legacy())
         self.assertIn("another process", logs[-1])
 
@@ -490,7 +520,7 @@ class LegacyTest(unittest.TestCase):
             with mesh._file_lock(self.path, 1):
                 b = mesh.Mesh("u1control", "U1", "1", root=self.root, pid_of_process=303)
                 b.ready()
-                with mock.patch.object(mesh, "_file_lock", side_effect=TimeoutError("busy")):
+                with mock.patch.object(mesh, "_file_lock", side_effect=mesh._LockTimeout("busy")):
                     self.assertFalse(b.sync_legacy({}))
                     self.assertFalse(b.stop_legacy())
 

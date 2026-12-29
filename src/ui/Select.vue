@@ -45,11 +45,13 @@ const placeholderShown = computed(() => !selected.value || (props.placeholder !=
 const hasValue = computed(() => !!selected.value || (props.modelValue !== null && props.modelValue !== undefined && props.modelValue !== ''));
 
 function update(value: unknown, event?: Event): void {
+  if (props.disabled) return;
   emit('update:modelValue', value);
   emit('change', { originalEvent: event, value });
 }
 
 const open = ref(false);
+watch(() => props.disabled, disabled => { if (disabled) hide(); });
 /*
  * The panel is at least as wide as the box, by its layout width: --reka-popover-trigger-width is the box as drawn, which
  * changes every frame inside a Dialog's scaling entrance and loops Floating UI's ResizeObserver (a page error).

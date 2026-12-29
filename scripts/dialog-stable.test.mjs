@@ -63,11 +63,11 @@ before(async () => {
               optionGroupLabel: 'title', optionGroupChildren: 'items', optionLabel: 'label', optionValue: 'id', optionDisabled: 'disabled',
               disabled: state.value.disabled, virtualScrollerOptions: { itemSize: 32 }, modelValue: printers.value,
               'onUpdate:modelValue': v => { printers.value = v; results.push(v); } }),
-            h(Select, { style: 'width:480px;max-width:100%', ariaLabel: 'Choice', showClear: true, filter: true,
+            h(Select, { style: 'width:480px;max-width:100%', disabled: state.value.disabled, ariaLabel: 'Choice', showClear: true, filter: true,
               modelValue: letter.value, loading: state.value.busy, options: state.value.options,
               'onUpdate:modelValue': v => { letter.value = v; results.push(v); } },
               state.value.error ? { empty: () => 'Try again' } : {}),
-            h(ColorPicker, { ariaLabel: 'Ink' }),
+            h(ColorPicker, { disabled: state.value.disabled, ariaLabel: 'Ink', 'onUpdate:modelValue': v => results.push(v) }),
           ]);
           if (panel === 'slot') return h('div', [
             h('button', { id: 'trigger', onClick: () => open.value = true }, 'Ask'),
@@ -441,6 +441,38 @@ test('MultiSelect preserves filtered positions, native select-all and disabled c
   assert.equal(await ev('results.length'), 1);
   assert.deepEqual(await ev('errors'), []);
 });
+
+for (const [control, target] of [['.oui-select', '.oui-option'], ['.oui-colorpicker-preview', '.oui-colorpicker-area']]) {
+  test(control + ' closes and stops accepting input when disabled', { skip }, async t => {
+    const { ev, key, settle, call } = await mount(t, 'controls');
+    await ev('Object.assign(state.value, { busy: false, options: ["Alpha", "Beta"] })');
+    await ev(`document.querySelector("${control}").click()`);
+    await settle();
+    const [x, y] = await ev(`(() => {
+      const r = document.querySelector("${target}").getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    })()`);
+    const mouse = (type, offset = 0) => call('Input.dispatchMouseEvent', { type, x: x + offset, y, button: 'left', clickCount: 1 });
+    const dragging = target === '.oui-colorpicker-area';
+    if (dragging) {
+      await mouse('mousePressed');
+      assert.equal(await ev('results.length'), 1);
+    }
+    const before = await ev('results');
+    await ev('state.value.disabled = true');
+    if (dragging) {
+      await mouse('mouseMoved', 20);
+      await mouse('mouseReleased', 20);
+    }
+    await key(dragging ? 'ArrowDown' : 'Enter');
+    await mouse('mousePressed');
+    await mouse('mouseReleased');
+    await settle();
+    assert.equal(await ev(`document.querySelector("${target}") === null`), true);
+    assert.deepEqual(await ev('results'), before);
+    assert.deepEqual(await ev('errors'), []);
+  });
+}
 
 test('Select distinguishes loading, errors, retry and filtering, then clears from the keyboard', { skip }, async t => {
   const { ev, key, settle, call } = await mount(t, 'controls');
