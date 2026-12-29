@@ -165,6 +165,65 @@ class PickTest(unittest.TestCase):
         self.assertEqual(pick(twins, head, colours=colours), "Generic PLA Blu @U1")   # no colour: shorter, then name
 
 
+class PlainPickTest(unittest.TestCase):
+    """6.2.1: a plain filament took a filled preset (CF, GF, ESD), a support preset or a special line (Translucent,
+    Full Spectrum) over the plain one. Names as OrcaSlicer ships them."""
+    NAMES = ["Generic PA @System", "Generic PA-CF @System", "Fiberon PA6-CF20 @Snapmaker U1",
+             "Fiberon PA12-CF10 @Snapmaker U1", "Fiberon PA612-ESD @Snapmaker U1", "Snapmaker PA-CF @U1",
+             "Bambu PA-CF @System", "Bambu Support For PA/PET @System", "Snapmaker PLA @U1",
+             "Snapmaker PLA Translucent @U1 0.4 nozzle", "Snapmaker PLA Full Spectrum @U1 0.4 nozzle",
+             "Snapmaker PLA Eco @U1", "Snapmaker PLA Basic @U1", "Snapmaker Breakaway Support For PLA @U1",
+             "Snapmaker PETG @U1", "Snapmaker PETG Translucent @U1 0.4 nozzle", "Generic PLA-CF @U1 0.4 nozzle",
+             "Bambu PLA Basic @System", "Bambu PLA Aero @System", "Bambu PLA Pure @System", "Snapmaker ABS @U1",
+             "Snapmaker ABS Benchy @U1"]
+
+    def pick(self, ftype, vendor="", sub_type="", hint="U1"):
+        return fm.pick_filament_preset(self.NAMES, {"type": ftype, "vendor": vendor, "sub_type": sub_type}, printer_hint=hint)
+
+    def test_plain_nylon_takes_the_plain_preset(self):
+        for vendor in ("", "Generic", "Elegoo", "Polymaker", "eSUN", "Snapmaker", "Bambu"):
+            for hint in ("U1", "X1C"):
+                self.assertEqual(self.pick("NYLON", vendor, hint=hint), "Generic PA @System", (vendor, hint))
+        self.assertEqual(self.pick("PA", "Bambu"), "Generic PA @System")
+
+    def test_filled_filament_keeps_its_filled_preset(self):
+        self.assertEqual(self.pick("PA-CF", "Snapmaker"), "Snapmaker PA-CF @U1")
+        self.assertEqual(self.pick("PA6-CF", "Fiberon"), "Fiberon PA6-CF20 @Snapmaker U1")
+        self.assertEqual(self.pick("PA612-ESD", "Fiberon"), "Fiberon PA612-ESD @Snapmaker U1")
+        self.assertEqual(self.pick("PLA", "Generic", "CF"), "Generic PLA-CF @U1 0.4 nozzle")   # the filler in the subtype
+        self.assertEqual(fm.pick_filament_preset(["Generic PA @System"], {"type": "PA-CF"}), "Generic PA @System")
+        self.assertEqual(fm.pick_filament_preset(["Snapmaker PA-CF @U1"], {"type": "PA"}), "Snapmaker PA-CF @U1")
+
+    def test_plain_filament_takes_the_plain_line(self):
+        for ftype in ("PLA", "PLA+", "pla"):
+            for sub in ("", "Basic"):
+                self.assertEqual(self.pick(ftype, "Snapmaker", sub), "Snapmaker PLA @U1", (ftype, sub))
+        self.assertEqual(self.pick("PETG", "Snapmaker"), "Snapmaker PETG @U1")
+        self.assertEqual(self.pick("PLA", "Bambu"), "Bambu PLA Basic @System")
+        self.assertEqual(self.pick("ABS", "Snapmaker"), "Snapmaker ABS @U1")
+        ranked = [r["name"] for r in fm.rank_filament_presets(self.NAMES, {"type": "PLA", "vendor": "Snapmaker"})]
+        self.assertLess(ranked.index("Snapmaker PLA Basic @U1"), ranked.index("Snapmaker PLA Full Spectrum @U1 0.4 nozzle"))
+        self.assertLess(ranked.index("Snapmaker PLA @U1"), ranked.index("Snapmaker PLA Eco @U1"))
+
+    def test_asked_for_line_or_support_still_wins(self):
+        self.assertEqual(self.pick("PLA", "Snapmaker", "Translucent"), "Snapmaker PLA Translucent @U1 0.4 nozzle")
+        self.assertEqual(self.pick("PETG", "Snapmaker", "Translucent"), "Snapmaker PETG Translucent @U1 0.4 nozzle")
+        self.assertEqual(self.pick("PLA", "Snapmaker", "Full Spectrum"), "Snapmaker PLA Full Spectrum @U1 0.4 nozzle")
+        self.assertEqual(self.pick("PLA", "Snapmaker", "Support"), "Snapmaker Breakaway Support For PLA @U1")
+        self.assertEqual(self.pick("PLA Breakaway", "Snapmaker"), "Snapmaker Breakaway Support For PLA @U1")
+        self.assertEqual(self.pick("PA", "Bambu", "Support"), "Bambu Support For PA/PET @System")
+        self.assertEqual(fm.pick_filament_preset(["Bambu Support For PA/PET @System"], {"type": "PA"}),
+                         "Bambu Support For PA/PET @System")   # nothing else fits
+
+    def test_parent_support_preset_goes_last(self):
+        parents = [{"name": "Bambu Support For PLA @U1", "vendor": "Bambu Lab", "type": "PLA", "printers": [U1]},
+                   {"name": "Generic PLA @System", "vendor": "Generic", "type": "PLA", "printers": []}]
+        plain = {"name": "Red", "material": "PLA", "vendor": {"name": "Bambu Lab"}}
+        self.assertEqual(fm.best_parent(plain, U1, parents), "Generic PLA @System")
+        self.assertEqual(fm.best_parent({**plain, "name": "Support W"}, U1, parents), "Bambu Support For PLA @U1")
+        self.assertEqual(fm.best_parent(plain, U1, parents[:1]), "Bambu Support For PLA @U1")
+
+
 class RankTest(unittest.TestCase):
     def test_rank_parents_reasons(self):
         ranked = fm.rank_parents({"name": "SnapSpeed Yellow", "material": "PLA", "vendor": {"name": "Snapmaker"}}, U1,

@@ -1,4 +1,4 @@
-# Orca UI foundation 6.2.0 — Vue, reka-ui and Tailwind CSS
+# Orca UI foundation 6.2.1 — Vue, reka-ui and Tailwind CSS
 
 Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licences in `licenses/`).
 
@@ -7,7 +7,7 @@ Repository: https://github.com/bloodf/orca-ui-foundation (MIT; third-party licen
 Since 5.0.8 the plugins no longer vendor a copy in `ui/shared/`. They depend on a release tag of this repository:
 
 ```json
-{ "dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v6.2.0" } }
+{ "dependencies": { "@orca-plugins/ui-foundation": "github:bloodf/orca-ui-foundation#v6.2.1" } }
 ```
 
 npm and pnpm install it straight from GitHub (no registry, no build step: the package is TypeScript and Vue sources that the plugin's own Vite build compiles). Imports:
@@ -32,6 +32,8 @@ import { refresh } from '@orca-plugins/ui-foundation/src/icons';
 
 Tags are releases: never move or delete a pushed tag; fix forward with a new version. `scripts/check-release.mjs` fails when the tag `v<version>` exists and `manifest.json` differs from that tag's (a hashed file changed under a released number, as a Renovate update after a release does): bump the version first. CI runs it as a warning on branches and as an error on a tag push, where the tag must also be `v<version>`.
 
+
+Version 6.2.1 (2026-12-29): toolhead filament preset fixes in `python/filmatch.py` (and `python/slim/filmatch.py`). A plain filament no longer takes a filled preset ("Fiberon PA6-CF20" or "Snapmaker PA-CF" for Nylon): a CF, GF or ESD preset loses as many points as a filled filament's plain preset already did, so it is picked only when nothing plain fits, and `fillers()` counts ESD with CF and GF, so an ESD filament prefers an ESD preset. A support preset ("Bambu Support For PA/PET", "Snapmaker Breakaway Support For PLA") goes last unless the filament's subtype or type says support or breakaway, for the toolhead pick and for Spooler's parent pick. More special-line words count against a filament that lacks them (translucent, transparent, clear, full spectrum, eco, aero, ESD, metallic, neon, satin, starlight, celestial, luminous, UV and temp shift, pure, dynamic, impact, benchy, support, breakaway), so plain Snapmaker PLA, PLA+ and PETG take "Snapmaker PLA @U1" and "Snapmaker PETG @U1" again and plain Bambu PLA takes "Bambu PLA Basic". Plugins bump the tag and refresh their vendored `python/filmatch.py` or `python/slim/filmatch.py`.
 
 Version 6.2.0 (2026-12-29): French translation. `fr` joins the family languages: `OUI_LOCALES`, `OUI_TEXT.fr` (the default texts), `UI_TEXT.fr` (the primitives' own texts), `OrcaLocale`, and the Python texts of the start wizard (`python/wizard.py`, its slim copy) and `python/projectsync.py` (French plurals: 0 and 1 are singular). Tags `fr`, `fr-FR`, `fr_FR` and `fr-CA` read as French. French pages stay in Manrope: the subset already has Latin-1 and œ Œ, so no `:lang(fr)` font rule; French texts use the no-break space U+00A0 before `: ; ? !` and inside « », never the narrow U+202F (not in the subset). Plugins that vendor `python/slim/wizard.py` or `python/projectsync.py` refresh their copy. Additive: plugins bump the tag and rebuild.
 
